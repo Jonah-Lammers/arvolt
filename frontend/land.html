@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freiflächen-PV Suitability Analysis — SolarCheck</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="" />
+</head>
+<body>
+
+  <!-- ── Header ────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <span class="logo">&#9728; SolarCheck</span>
+      <nav>
+        <a href="index.html" class="nav-link">Solar Analysis</a>
+        <a href="land.html"  class="nav-link active">Freifl&auml;chen-PV</a>
+        <a href="#"           class="nav-link">Get an Offer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ── Hero ──────────────────────────────────────────────── -->
+    <section class="hero">
+      <h1>Is your land suitable for ground-mounted solar?</h1>
+      <p>Enter coordinates and a search radius to get an instant Freifl&auml;chen-PV suitability assessment based on land use, protected areas, and parcel size.</p>
+    </section>
+
+    <!-- ── Input form ────────────────────────────────────────── -->
+    <section class="card form-card">
+      <form id="land-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="lat">Latitude</label>
+            <input
+              type="number"
+              id="lat"
+              placeholder="e.g. 52.52"
+              step="any"
+              min="-90"
+              max="90"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="lng">Longitude</label>
+            <input
+              type="number"
+              id="lng"
+              placeholder="e.g. 13.40"
+              step="any"
+              min="-180"
+              max="180"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="radius">
+            Search radius in km
+            <span class="hint">(optional &mdash; defaults to 5 km, max 50)</span>
+          </label>
+          <input
+            type="number"
+            id="radius"
+            placeholder="5"
+            min="1"
+            max="50"
+            step="1"
+          />
+        </div>
+
+        <button type="submit" id="analyze-btn">
+          Analyse Fl&auml;che
+        </button>
+      </form>
+    </section>
+
+    <!-- ── Results (hidden until API responds) ───────────────── -->
+    <section id="results" class="card results-card hidden">
+      <h2 id="r-heading">Suitability Report</h2>
+
+      <!-- Summary cards -->
+      <div class="result-grid">
+        <div class="result-item">
+          <span class="result-value" id="r-area">—</span>
+          <span class="result-label">Suitable area (km&sup2;)</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-area-ha">—</span>
+          <span class="result-label">Suitable area (ha)</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-pct">—</span>
+          <span class="result-label">Usable land</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-parcels">—</span>
+          <span class="result-label">Candidate parcels</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-score">—</span>
+          <span class="result-label">Overall score</span>
+        </div>
+      </div>
+
+      <!-- Rating badge -->
+      <div class="suitability-row">
+        <span class="suitability-label">Rating</span>
+        <span class="suitability-badge" id="r-rating">—</span>
+      </div>
+
+      <!-- Factor breakdown -->
+      <div id="factors-section">
+        <h3 class="factors-heading">Factor Breakdown</h3>
+        <ul id="factors-list" class="factors-list"></ul>
+      </div>
+
+      <!-- Leaflet map -->
+      <div id="map" class="result-map"></div>
+    </section>
+
+    <!-- ── Error banner ──────────────────────────────────────── -->
+    <div id="error" class="error-banner hidden"></div>
+
+  </main>
+
+  <footer class="footer">
+    <p>SolarCheck MVP &middot; Data is illustrative &middot; Not financial advice</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="js/land.js"></script>
+</body>
+</html>

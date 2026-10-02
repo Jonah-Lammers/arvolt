@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Large geodata — regenerate with backend/scripts/download_*.py
+backend/data/vector/*.gpkg
+backend/data/raster/
+
+# Local lead database
+backend/data/*.db
