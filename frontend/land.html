@@ -18,8 +18,7 @@
       <nav>
         <a href="index.html" class="nav-link">Solar Analysis</a>
         <a href="land.html"  class="nav-link active">Freifl&auml;chen-PV</a>
-        <a href="#"           class="nav-link">Get an Offer</a>
-      </nav>
+              </nav>
     </div>
   </header>
 
@@ -28,11 +27,22 @@
     <!-- ── Hero ──────────────────────────────────────────────── -->
     <section class="hero">
       <h1>Is your land suitable for ground-mounted solar?</h1>
-      <p>Enter coordinates and a search radius to get an instant Freifl&auml;chen-PV suitability assessment based on land use, protected areas, and parcel size.</p>
+      <p>Search an address or click on the map, choose a radius, and get an instant Freifl&auml;chen-PV suitability assessment based on solar yield, land use, protected areas, and parcel size.</p>
     </section>
 
     <!-- ── Input form ────────────────────────────────────────── -->
     <section class="card form-card">
+      <form id="search-form" class="search-row">
+        <div class="field">
+          <label for="address">Address or place</label>
+          <input type="text" id="address" placeholder="e.g. Nauen, Brandenburg" />
+        </div>
+        <button type="submit" id="search-btn" class="btn-secondary">Search</button>
+      </form>
+
+      <p class="map-hint">&hellip;or click anywhere on the map to set the centre.</p>
+      <div id="map" class="result-map picker-map"></div>
+
       <form id="land-form">
         <div class="field-row">
           <div class="field">
@@ -40,7 +50,7 @@
             <input
               type="number"
               id="lat"
-              placeholder="e.g. 52.52"
+              placeholder="e.g. 52.60"
               step="any"
               min="-90"
               max="90"
@@ -52,7 +62,7 @@
             <input
               type="number"
               id="lng"
-              placeholder="e.g. 13.40"
+              placeholder="e.g. 12.88"
               step="any"
               min="-180"
               max="180"
@@ -121,9 +131,6 @@
         <h3 class="factors-heading">Factor Breakdown</h3>
         <ul id="factors-list" class="factors-list"></ul>
       </div>
-
-      <!-- Leaflet map -->
-      <div id="map" class="result-map"></div>
     </section>
 
     <!-- ── Error banner ──────────────────────────────────────── -->

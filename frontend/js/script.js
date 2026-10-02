@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
-const API_BASE = "http://localhost:8000";   // change when deploying
+const API_BASE = "";   // same origin — FastAPI serves the frontend
 
 // ---------------------------------------------------------------------------
 // DOM refs
@@ -22,6 +22,7 @@ const rEnergy      = document.getElementById("r-energy");
 const rSavings     = document.getElementById("r-savings");
 const rCo2         = document.getElementById("r-co2");
 const rPanels      = document.getElementById("r-panels");
+const rKwp         = document.getElementById("r-kwp");
 const rSuitability = document.getElementById("r-suitability");
 const rDetail      = document.getElementById("r-detail");
 
@@ -36,6 +37,8 @@ const leadSuccessMsg = document.getElementById("lead-success-msg");
 
 // Stores the address from the last solar analysis so we can pass it to the lead
 let lastSolarAddress = "";
+let lastSolarLat = null;
+let lastSolarLng = null;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -115,8 +118,7 @@ form.addEventListener("submit", async (e) => {
 
   } catch (err) {
     showError(
-      "Could not reach the server. Make sure the backend is running on "
-      + API_BASE
+      "Could not reach the server. Make sure the backend is running."
     );
   } finally {
     btnAnalyze.disabled  = false;
@@ -132,19 +134,26 @@ function renderResults(data) {
   rSavings.textContent = fmt(data.savings_eur_per_year, 2);
   rCo2.textContent     = fmt(data.co2_saved_tons_per_year, 2);
   rPanels.textContent  = data.panel_count;
+  rKwp.textContent     = fmt(data.peak_power_kwp, 1);
 
   // Suitability badge
   const s = data.suitability;                       // "high" | "medium" | "low"
   rSuitability.textContent = s;
   rSuitability.className   = "suitability-badge " + s;  // applies colour class
 
-  // Detail line
+  // Detail line — say where the irradiation figure came from
+  const yieldSource = data.data_source === "pvgis"
+    ? `${fmt(data.specific_yield_kwh_per_kwp)} kWh/kWp at ${data.resolved_address} (PVGIS)`
+    : `${fmt(data.specific_yield_kwh_per_kwp)} kWh/kWp German average (address not found or PVGIS unavailable)`;
   rDetail.textContent =
     `Based on ${fmt(data.usable_area_m2, 1)} m² usable roof area `
-    + `(${fmt(data.roof_area_m2)} m² total) with ${data.panel_count} panels.`;
+    + `(${fmt(data.roof_area_m2)} m² total) with ${data.panel_count} panels `
+    + `and ${yieldSource}.`;
 
   // Remember address for the lead form
   lastSolarAddress = data.address;
+  lastSolarLat = data.lat;
+  lastSolarLng = data.lng;
 
   resultsCard.classList.remove("hidden");
 }
@@ -177,6 +186,8 @@ leadForm.addEventListener("submit", async (e) => {
     email,
     phone: phone || null,
     address: lastSolarAddress || null,
+    lat: lastSolarLat,
+    lng: lastSolarLng,
     interest_type: "solar_household",
   };
 
@@ -193,7 +204,11 @@ leadForm.addEventListener("submit", async (e) => {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      showError(errBody?.detail || `Server error (${res.status})`);
+      showError(
+        res.status === 422
+          ? "Please check your input — is the email address valid?"
+          : errBody?.detail || `Server error (${res.status})`
+      );
       return;
     }
 

@@ -43,6 +43,7 @@ class PVAnalysisResponse(BaseModel):
     suitable_area_ha: float
     usable_land_pct: float              # 0 – 100
     n_parcels: int
+    specific_yield_kwh_per_kwp: float | None = None  # PVGIS, None if unreachable
     overall_score: float                # 0.0 – 1.0
     rating: str                         # "high" | "medium" | "low"
     factors: list[SuitabilityFactor]
@@ -57,11 +58,9 @@ def suitability(req: PVAnalysisRequest):
     """
     Analyse Freiflächen-PV suitability for a circular area.
 
-    Phase 1 (current): hard exclusions (land use, protected areas,
-    minimum parcel size) + placeholder scores for raster-based factors.
-
-    Phase 2 (future): real raster scoring for solar irradiation,
-    slope, and aspect via rasterstats.
+    Hard exclusions (land use, strict protected areas, minimum parcel
+    size) + per-parcel scoring.  Solar yield comes from PVGIS; slope
+    and aspect stay placeholders until DEM rasters are added (Phase 2).
     """
     return analyze_pv_suitability(
         lat=req.lat,

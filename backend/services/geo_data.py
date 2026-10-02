@@ -1,31 +1,34 @@
 """
-Singleton GeoData loader for Freiflächen-PV suitability analysis.
+GeoData access layer for Freiflächen-PV suitability analysis.
 
-Loads vector layers into memory at import time (fast lookups at request time).
-Stores raster file paths only — rasterio reads windowed tiles per request.
+Vector layers are NOT loaded into memory.  The GeoPackages cover all of
+Germany (~1 GB) — loading them at startup took minutes and gigabytes of RAM.
+Instead, each request reads only the features inside the search area's
+bounding box.  GeoPackage has a built-in R-tree index, so a bbox read is
+~20–50 ms regardless of file size.
 
 DATA FILES
 ──────────
     backend/data/
       vector/
-        protected_areas.gpkg     ← Naturschutz, FFH, Natura 2000
-        landuse.gpkg             ← CORINE / ALKIS land cover
+        protected_areas.gpkg     ← BfN Schutzgebiete (name, category)
+        landuse.gpkg             ← CORINE Land Cover 2018 (class_code)
       raster/
-        pvout.tif                ← Global Solar Atlas PVOUT (kWh/kWp)
-        slope.tif                ← Pre-computed from DEM (degrees)
-        aspect.tif               ← Pre-computed from DEM (degrees)
+        pvout.tif                ← (Phase 2) Global Solar Atlas PVOUT
+        slope.tif                ← (Phase 2) Pre-computed from DEM
+        aspect.tif               ← (Phase 2) Pre-computed from DEM
 
-All vector geometries are normalised to EPSG:3035 (ETRS89-LAEA, metric)
-at load time.  The pipeline never calls .to_crs() at request time.
+All vector files are stored in EPSG:3035 (ETRS89-LAEA, metric) by the
+download scripts; reads are reprojected defensively if a file differs.
 """
 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import geopandas as gpd
+import pyogrio
 
 logger = logging.getLogger(__name__)
 
@@ -49,110 +52,107 @@ _RASTER_FILES = {
     "aspect": "aspect.tif",
 }
 
-# Land-cover classes considered suitable for ground-mounted PV.
-# Keyed by CORINE level-3 codes.  Extend as needed for ALKIS.
-SUITABLE_LANDUSE_CODES: set[str] = {
-    "211",   # Non-irrigated arable land (Ackerland)
-    "231",   # Pastures (Grünland)
-    "321",   # Natural grasslands
-    "333",   # Sparsely vegetated areas
-    "131",   # Mineral extraction sites (Abbauflächen — often reused)
-    "132",   # Dump sites
-    "133",   # Construction sites
-    "142",   # Sport and leisure facilities (edge case — included for MVP)
+# CORINE level-3 codes considered suitable for ground-mounted PV, with a
+# land-use preference score (S4).  Arable land is the classic PV site;
+# mixed agriculture and grassland are fine but slightly harder to permit;
+# extraction/dump sites are conversion land (Konversionsflächen).
+LANDUSE_SCORES: dict[str, float] = {
+    "211": 1.0,   # Non-irrigated arable land (Ackerland)
+    "242": 0.9,   # Complex cultivation patterns
+    "231": 0.8,   # Pastures (Grünland)
+    "243": 0.7,   # Agriculture with significant natural vegetation
+    "321": 0.6,   # Natural grasslands
+    "333": 0.6,   # Sparsely vegetated areas
+    "131": 0.9,   # Mineral extraction sites (Konversion)
+    "132": 0.9,   # Dump sites (Konversion)
+}
+SUITABLE_LANDUSE_CODES: set[str] = set(LANDUSE_SCORES)
+
+LANDUSE_LABELS: dict[str, str] = {
+    "211": "Ackerland",
+    "242": "Komplexe Parzellenstruktur",
+    "231": "Grünland",
+    "243": "Landwirtschaft mit natürlicher Vegetation",
+    "321": "Natürliches Grasland",
+    "333": "Spärlich bewachsen",
+    "131": "Abbaufläche",
+    "132": "Deponie",
+}
+
+# Protected-area categories.  Hard exclusions are legally (near-)impossible
+# for ground-mounted PV.  Restricted categories are a case-by-case decision
+# by the authority — they lower the score instead of removing the land.
+HARD_EXCLUSION_CATEGORIES: set[str] = {
+    "Naturschutzgebiet",
+    "FFH-Gebiet",
+    "Vogelschutzgebiet",
+    "Nationalpark",
+    "Nationales_Naturmonument",
+}
+RESTRICTED_CATEGORIES: set[str] = {
+    "Landschaftsschutzgebiet",
+    "Biosphärenreservat",
 }
 
 
 # ---------------------------------------------------------------------------
-# Vector loader
+# Data access
 # ---------------------------------------------------------------------------
-def _load_vector(name: str) -> gpd.GeoDataFrame:
-    """Load a vector file from VECTOR_DIR, reproject to METRIC_CRS."""
-    filename = _VECTOR_FILES[name]
-
-    # Try .gpkg first, then fall back to .geojson in root data dir
-    path = VECTOR_DIR / filename
-    if not path.exists():
-        fallback = DATA_DIR / filename.replace(".gpkg", ".geojson")
-        if fallback.exists():
-            path = fallback
-        else:
-            logger.warning("Vector file missing: %s — using empty GeoDataFrame", path)
-            return gpd.GeoDataFrame(geometry=[], crs=METRIC_CRS)
-
-    logger.info("Loading %s from %s", name, path)
-    gdf = gpd.read_file(path)
-
-    if gdf.crs is None:
-        gdf = gdf.set_crs("EPSG:4326")
-    if gdf.crs.to_epsg() != 3035:
-        gdf = gdf.to_crs(METRIC_CRS)
-
-    return gdf
-
-
-# ---------------------------------------------------------------------------
-# Raster path resolver
-# ---------------------------------------------------------------------------
-def _resolve_raster(name: str) -> Path | None:
-    """Return the path to a raster file, or None if missing."""
-    path = RASTER_DIR / _RASTER_FILES[name]
-    if path.exists():
-        logger.info("Raster found: %s", path)
-        return path
-    logger.warning("Raster file missing: %s — scoring will use placeholder", path)
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Singleton container
-# ---------------------------------------------------------------------------
-@dataclass
 class GeoData:
-    """Holds preloaded vector data and raster paths for the application."""
+    """Resolves data files and serves bbox-filtered vector reads."""
 
-    # Vector layers (loaded into memory at startup)
-    protected: gpd.GeoDataFrame = field(default_factory=lambda: gpd.GeoDataFrame())
-    landuse:   gpd.GeoDataFrame = field(default_factory=lambda: gpd.GeoDataFrame())
+    def __init__(self) -> None:
+        self.vector_paths: dict[str, Path | None] = {
+            name: self._existing(VECTOR_DIR / filename)
+            for name, filename in _VECTOR_FILES.items()
+        }
+        self.raster_paths: dict[str, Path | None] = {
+            name: self._existing(RASTER_DIR / filename)
+            for name, filename in _RASTER_FILES.items()
+        }
 
-    # Raster paths (read windowed at request time via rasterio)
-    pvout_path:  Path | None = None
-    slope_path:  Path | None = None
-    aspect_path: Path | None = None
-
-    loaded: bool = False
-
-    def load_all(self) -> None:
-        """Load every dataset from disk (call once at startup)."""
-        self.protected = _load_vector("protected")
-        self.landuse   = _load_vector("landuse")
-
-        self.pvout_path  = _resolve_raster("pvout")
-        self.slope_path  = _resolve_raster("slope")
-        self.aspect_path = _resolve_raster("aspect")
-
-        self.loaded = True
-        logger.info(
-            "GeoData ready — protected: %d features, landuse: %d features, "
-            "rasters: pvout=%s slope=%s aspect=%s",
-            len(self.protected),
-            len(self.landuse),
-            "yes" if self.pvout_path else "no",
-            "yes" if self.slope_path else "no",
-            "yes" if self.aspect_path else "no",
-        )
+    @staticmethod
+    def _existing(path: Path) -> Path | None:
+        if path.exists():
+            return path
+        logger.warning("Data file missing: %s", path)
+        return None
 
     @property
     def has_vector_data(self) -> bool:
-        """True if at least one vector layer has rows."""
-        return self.loaded and (len(self.protected) > 0 or len(self.landuse) > 0)
+        """True if at least one vector layer is available."""
+        return any(self.vector_paths.values())
 
     @property
     def has_raster_data(self) -> bool:
         """True if all three raster files are present."""
-        return all([self.pvout_path, self.slope_path, self.aspect_path])
+        return all(self.raster_paths.values())
+
+    def feature_count(self, name: str) -> int:
+        path = self.vector_paths[name]
+        return pyogrio.read_info(path)["features"] if path else 0
+
+    def read_vector(
+        self,
+        name: str,
+        bounds: tuple[float, float, float, float],
+    ) -> gpd.GeoDataFrame:
+        """
+        Read features of a vector layer intersecting `bounds`
+        (xmin, ymin, xmax, ymax in METRIC_CRS).  Returns an empty
+        GeoDataFrame if the file is missing.
+        """
+        path = self.vector_paths[name]
+        if path is None:
+            return gpd.GeoDataFrame(geometry=[], crs=METRIC_CRS)
+
+        gdf = gpd.read_file(path, bbox=bounds, engine="pyogrio")
+        if gdf.crs is None:
+            gdf = gdf.set_crs(METRIC_CRS)
+        elif gdf.crs.to_epsg() != 3035:
+            gdf = gdf.to_crs(METRIC_CRS)
+        return gdf
 
 
 # Module-level singleton
 geo = GeoData()
-geo.load_all()

@@ -1,40 +1,55 @@
 """
-Service: Solar Potential Estimation
+Service: Solar Potential Estimation (household rooftop)
 
-All the business logic for household solar analysis lives here.
-The router calls this — it never does calculations itself.
+Pipeline
+--------
+1. Geocode the address (Nominatim)
+2. Fetch the location's specific yield in kWh/kWp (PVGIS)
+3. Size the system from roof area → panel count → kWp
+4. Yield, savings (self-consumption + feed-in), CO₂
 
-Assumptions (MVP defaults)
---------------------------
-- Average usable roof area : 80 m²
-- Panel efficiency         : 18 %
-- Solar radiation          : 1 000 kWh/m²/year
-- Electricity price        : 0.30 €/kWh
-- CO₂ emission factor      : 0.4 kg CO₂ per kWh
-- Usable roof fraction     : 75 % (not every m² can hold a panel)
-- Panel size               : 1.7 m² per panel
+If geocoding or PVGIS fail, falls back to a German average yield so the
+frontend always gets a result; `data_source` tells which path was used.
+
+Assumptions (MVP defaults — easy to adjust)
+-------------------------------------------
+- Average roof area            : 80 m²
+- Usable roof fraction         : 75 %
+- Panel size / power           : 1.7 m² / 0.40 kWp
+- Fallback specific yield      : 950 kWh/kWp (German average)
+- Self-consumption share       : 30 % (without battery)
+- Electricity price            : 0.35 €/kWh
+- Feed-in tariff (≤ 10 kWp)    : 0.079 €/kWh (EEG Teileinspeisung, approx.)
+- CO₂ emission factor          : 0.38 kg CO₂ per kWh (German grid mix)
 """
 
+from services.external_apis import geocode, specific_yield
+
 # ---------------------------------------------------------------------------
-# Constants — easy to adjust or later load from config / database
+# Constants
 # ---------------------------------------------------------------------------
 DEFAULT_ROOF_AREA_M2 = 80
-PANEL_EFFICIENCY = 0.18
-SOLAR_RADIATION_KWH_M2 = 1_000  # kWh per m² per year
-ELECTRICITY_PRICE_EUR = 0.30    # € per kWh
-CO2_FACTOR_KG = 0.4             # kg CO₂ saved per kWh
-USABLE_ROOF_FRACTION = 0.75     # 75 % of roof is usable for panels
-PANEL_AREA_M2 = 1.7             # m² per standard residential panel
+USABLE_ROOF_FRACTION = 0.75
+PANEL_AREA_M2 = 1.7
+PANEL_POWER_KWP = 0.40
+FALLBACK_YIELD_KWH_PER_KWP = 950
+SELF_CONSUMPTION_SHARE = 0.30
+ELECTRICITY_PRICE_EUR = 0.35
+FEED_IN_TARIFF_EUR = 0.079
+CO2_FACTOR_KG = 0.38
 
 
 # ---------------------------------------------------------------------------
 # Suitability classification
 # ---------------------------------------------------------------------------
-def classify_suitability(kwh_per_year: float) -> str:
-    """Return a simple text rating based on annual energy output."""
-    if kwh_per_year >= 8_000:
+def classify_suitability(yield_kwh_per_kwp: float) -> str:
+    """
+    Rate the *location* by specific yield, independent of roof size.
+    Germany ranges from ~900 (north) to ~1 200 kWh/kWp (south).
+    """
+    if yield_kwh_per_kwp >= 1_050:
         return "high"
-    if kwh_per_year >= 4_000:
+    if yield_kwh_per_kwp >= 950:
         return "medium"
     return "low"
 
@@ -43,47 +58,44 @@ def classify_suitability(kwh_per_year: float) -> str:
 # Main calculation
 # ---------------------------------------------------------------------------
 def estimate_solar_potential(address: str, roof_area_m2: float | None = None) -> dict:
-    """
-    Estimate annual solar yield, savings, and CO₂ impact.
-
-    Parameters
-    ----------
-    address : str
-        Street address (display only for now; geocoded later).
-    roof_area_m2 : float or None
-        Total roof area in m².  Falls back to DEFAULT_ROOF_AREA_M2 (80)
-        if the caller doesn't provide one.
-
-    Returns
-    -------
-    dict that matches the router's SolarResponse model.
-
-    Calculation
-    -----------
-    usable_area       = roof_area × 0.75
-    energy_kwh        = usable_area × radiation × efficiency
-    savings_eur       = energy_kwh × electricity_price
-    co2_saved_tons    = energy_kwh × co2_factor / 1000
-    panel_count       = usable_area // panel_size
-    suitability       = high | medium | low  (based on energy_kwh)
-    """
+    """Return a dict matching the router's SolarResponse model."""
     roof = roof_area_m2 if roof_area_m2 is not None else DEFAULT_ROOF_AREA_M2
     usable_area = roof * USABLE_ROOF_FRACTION
-
-    # Core numbers
-    energy_kwh = usable_area * SOLAR_RADIATION_KWH_M2 * PANEL_EFFICIENCY
-    savings_eur = energy_kwh * ELECTRICITY_PRICE_EUR
-    co2_saved_tons = (energy_kwh * CO2_FACTOR_KG) / 1_000
     panel_count = int(usable_area // PANEL_AREA_M2)
-    suitability = classify_suitability(energy_kwh)
+    peak_power_kwp = panel_count * PANEL_POWER_KWP
+
+    # ── Location + irradiation ───────────────────────────────────
+    location = geocode(address)
+    yield_kwh_per_kwp = None
+    if location is not None:
+        yield_kwh_per_kwp = specific_yield(location.lat, location.lng)
+
+    if yield_kwh_per_kwp is not None:
+        data_source = "pvgis"
+    else:
+        yield_kwh_per_kwp = FALLBACK_YIELD_KWH_PER_KWP
+        data_source = "fallback"
+
+    # ── Energy + economics ───────────────────────────────────────
+    energy_kwh = peak_power_kwp * yield_kwh_per_kwp
+    self_used = energy_kwh * SELF_CONSUMPTION_SHARE
+    fed_in = energy_kwh - self_used
+    savings_eur = self_used * ELECTRICITY_PRICE_EUR + fed_in * FEED_IN_TARIFF_EUR
+    co2_saved_tons = energy_kwh * CO2_FACTOR_KG / 1_000
 
     return {
         "address": address,
+        "resolved_address": location.display_name if location else None,
+        "lat": location.lat if location else None,
+        "lng": location.lng if location else None,
         "roof_area_m2": roof,
         "usable_area_m2": round(usable_area, 1),
         "panel_count": panel_count,
+        "peak_power_kwp": round(peak_power_kwp, 1),
+        "specific_yield_kwh_per_kwp": round(yield_kwh_per_kwp),
         "energy_kwh_per_year": round(energy_kwh, 1),
         "savings_eur_per_year": round(savings_eur, 2),
         "co2_saved_tons_per_year": round(co2_saved_tons, 2),
-        "suitability": suitability,
+        "suitability": classify_suitability(yield_kwh_per_kwp),
+        "data_source": data_source,
     }
