@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solar Potential Analysis — SolarCheck</title>
+  <title>SolarCheck — Freiflächen-PV</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="" />
 </head>
 <body>
 
@@ -13,102 +16,134 @@
     <div class="header-inner">
       <span class="logo">&#9728; SolarCheck</span>
       <nav>
-        <a href="index.html" class="nav-link active">Solar Analysis</a>
-        <a href="land.html"  class="nav-link">Land Suitability</a>
+        <a href="index.html" class="nav-link active">Freifl&auml;chen-PV</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- ── Hero / intro ──────────────────────────────────────── -->
+    <!-- ── Hero ──────────────────────────────────────────────── -->
     <section class="hero">
-      <h1>How much solar energy can your roof produce?</h1>
-      <p>Enter your address and roof size to get an instant estimate of energy production, savings, and CO&#8322; impact.</p>
+      <h1>Is your land suitable for ground-mounted solar?</h1>
+      <p>Search an address or click on the map, choose a radius, and get an instant Freifl&auml;chen-PV suitability assessment based on solar yield, land use, protected areas, and parcel size.</p>
     </section>
 
     <!-- ── Input form ────────────────────────────────────────── -->
     <section class="card form-card">
-      <form id="solar-form">
+      <form id="search-form" class="search-row">
         <div class="field">
-          <label for="address">Address / Location</label>
-          <input
-            type="text"
-            id="address"
-            name="address"
-            placeholder="e.g. Musterstraße 1, 10115 Berlin"
-            required
-          />
+          <label for="address">Address or place</label>
+          <input type="text" id="address" placeholder="e.g. Nauen, Brandenburg" />
+        </div>
+        <button type="submit" id="search-btn" class="btn-secondary">Search</button>
+      </form>
+
+      <p class="map-hint">&hellip;or click anywhere on the map to set the centre.</p>
+      <div id="map" class="result-map picker-map"></div>
+
+      <form id="land-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="lat">Latitude</label>
+            <input
+              type="number"
+              id="lat"
+              placeholder="e.g. 52.60"
+              step="any"
+              min="-90"
+              max="90"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="lng">Longitude</label>
+            <input
+              type="number"
+              id="lng"
+              placeholder="e.g. 12.88"
+              step="any"
+              min="-180"
+              max="180"
+              required
+            />
+          </div>
         </div>
 
         <div class="field">
-          <label for="roof-area">
-            Roof area in m²
-            <span class="hint">(optional — defaults to 80&nbsp;m²)</span>
+          <label for="radius">
+            Search radius in km
+            <span class="hint">(optional &mdash; defaults to 5 km, max 50)</span>
           </label>
           <input
             type="number"
-            id="roof-area"
-            name="roof_area_m2"
-            placeholder="80"
+            id="radius"
+            placeholder="5"
             min="1"
+            max="50"
             step="1"
           />
         </div>
 
         <button type="submit" id="analyze-btn">
-          Analyze Solar Potential
+          Analyse Fl&auml;che
         </button>
       </form>
     </section>
 
     <!-- ── Results (hidden until API responds) ───────────────── -->
     <section id="results" class="card results-card hidden">
-      <h2>Your Solar Estimate</h2>
+      <h2 id="r-heading">Suitability Report</h2>
 
+      <!-- Summary cards -->
       <div class="result-grid">
         <div class="result-item">
-          <span class="result-value" id="r-energy">—</span>
-          <span class="result-label">kWh / year</span>
+          <span class="result-value" id="r-area">—</span>
+          <span class="result-label">Suitable area (km&sup2;)</span>
         </div>
         <div class="result-item">
-          <span class="result-value" id="r-savings">—</span>
-          <span class="result-label">€ savings / year</span>
+          <span class="result-value" id="r-area-ha">—</span>
+          <span class="result-label">Suitable area (ha)</span>
         </div>
         <div class="result-item">
-          <span class="result-value" id="r-co2">—</span>
-          <span class="result-label">tons CO&#8322; saved / year</span>
+          <span class="result-value" id="r-pct">—</span>
+          <span class="result-label">Usable land</span>
         </div>
         <div class="result-item">
-          <span class="result-value" id="r-panels">—</span>
-          <span class="result-label">panels</span>
+          <span class="result-value" id="r-parcels">—</span>
+          <span class="result-label">Candidate parcels</span>
         </div>
         <div class="result-item">
-          <span class="result-value" id="r-kwp">—</span>
-          <span class="result-label">kWp</span>
+          <span class="result-value" id="r-score">—</span>
+          <span class="result-label">Overall score</span>
         </div>
       </div>
 
+      <!-- Rating badge -->
       <div class="suitability-row">
-        <span class="suitability-label">Suitability</span>
-        <span class="suitability-badge" id="r-suitability">—</span>
+        <span class="suitability-label">Rating</span>
+        <span class="suitability-badge" id="r-rating">—</span>
       </div>
 
-      <p class="result-detail" id="r-detail"></p>
+      <!-- Factor breakdown -->
+      <div id="factors-section">
+        <h3 class="factors-heading">Factor Breakdown</h3>
+        <ul id="factors-list" class="factors-list"></ul>
+      </div>
 
-      <!-- ── CTA button (visible after solar results load) ──── -->
+      <!-- ── CTA (visible after results load) ────────────────── -->
       <div class="cta-wrapper" id="cta-wrapper">
         <hr class="divider" />
-        <p class="cta-text">Interested? Get personalised quotes from vetted solar installers — free and non-binding.</p>
+        <p class="cta-text">Own land in this area? Get non-binding lease or purchase offers from vetted Freifl&auml;chen-PV developers &mdash; free of charge.</p>
         <button type="button" class="cta-btn" id="cta-btn">
-          Get Free Solar Quotes
+          Request Developer Offers
         </button>
       </div>
 
       <!-- ── Lead form (revealed when CTA is clicked) ────────── -->
       <div id="lead-section" class="hidden">
         <hr class="divider" />
-        <h3 class="lead-heading">Request Your Free Quotes</h3>
+        <h3 class="lead-heading">Request Developer Offers</h3>
         <form id="lead-form">
           <div class="field">
             <label for="lead-name">Name</label>
@@ -148,6 +183,9 @@
     <p>SolarCheck MVP &middot; Data is illustrative &middot; Not financial advice</p>
   </footer>
 
-  <script src="js/script.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="js/land.js"></script>
 </body>
 </html>

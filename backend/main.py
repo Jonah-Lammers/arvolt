@@ -1,5 +1,5 @@
 """
-Renewable Energy Platform — MVP Entry Point
+SolarCheck — Freiflächen-PV Suitability Platform (MVP entry point)
 """
 
 from contextlib import asynccontextmanager
@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import solar, analysis, lead, geocode
+from routers import analysis, lead, geocode
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -35,9 +35,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="Renewable Energy Platform",
-    version="0.2.0",
-    description="MVP: Solar analysis, land suitability, and lead generation",
+    title="SolarCheck — Freiflächen-PV",
+    version="0.3.0",
+    description="MVP: ground-mounted PV land suitability analysis and lead generation",
     lifespan=lifespan,
 )
 
@@ -54,7 +54,6 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 # Routers — each feature lives in its own module
 # ---------------------------------------------------------------------------
-app.include_router(solar.router)
 app.include_router(analysis.router)
 app.include_router(lead.router)
 app.include_router(geocode.router)
@@ -65,7 +64,7 @@ app.include_router(geocode.router)
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 def root():
-    return {"status": "ok", "message": "Renewable Energy Platform API"}
+    return {"status": "ok", "message": "SolarCheck Freiflächen-PV API"}
 
 
 # ---------------------------------------------------------------------------

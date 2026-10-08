@@ -12,22 +12,6 @@ def test_root_serves_frontend(client):
     assert "text/html" in res.headers["content-type"]
 
 
-# ── Solar ────────────────────────────────────────────────────────
-def test_solar_offline_uses_fallback(client):
-    res = client.post("/api/solar/analyze", json={"address": "Musterstraße 1, Berlin", "roof_area_m2": 100})
-    assert res.status_code == 200
-    data = res.json()
-    assert data["data_source"] == "fallback"
-    assert data["panel_count"] == 44              # 75 m² / 1.7 m²
-    assert data["peak_power_kwp"] == 17.6
-    assert data["energy_kwh_per_year"] == 17.6 * 950
-
-
-def test_solar_rejects_negative_roof(client):
-    res = client.post("/api/solar/analyze", json={"address": "Berlin", "roof_area_m2": -5})
-    assert res.status_code == 422
-
-
 # ── Leads ────────────────────────────────────────────────────────
 def test_lead_is_persisted(client):
     res = client.post("/api/leads/submit", json={
@@ -46,7 +30,21 @@ def test_lead_is_persisted(client):
 
 def test_lead_rejects_invalid_email(client):
     res = client.post("/api/leads/submit", json={
-        "name": "X", "email": "not-an-email", "interest_type": "solar_household",
+        "name": "X", "email": "not-an-email",
+    })
+    assert res.status_code == 422
+
+
+def test_lead_defaults_to_solar_farm(client):
+    res = client.post("/api/leads/submit", json={"name": "X", "email": "x@example.com"})
+    assert res.status_code == 200
+    with sqlite3.connect(os.environ["SOLARCHECK_DB"]) as conn:
+        assert conn.execute("SELECT interest_type FROM leads").fetchone() == ("solar_farm",)
+
+
+def test_lead_rejects_rooftop_interest(client):
+    res = client.post("/api/leads/submit", json={
+        "name": "X", "email": "x@example.com", "interest_type": "solar_household",
     })
     assert res.status_code == 422
 

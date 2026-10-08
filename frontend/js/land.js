@@ -3,7 +3,8 @@
  *
  * Location is picked by address search or by clicking the map, then
  * lat, lng, radius_km go to the FastAPI backend and the scored parcels
- * are drawn on the same map.  No frameworks, no build step.
+ * are drawn on the same map.  Landowners can then request offers from
+ * PV developers (lead form).  No frameworks, no build step.
  */
 
 // ---------------------------------------------------------------------------
@@ -35,6 +36,18 @@ const rParcels  = document.getElementById("r-parcels");
 const rScore    = document.getElementById("r-score");
 const rRating   = document.getElementById("r-rating");
 const factorsList = document.getElementById("factors-list");
+
+// Lead-generation DOM refs
+const ctaWrapper     = document.getElementById("cta-wrapper");
+const ctaBtn         = document.getElementById("cta-btn");
+const leadSection    = document.getElementById("lead-section");
+const leadForm       = document.getElementById("lead-form");
+const leadSubmit     = document.getElementById("lead-submit-btn");
+const leadSuccess    = document.getElementById("lead-success");
+const leadSuccessMsg = document.getElementById("lead-success-msg");
+
+// Location of the last completed analysis — attached to the lead
+let lastAnalysis = null;   // { lat, lng, address }
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -136,6 +149,7 @@ function clearParcels() {
 
 map.on("click", (e) => {
   clearParcels();
+  inputAddr.value = "";   // the searched address no longer matches the centre
   setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
 });
 
@@ -286,9 +300,87 @@ function renderResults(data) {
     factorsList.appendChild(li);
   }
 
+  lastAnalysis = {
+    lat: data.lat,
+    lng: data.lng,
+    address: inputAddr.value.trim() || null,
+  };
+  resetLeadForm();
+
   resultsCard.classList.remove("hidden");
   renderParcels(data);
 }
+
+// ---------------------------------------------------------------------------
+// Lead form — landowner requests offers from PV developers
+// ---------------------------------------------------------------------------
+function resetLeadForm() {
+  ctaWrapper.classList.remove("hidden");
+  leadSection.classList.add("hidden");
+  leadSuccess.classList.add("hidden");
+  leadForm.reset();
+}
+
+ctaBtn.addEventListener("click", () => {
+  ctaWrapper.classList.add("hidden");
+  leadSection.classList.remove("hidden");
+});
+
+leadForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideError();
+
+  const name  = document.getElementById("lead-name").value.trim();
+  const email = document.getElementById("lead-email").value.trim();
+  const phone = document.getElementById("lead-phone").value.trim();
+
+  if (!name || !email) {
+    showError("Please fill in your name and email.");
+    return;
+  }
+
+  const payload = {
+    name,
+    email,
+    phone: phone || null,
+    address: lastAnalysis?.address ?? null,
+    lat: lastAnalysis?.lat ?? null,
+    lng: lastAnalysis?.lng ?? null,
+    interest_type: "solar_farm",
+  };
+
+  leadSubmit.disabled    = true;
+  leadSubmit.textContent = "Sending\u2026";
+
+  try {
+    const res = await fetch(`${API_BASE}/api/leads/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => null);
+      showError(
+        res.status === 422
+          ? "Please check your input \u2014 is the email address valid?"
+          : errBody?.detail || `Server error (${res.status})`
+      );
+      return;
+    }
+
+    const data = await res.json();
+    leadSection.classList.add("hidden");
+    leadSuccessMsg.textContent = data.message;
+    leadSuccess.classList.remove("hidden");
+
+  } catch (err) {
+    showError("Could not reach the server. Please try again.");
+  } finally {
+    leadSubmit.disabled    = false;
+    leadSubmit.textContent = "Send My Request";
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Parcels on the map

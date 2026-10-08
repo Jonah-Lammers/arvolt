@@ -2,7 +2,7 @@
 Router: Lead Generation
 Prefix: /api/leads
 
-Handles offer-request forms from users who want to hear from energy companies.
+Handles requests from landowners who want offers from Freiflächen-PV developers.
 """
 
 from typing import Literal
@@ -25,7 +25,7 @@ class LeadRequest(BaseModel):
     address: str | None = Field(default=None, max_length=300)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
-    interest_type: Literal["solar_household", "solar_farm", "wind_farm"]
+    interest_type: Literal["solar_farm"] = "solar_farm"
 
 
 class LeadResponse(BaseModel):
@@ -40,7 +40,7 @@ class LeadResponse(BaseModel):
 def submit_lead(req: LeadRequest):
     """
     Accept a contact form submission and store it in SQLite.
-    TODO: notify matching companies (email / CRM).
+    TODO: notify matching PV developers (email / CRM).
     """
     lead_id = save_lead(**req.model_dump())
     print(f"[LEAD] #{lead_id} stored — {req.interest_type}")

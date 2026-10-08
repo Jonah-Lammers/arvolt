@@ -14,6 +14,8 @@ from pathlib import Path
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "leads.db"
 
+# The CHECK constraint still lists the legacy rooftop/wind types so existing
+# databases stay compatible; the API only accepts 'solar_farm' now.
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS leads (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,15 +1,15 @@
-# SolarCheck — Renewable Energy Platform (MVP)
+# SolarCheck — Freiflächen-PV Suitability (MVP)
 
-Two analyses plus lead capture:
+Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 
-- **Rooftop solar** (`index.html`) — address → Nominatim geocoding → PVGIS
-  specific yield → system size, yield, savings, CO₂.
-- **Freiflächen-PV suitability** (`land.html`) — pick a point by address
-  search or map click, choose a radius → land-use and protected-area
-  exclusions, per-parcel scoring, coloured parcels on a Leaflet map.
-- **Leads** — offer requests stored in SQLite (`backend/data/leads.db`).
+- **Suitability analysis** (`index.html`) — pick a point by address search
+  or map click, choose a radius → land-use and protected-area exclusions,
+  PVGIS solar yield, per-parcel scoring, coloured parcels on a Leaflet map.
+- **Leads** — landowners request offers from PV developers; stored in
+  SQLite (`backend/data/leads.db`).
 
-See `architecture.md` and `freiflächen_pv_design.md` for design notes.
+See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
+the original three-feature MVP; the rooftop calculator has since been removed.
 
 ## Setup
 
@@ -51,7 +51,7 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 
 | Env var                  | Purpose                                          |
 |--------------------------|--------------------------------------------------|
-| `SOLARCHECK_OFFLINE=1`   | Skip Nominatim/PVGIS calls (use fallbacks)       |
+| `SOLARCHECK_OFFLINE=1`   | Skip Nominatim/PVGIS calls (use placeholders)    |
 | `SOLARCHECK_DB`          | Path of the SQLite lead database                 |
 | `SOLARCHECK_USER_AGENT`  | User-Agent sent to Nominatim (set a contact!)    |
 

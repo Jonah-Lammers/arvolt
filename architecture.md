@@ -1,5 +1,10 @@
 # Renewable Energy Platform — MVP Architecture
 
+> **Historical document.**  The project has since narrowed to Freiflächen-PV
+> only: the household rooftop calculator (`/api/solar`) was removed and the
+> land analysis is now the start page.  See `freiflächen_pv_design.md` and
+> `README.md` for the current state.
+
 ## Overview
 
 A lightweight three-feature platform: solar potential analysis for households, land suitability analysis for wind/solar farms, and lead generation connecting users with energy companies.
