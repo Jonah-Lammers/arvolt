@@ -8,6 +8,8 @@ for a circular area around a given coordinate.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
@@ -30,7 +32,8 @@ class PVAnalysisRequest(BaseModel):
 
 class SuitabilityFactor(BaseModel):
     name: str
-    score: float                        # 0.0–1.0 for scoring, -1 for exclusions
+    kind: Literal["exclusion", "score", "info"] = "score"
+    score: float                        # 0.0–1.0; -1 for exclusions
     comment: str
 
 
@@ -47,7 +50,9 @@ class PVAnalysisResponse(BaseModel):
     overall_score: float                # 0.0 – 1.0
     rating: str                         # "high" | "medium" | "low"
     factors: list[SuitabilityFactor]
-    parcels_geojson: dict | None = None # GeoJSON FeatureCollection for map
+    parcels_geojson: dict | None = None        # scored parcels (FeatureCollection)
+    substations_geojson: dict | None = None    # ≥ 110 kV substations (points)
+    eeg_corridor_geojson: dict | None = None   # 500 m EEG corridor, clipped
 
 
 # ---------------------------------------------------------------------------
@@ -59,8 +64,9 @@ def suitability(req: PVAnalysisRequest):
     Analyse Freiflächen-PV suitability for a circular area.
 
     Hard exclusions (land use, strict protected areas, minimum parcel
-    size) + per-parcel scoring.  Solar yield comes from PVGIS; slope
-    and aspect stay placeholders until DEM rasters are added (Phase 2).
+    size; land is split along OSM roads/railways) + per-parcel scoring:
+    PVGIS solar yield, grid distance, EEG corridor, land use, parcel size.
+    Slope and aspect stay placeholders until DEM rasters are added.
     """
     return analyze_pv_suitability(
         lat=req.lat,

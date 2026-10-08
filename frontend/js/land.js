@@ -91,7 +91,9 @@ function currentRadiusKm() {
 // ---------------------------------------------------------------------------
 // Map (created once on page load)
 // ---------------------------------------------------------------------------
-const map = L.map("map").setView(GERMANY_CENTER, 6);
+// Double-click zoom is disabled: its first click would move the search
+// centre and wipe the results.  Zoom with the wheel or +/− instead.
+const map = L.map("map", { doubleClickZoom: false }).setView(GERMANY_CENTER, 6);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
@@ -102,6 +104,8 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 let centreMarker = null;
 let searchCircle = null;
 let parcelsLayer = null;
+let corridorLayer = null;
+let substationsLayer = null;
 
 /** Set the analysis centre: updates inputs, marker and radius preview. */
 function setCentre(lat, lng, { fit = true } = {}) {
@@ -141,10 +145,10 @@ function drawSearchArea(lat, lng) {
 
 /** Remove parcels of a previous analysis (they no longer match the centre). */
 function clearParcels() {
-  if (parcelsLayer) {
-    map.removeLayer(parcelsLayer);
-    parcelsLayer = null;
+  for (const layer of [parcelsLayer, corridorLayer, substationsLayer]) {
+    if (layer) map.removeLayer(layer);
   }
+  parcelsLayer = corridorLayer = substationsLayer = null;
 }
 
 map.on("click", (e) => {
@@ -277,9 +281,10 @@ function renderResults(data) {
   for (const f of data.factors) {
     const li = document.createElement("li");
     li.className = "factor-row";
-    const cls = scoreClass(f.score);
+    const kind = f.kind || (f.score < 0 ? "exclusion" : "score");
+    const cls = kind === "info" ? "info" : scoreClass(f.score);
 
-    if (f.score < 0) {
+    if (kind === "exclusion") {
       li.innerHTML =
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
@@ -290,7 +295,9 @@ function renderResults(data) {
       li.innerHTML =
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
-          `<span class="suitability-badge ${cls}">${fmt(f.score, 2)}</span>` +
+          `<span class="suitability-badge ${cls}">` +
+            (kind === "info" ? `Info \u00b7 ${fmt(f.score * 100)} %` : fmt(f.score, 2)) +
+          `</span>` +
         `</div>` +
         `<div class="factor-bar-track">` +
           `<div class="factor-bar factor-bar--${cls}" style="width:${f.score * 100}%"></div>` +
@@ -397,6 +404,17 @@ function renderParcels(data) {
   clearParcels();
   drawSearchArea(data.lat, data.lng);
 
+  // EEG corridor underneath the parcels
+  if (data.eeg_corridor_geojson) {
+    corridorLayer = L.geoJSON(data.eeg_corridor_geojson, {
+      style: {
+        color: "#2563eb", weight: 1, opacity: 0.5,
+        fillColor: "#2563eb", fillOpacity: 0.08, dashArray: "3 3",
+      },
+      interactive: false,
+    }).addTo(map);
+  }
+
   if (data.parcels_geojson) {
     parcelsLayer = L.geoJSON(data.parcels_geojson, {
       style: (feature) => {
@@ -404,25 +422,48 @@ function renderParcels(data) {
         return { color: c, fillColor: c, fillOpacity: 0.35, weight: 2, opacity: 0.8 };
       },
       onEachFeature: (feature, layer) => {
-        const p = feature.properties;
-        const restricted = p.restricted_pct > 0
-          ? `<br>Landschaftsschutz: ${fmt(p.restricted_pct)} %`
-          : "";
-        layer.bindPopup(
-          "<strong>Candidate Parcel</strong><br>" +
-          `Score: ${fmt(p.parcel_score, 2)}<br>` +
-          `Area: ${fmt(p.area_ha, 1)} ha<br>` +
-          `Capacity: ~${fmt(p.capacity_mwp, 1)} MWp<br>` +
-          `Land use: ${esc(p.landuse_label || p.landuse_code || "—")}` +
-          restricted
-        );
+        layer.bindPopup(parcelPopup(feature.properties));
         layer.on("mouseover", () => layer.setStyle({ fillOpacity: 0.55 }));
         layer.on("mouseout",  () => parcelsLayer.resetStyle(layer));
       },
     }).addTo(map);
   }
 
+  // Substations on top
+  if (data.substations_geojson) {
+    substationsLayer = L.geoJSON(data.substations_geojson, {
+      pointToLayer: (feature, latlng) => L.marker(latlng, {
+        icon: L.divIcon({ className: "", html: '<div class="substation-icon">\u26a1</div>', iconSize: [22, 22] }),
+      }),
+      onEachFeature: (feature, layer) => {
+        const p = feature.properties;
+        layer.bindTooltip(
+          `${esc(p.name || "Umspannwerk")} \u00b7 ${fmt(p.voltage_kv)} kV`,
+          { direction: "top", offset: [0, -10] }
+        );
+      },
+    }).addTo(map);
+  }
+
   map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+}
+
+/** Popup HTML for one scored parcel. */
+function parcelPopup(p) {
+  const rows = [
+    `Score: <strong>${fmt(p.parcel_score, 2)}</strong>`,
+    `Area: ${fmt(p.area_ha, 1)} ha (~${fmt(p.capacity_mwp, 1)} MWp)`,
+    `Land use: ${esc(p.landuse_label || p.landuse_code || "\u2014")}`,
+  ];
+  if (p.grid_km != null) {
+    const name = p.substation_name ? esc(p.substation_name) : "Umspannwerk";
+    const kv = p.substation_kv ? `, ${fmt(p.substation_kv)} kV` : "";
+    rows.push(`Grid: ${fmt(p.grid_km, 1)} km to ${name}${kv}`);
+  }
+  if (p.eeg_pct > 0)        rows.push(`EEG corridor: ${fmt(p.eeg_pct)} %`);
+  if (p.baugb_pct > 0)      rows.push(`BauGB-privileged: ${fmt(p.baugb_pct)} %`);
+  if (p.restricted_pct > 0) rows.push(`Landschaftsschutz: ${fmt(p.restricted_pct)} %`);
+  return "<strong>Candidate Parcel</strong><br>" + rows.join("<br>");
 }
 
 // ---------------------------------------------------------------------------
@@ -436,6 +477,8 @@ legend.onAdd = function () {
     '<i style="background:#16a34a"></i> High (&ge; 0.70)<br>' +
     '<i style="background:#ca8a04"></i> Medium (&ge; 0.40)<br>' +
     '<i style="background:#dc2626"></i> Low (&lt; 0.40)<br>' +
+    '<i style="background:rgba(37,99,235,0.25);border:1px dashed #2563eb"></i> EEG corridor (500 m)<br>' +
+    '<i style="background:#fff;border:2px solid #7c3aed;border-radius:50%"></i> Substation \u2265 110 kV<br>' +
     '<i style="background:#0d9488;border-style:dashed"></i> Search area';
   return div;
 };

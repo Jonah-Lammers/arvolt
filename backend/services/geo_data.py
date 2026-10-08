@@ -13,6 +13,8 @@ DATA FILES
       vector/
         protected_areas.gpkg     ← BfN Schutzgebiete (name, category)
         landuse.gpkg             ← CORINE Land Cover 2018 (class_code)
+        infrastructure.gpkg      ← OSM: roads, railways, substations
+                                   (scripts/prepare_osm.py)
       raster/
         pvout.tif                ← (Phase 2) Global Solar Atlas PVOUT
         slope.tif                ← (Phase 2) Pre-computed from DEM
@@ -42,8 +44,9 @@ RASTER_DIR = DATA_DIR / "raster"
 METRIC_CRS = "EPSG:3035"
 
 _VECTOR_FILES = {
-    "protected": "protected_areas.gpkg",
-    "landuse":   "landuse.gpkg",
+    "protected":      "protected_areas.gpkg",
+    "landuse":        "landuse.gpkg",
+    "infrastructure": "infrastructure.gpkg",   # layers: roads, railways, substations
 }
 
 _RASTER_FILES = {
@@ -120,33 +123,39 @@ class GeoData:
 
     @property
     def has_vector_data(self) -> bool:
-        """True if at least one vector layer is available."""
-        return any(self.vector_paths.values())
+        """True if the core land layers (land use / protected areas) exist."""
+        return bool(self.vector_paths["landuse"] or self.vector_paths["protected"])
+
+    @property
+    def has_infrastructure(self) -> bool:
+        """True if the OSM infrastructure GeoPackage exists."""
+        return self.vector_paths["infrastructure"] is not None
 
     @property
     def has_raster_data(self) -> bool:
         """True if all three raster files are present."""
         return all(self.raster_paths.values())
 
-    def feature_count(self, name: str) -> int:
+    def feature_count(self, name: str, layer: str | None = None) -> int:
         path = self.vector_paths[name]
-        return pyogrio.read_info(path)["features"] if path else 0
+        return pyogrio.read_info(path, layer=layer)["features"] if path else 0
 
     def read_vector(
         self,
         name: str,
         bounds: tuple[float, float, float, float],
+        layer: str | None = None,
     ) -> gpd.GeoDataFrame:
         """
-        Read features of a vector layer intersecting `bounds`
-        (xmin, ymin, xmax, ymax in METRIC_CRS).  Returns an empty
+        Read features of a vector file (and optional layer) intersecting
+        `bounds` (xmin, ymin, xmax, ymax in METRIC_CRS).  Returns an empty
         GeoDataFrame if the file is missing.
         """
         path = self.vector_paths[name]
         if path is None:
             return gpd.GeoDataFrame(geometry=[], crs=METRIC_CRS)
 
-        gdf = gpd.read_file(path, bbox=bounds, engine="pyogrio")
+        gdf = gpd.read_file(path, bbox=bounds, layer=layer, engine="pyogrio")
         if gdf.crs is None:
             gdf = gdf.set_crs(METRIC_CRS)
         elif gdf.crs.to_epsg() != 3035:

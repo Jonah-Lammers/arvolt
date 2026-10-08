@@ -10,3 +10,6 @@ backend/data/raster/
 
 # Local lead database
 backend/data/*.db
+
+# Raw OpenStreetMap extracts (prepare_osm.py input)
+backend/data/osm/

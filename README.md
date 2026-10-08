@@ -4,7 +4,12 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 
 - **Suitability analysis** (`index.html`) — pick a point by address search
   or map click, choose a radius → land-use and protected-area exclusions,
-  PVGIS solar yield, per-parcel scoring, coloured parcels on a Leaflet map.
+  land split into parcels along roads/railways, per-parcel scoring:
+  - PVGIS solar yield
+  - distance to the nearest ≥ 110 kV substation (grid connection)
+  - EEG 500 m corridor along motorways/railways (eligible for EEG tenders)
+  - BauGB §35 privilege, 200 m along motorways/main railways (info)
+  - land-use class, parcel size, Landschaftsschutz penalty
 - **Leads** — landowners request offers from PV developers; stored in
   SQLite (`backend/data/leads.db`).
 
@@ -26,7 +31,19 @@ python3 -m venv .venv
 .venv/bin/python scripts/download_protected_areas.py   # BfN WFS    → data/vector/protected_areas.gpkg
 ```
 
-Without these files the land analysis falls back to placeholder numbers.
+Infrastructure from OpenStreetMap (Germany extract ≈ 4.6 GB download,
+≈ 0.5 GB result; extraction takes 20–40 min):
+
+```bash
+curl -L -C - -o data/osm/germany-latest.osm.pbf \
+    https://download.geofabrik.de/europe/germany-latest.osm.pbf
+.venv/bin/python scripts/prepare_osm.py data/osm/germany-latest.osm.pbf
+# → data/vector/infrastructure.gpkg  (the .pbf can be deleted afterwards)
+```
+
+Without land-use/protected-area files the analysis falls back to
+placeholder numbers; without `infrastructure.gpkg` grid connection and EEG
+corridor use placeholder scores and parcels are not split along roads.
 
 ## Run
 
@@ -57,9 +74,16 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 
 ## Known limitations
 
-- CORINE has a 25 ha minimum mapping unit and no field boundaries, so
-  contiguous farmland merges into very large "parcels".  Splitting by
-  roads/railways (OSM) or using ALKIS is the next data step.
+- CORINE has a 25 ha minimum mapping unit and no field boundaries.
+  Parcels are cut along roads (down to tertiary) and railways, so they
+  are realistic blocks of land — not cadastral plots (that needs ALKIS).
+- Corridors are measured from the OSM centre line; the law measures from
+  the edge of the carriageway (≈ 10–20 m difference).  BauGB §35 requires
+  ≥ 2 main tracks — approximated by OSM `usage=main`.
+- "Benachteiligte Gebiete" (state opt-ins for EEG tenders) are not yet
+  included, so EEG eligibility outside corridors is understated.
+- Substations are OSM `power=substation` with ≥ 110 kV; free grid
+  capacity is unknown.
 - Slope and aspect are placeholders until a DEM raster is added.
 - Solar yield is sampled once at the search centre, not per parcel.
 - Nominatim's public instance allows ~1 request/s — fine for an MVP,
@@ -69,5 +93,6 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 
 - CORINE Land Cover 2018 — © European Union, Copernicus Land Monitoring Service
 - Schutzgebiete — © Bundesamt für Naturschutz (BfN), dl-de/by-2-0
+- Roads, railways, substations — © OpenStreetMap contributors, ODbL (via Geofabrik)
 - PVGIS — © European Union, Joint Research Centre
 - Geocoding & map tiles — © OpenStreetMap contributors, ODbL

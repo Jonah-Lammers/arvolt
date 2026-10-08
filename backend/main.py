@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -25,6 +26,16 @@ async def lifespan(_app: FastAPI):
             f"protected: {geo.feature_count('protected')} features, "
             f"landuse: {geo.feature_count('landuse')} features (read per request)"
         )
+        if geo.has_infrastructure:
+            print(
+                f"[GEO] OSM infrastructure available — "
+                f"substations: {geo.feature_count('infrastructure', 'substations')}, "
+                f"railways: {geo.feature_count('infrastructure', 'railways')}, "
+                f"roads: {geo.feature_count('infrastructure', 'roads')}"
+            )
+        else:
+            print("[GEO] OSM infrastructure missing — run scripts/prepare_osm.py "
+                  "(grid/EEG use placeholder scores)")
         if geo.has_raster_data:
             print("[GEO] Raster data available")
         else:
@@ -62,6 +73,12 @@ app.include_router(geocode.router)
 # ---------------------------------------------------------------------------
 # Health check — useful for quick "is the server up?" tests
 # ---------------------------------------------------------------------------
+@app.get("/land.html", include_in_schema=False)
+def legacy_land_page():
+    """The land analysis used to live at /land.html — it is now the start page."""
+    return RedirectResponse(url="/", status_code=301)
+
+
 @app.get("/api/health")
 def root():
     return {"status": "ok", "message": "SolarCheck Freiflächen-PV API"}

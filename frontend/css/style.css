@@ -353,6 +353,8 @@ button#analyze-btn:disabled {
 .suitability-badge.medium    { background: #fef9c3; color: var(--color-medium); }
 .suitability-badge.low       { background: #fee2e2; color: var(--color-low); }
 .suitability-badge.exclusion { background: #f1f5f9; color: #64748b; }
+.suitability-badge.info { background: rgba(37, 99, 235, 0.08); color: #1d4ed8; }
+.factor-bar--info { background: #2563eb; }
 
 .result-detail {
   text-align: center;
@@ -574,6 +576,21 @@ button#analyze-btn:disabled {
 .picker-map {
   margin: 0.75rem 0 1.5rem;
   cursor: crosshair;
+}
+
+/* Substation marker */
+.substation-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+  line-height: 1;
+  background: #fff;
+  border: 2px solid #7c3aed;
+  border-radius: 50%;
+  box-shadow: var(--shadow);
 }
 
 /* Legend control */
