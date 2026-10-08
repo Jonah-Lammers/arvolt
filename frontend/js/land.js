@@ -233,7 +233,9 @@ form.addEventListener("submit", async (e) => {
   }
 
   btnAnalyze.disabled    = true;
-  btnAnalyze.textContent = "Analysing…";
+  btnAnalyze.textContent = currentRadiusKm() > 20
+    ? "Analysing large area — this can take up to 20 s…"
+    : "Analysing…";
 
   try {
     const res = await fetch(`${API_BASE}/api/analysis/suitability`, {

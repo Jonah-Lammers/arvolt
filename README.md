@@ -32,7 +32,7 @@ python3 -m venv .venv
 ```
 
 Infrastructure from OpenStreetMap (Germany extract ≈ 4.6 GB download,
-≈ 0.5 GB result; extraction takes 20–40 min):
+≈ 0.4 GB result; extraction takes ≈ 70 min):
 
 ```bash
 curl -L -C - -o data/osm/germany-latest.osm.pbf \

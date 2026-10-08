@@ -34,7 +34,9 @@ import logging
 import math
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
+import shapely
 from shapely.geometry import Point
 
 from services.external_apis import specific_yield
@@ -81,6 +83,7 @@ NON_EEG_RAIL_USAGES = {"industrial", "military", "tourism", "test"}
 # Half-widths used to cut parcels along roads/railways
 ROAD_HALF_WIDTH_M = {
     "motorway": 20, "trunk": 15, "primary": 10, "secondary": 8, "tertiary": 6,
+    "unclassified": 5,
 }
 RAIL_HALF_WIDTH_M = 8
 
@@ -153,12 +156,47 @@ def _expand(bounds: tuple[float, float, float, float], m: float) -> tuple[float,
     return (xmin - m, ymin - m, xmax + m, ymax + m)
 
 
-def _share_within(parcels: gpd.GeoDataFrame, zone) -> pd.Series:
-    """Fraction (0–1) of each parcel's area that lies inside `zone`."""
-    if zone is None or zone.is_empty or parcels.empty:
+def _local_overlay(targets: gpd.GeoSeries, features: gpd.GeoSeries, how: str) -> np.ndarray:
+    """
+    Per target geometry: difference with / intersection with the union of
+    only those features it touches.
+
+    Unioning all features of a 50 km search area into one giant geometry
+    and overlaying every parcel with it was the main cost of large
+    analyses (> 60 s); a spatial index keeps each operation local.
+    """
+    geoms = targets.to_numpy()
+    if how == "difference":
+        result = geoms.copy()
+    elif how == "intersection":
+        result = np.array([shapely.Polygon()] * len(geoms), dtype=object)
+    else:
+        raise ValueError(how)
+    if len(geoms) == 0 or features is None or len(features) == 0:
+        return result
+
+    feats = features.to_numpy()
+    t_idx, f_idx = shapely.STRtree(feats).query(geoms, predicate="intersects")
+    if len(t_idx) == 0:
+        return result
+
+    order = np.argsort(t_idx, kind="stable")
+    t_idx, f_idx = t_idx[order], f_idx[order]
+    starts = np.flatnonzero(np.r_[True, np.diff(t_idx) != 0])
+    for start, end in zip(starts, np.r_[starts[1:], len(t_idx)]):
+        t = t_idx[start]
+        local = shapely.union_all(feats[f_idx[start:end]])
+        op = shapely.difference if how == "difference" else shapely.intersection
+        result[t] = op(geoms[t], local)
+    return result
+
+
+def _share_within(parcels: gpd.GeoDataFrame, features: gpd.GeoSeries | None) -> pd.Series:
+    """Fraction (0–1) of each parcel's area covered by the (overlapping) features."""
+    if features is None or len(features) == 0 or parcels.empty:
         return pd.Series(0.0, index=parcels.index)
-    inside = parcels.geometry.intersection(zone).area
-    return (inside / parcels.area).clip(0.0, 1.0)
+    inside = shapely.area(_local_overlay(parcels.geometry, features, "intersection"))
+    return (pd.Series(inside, index=parcels.index) / parcels.area).clip(0.0, 1.0)
 
 
 def _build_search_area(lat: float, lng: float, radius_km: float) -> gpd.GeoDataFrame:
@@ -169,14 +207,14 @@ def _build_search_area(lat: float, lng: float, radius_km: float) -> gpd.GeoDataF
     return gpd.GeoDataFrame(geometry=buffered, crs=METRIC_CRS)
 
 
-def _to_wgs84_geojson(gdf: gpd.GeoDataFrame, cols: list[str], simplify: float = 0.00005) -> dict | None:
-    """GeoJSON for Leaflet; ~5 m simplification is invisible on the map."""
+def _to_wgs84_geojson(gdf: gpd.GeoDataFrame, cols: list[str], tolerance_m: float = 5) -> dict | None:
+    """GeoJSON for Leaflet, simplified in metres before reprojection."""
     if gdf.empty:
         return None
-    export = gdf[cols + ["geometry"]].to_crs("EPSG:4326")
-    if simplify:
-        export["geometry"] = export.geometry.simplify(simplify, preserve_topology=True)
-    return json.loads(export.to_json())
+    export = gdf[cols + ["geometry"]].copy()
+    if tolerance_m:
+        export["geometry"] = export.geometry.simplify(tolerance_m, preserve_topology=True)
+    return json.loads(export.to_crs("EPSG:4326").to_json())
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -197,18 +235,18 @@ class Infrastructure:
             "infrastructure", _expand(bounds, SUBSTATION_SEARCH_M), layer="substations",
         )
 
+    # Buffers are returned per segment (not unioned) — see _local_overlay.
+
     # ── Parcel splitting ─────────────────────────────────────────
-    def cut_lines(self):
-        """Buffered road + rail network used to split farmland."""
+    def cut_buffers(self) -> gpd.GeoSeries | None:
+        """Buffered road + rail segments used to split farmland."""
         parts = []
         if not self.roads.empty:
             widths = self.roads["highway"].map(ROAD_HALF_WIDTH_M).fillna(6)
             parts.append(self.roads.geometry.buffer(widths, quad_segs=2))
         if not self.railways.empty:
             parts.append(self.railways.geometry.buffer(RAIL_HALF_WIDTH_M, quad_segs=2))
-        if not parts:
-            return None
-        return pd.concat(parts).union_all()
+        return pd.concat(parts, ignore_index=True) if parts else None
 
     # ── Corridors ────────────────────────────────────────────────
     def _motorways(self) -> gpd.GeoSeries:
@@ -216,27 +254,37 @@ class Infrastructure:
             return gpd.GeoSeries([], crs=METRIC_CRS)
         return self.roads.geometry[self.roads["highway"] == "motorway"]
 
-    def eeg_zone(self):
+    @staticmethod
+    def _buffer(lines: list, distance: float) -> gpd.GeoSeries | None:
+        lines = [l for l in lines if l is not None and not l.empty]
+        if not lines:
+            return None
+        return pd.concat(lines, ignore_index=True).buffer(distance, quad_segs=4)
+
+    def eeg_buffers(self) -> gpd.GeoSeries | None:
         """500 m along motorways and (non-industrial) railways — EEG 2023 §37."""
         rails = self.railways
         if not rails.empty:
             rails = rails[~rails["usage"].isin(NON_EEG_RAIL_USAGES)]
-        lines = pd.concat([self._motorways(), rails.geometry if not rails.empty else None])
-        if lines.empty:
-            return None
-        return lines.buffer(EEG_CORRIDOR_M, quad_segs=4).union_all()
+        return self._buffer([self._motorways(), rails.geometry], EEG_CORRIDOR_M)
 
-    def baugb_zone(self):
+    def baugb_buffers(self) -> gpd.GeoSeries | None:
         """
         200 m along motorways and main-line railways — BauGB §35(1) Nr. 8b.
         The law requires ≥ 2 main tracks; OSM usage=main approximates that.
         """
         rails = self.railways
-        mains = rails.geometry[rails["usage"] == "main"] if not rails.empty else None
-        lines = pd.concat([self._motorways(), mains])
-        if lines.empty:
+        mains = rails[rails["usage"] == "main"].geometry if not rails.empty else None
+        return self._buffer([self._motorways(), mains], BAUGB_CORRIDOR_M)
+
+    def eeg_zone(self, clip_to=None):
+        """EEG corridor as one geometry (for the map), optionally clipped."""
+        buffers = self.eeg_buffers()
+        if buffers is None:
             return None
-        return lines.buffer(BAUGB_CORRIDOR_M, quad_segs=4).union_all()
+        if clip_to is not None:
+            buffers = buffers[buffers.intersects(clip_to)].intersection(clip_to)
+        return buffers.union_all()
 
     # ── Grid connection ──────────────────────────────────────────
     def nearest_substation(self, parcels: gpd.GeoDataFrame) -> pd.DataFrame:
@@ -316,12 +364,12 @@ def _cut_by_infrastructure(
     if candidate.empty:
         return candidate, "no candidate land"
 
-    cut = infra.cut_lines()
+    cut = infra.cut_buffers()
     if cut is None:
         return candidate, "no roads or railways in the area"
 
     pieces = candidate.copy()
-    pieces["geometry"] = pieces.geometry.difference(cut)
+    pieces["geometry"] = _local_overlay(candidate.geometry, cut, "difference")
     pieces = pieces[~pieces.geometry.is_empty]
     n_lines = len(infra.roads) + len(infra.railways)
     return pieces, f"split along {n_lines:,} road/rail segments"
@@ -375,9 +423,9 @@ def _restricted_share(parcels: gpd.GeoDataFrame, protected: gpd.GeoDataFrame) ->
     if parcels.empty or protected.empty:
         return pd.Series(0.0, index=parcels.index)
     restricted = protected[protected["category"].isin(RESTRICTED_CATEGORIES)]
-    if restricted.empty:
-        return pd.Series(0.0, index=parcels.index)
-    return _share_within(parcels, restricted.geometry.union_all())
+    # Protected-area boundaries are surveyed to the centimetre; 10 m is
+    # plenty for an area share and makes the overlay several times faster
+    return _share_within(parcels, restricted.geometry.simplify(10))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -400,8 +448,8 @@ def _irradiation(lat: float, lng: float) -> tuple[float, float | None, dict]:
     }
 
 
-def _enrich_with_infrastructure(parcels: gpd.GeoDataFrame, infra: Infrastructure):
-    """Add grid distance and corridor shares per parcel.  Returns (parcels, eeg_zone)."""
+def _enrich_with_infrastructure(parcels: gpd.GeoDataFrame, infra: Infrastructure) -> gpd.GeoDataFrame:
+    """Add grid distance and corridor shares per parcel."""
     parcels = parcels.copy()
     if not infra.available:
         parcels["grid_km"] = None
@@ -411,17 +459,16 @@ def _enrich_with_infrastructure(parcels: gpd.GeoDataFrame, infra: Infrastructure
         parcels["eeg_share"] = 0.0
         parcels["baugb_share"] = 0.0
         parcels["s_eeg"] = PLACEHOLDER_INFRA
-        return parcels, None
+        return parcels
 
     nearest = infra.nearest_substation(parcels)
     parcels = parcels.join(nearest)
     parcels["s_grid"] = parcels["grid_km"].map(_grid_score)
 
-    eeg_zone = infra.eeg_zone()
-    parcels["eeg_share"] = _share_within(parcels, eeg_zone)
-    parcels["baugb_share"] = _share_within(parcels, infra.baugb_zone())
+    parcels["eeg_share"] = _share_within(parcels, infra.eeg_buffers())
+    parcels["baugb_share"] = _share_within(parcels, infra.baugb_buffers())
     parcels["s_eeg"] = EEG_OUTSIDE_SCORE + (1 - EEG_OUTSIDE_SCORE) * parcels["eeg_share"]
-    return parcels, eeg_zone
+    return parcels
 
 
 def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDataFrame:
@@ -509,6 +556,9 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
     search_gdf = _build_search_area(lat, lng, radius_km)
     search_geom = search_gdf.geometry.values[0]
     search_area_km2 = search_geom.area / 1e6
+    # Larger areas are viewed zoomed out — coarser geometry keeps the
+    # response small without visible loss (5 m at 5 km, 50 m at 50 km)
+    simplify_m = max(5.0, radius_km)
 
     landuse = geo.read_vector("landuse", search_geom.bounds)
     protected = geo.read_vector("protected", search_geom.bounds)
@@ -522,11 +572,10 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
 
     # ── Scoring ──────────────────────────────────────────────────
     s_irr, yield_kwh, f_irr = _irradiation(lat, lng)
-    eeg_zone = None
 
     if not parcels.empty:
         parcels["restricted_share"] = _restricted_share(parcels, protected)
-        parcels, eeg_zone = _enrich_with_infrastructure(parcels, infra)
+        parcels = _enrich_with_infrastructure(parcels, infra)
         parcels = _score_parcels(parcels, s_irr)
         areas = parcels.area
         overall = round(_area_weighted(parcels["parcel_score"], areas), 2)
@@ -538,7 +587,6 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         overall = s_landuse = s_size = 0.0
         restricted_pct = 0.0
         mean_ha = 0.0
-        eeg_zone = infra.eeg_zone() if infra.available else None
 
     factors = [
         f_landuse,
@@ -578,22 +626,23 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         "overall_score": overall,
         "rating": _classify(overall),
         "factors": factors,
-        "parcels_geojson": _to_wgs84_geojson(parcels, _PARCEL_PROPS) if not parcels.empty else None,
-        "substations_geojson": _to_wgs84_geojson(infra.substations, ["name", "voltage_kv"], simplify=0)
+        "parcels_geojson": _to_wgs84_geojson(parcels, _PARCEL_PROPS, tolerance_m=simplify_m)
+            if not parcels.empty else None,
+        "substations_geojson": _to_wgs84_geojson(infra.substations, ["name", "voltage_kv"], tolerance_m=0)
             if infra.available else None,
-        "eeg_corridor_geojson": _corridor_geojson(eeg_zone, search_geom),
+        "eeg_corridor_geojson": _corridor_geojson(infra, search_geom, simplify_m),
     }
 
 
-def _corridor_geojson(zone, search_geom) -> dict | None:
+def _corridor_geojson(infra: Infrastructure, search_geom, tolerance_m: float) -> dict | None:
     """EEG corridor clipped to the search circle, for the map overlay."""
+    if not infra.available:
+        return None
+    zone = infra.eeg_zone(clip_to=search_geom)
     if zone is None or zone.is_empty:
         return None
-    clipped = zone.intersection(search_geom)
-    if clipped.is_empty:
-        return None
-    gdf = gpd.GeoDataFrame(geometry=[clipped], crs=METRIC_CRS)
-    return _to_wgs84_geojson(gdf, [], simplify=0.0002)
+    gdf = gpd.GeoDataFrame(geometry=[zone], crs=METRIC_CRS)
+    return _to_wgs84_geojson(gdf, [], tolerance_m=max(tolerance_m, 20))
 
 
 # ---------------------------------------------------------------------------

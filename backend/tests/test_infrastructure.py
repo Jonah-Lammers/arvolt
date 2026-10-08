@@ -44,7 +44,7 @@ def test_grid_score(km, expected):
 def test_eeg_share_along_motorway():
     infra = _infra(roads=[MOTORWAY])
     parcels = _gdf([{"geometry": FIELD}])
-    share = svc._share_within(parcels, infra.eeg_zone())
+    share = svc._share_within(parcels, infra.eeg_buffers())
     assert share.iloc[0] == pytest.approx(0.5, abs=0.01)     # 500 m of 1 000 m depth
 
 
@@ -52,7 +52,7 @@ def test_industrial_rail_is_not_an_eeg_corridor():
     infra = _infra(railways=[
         {"usage": "industrial", "geometry": LineString([(-500, 0), (2_500, 0)])},
     ])
-    assert infra.eeg_zone() is None or infra.eeg_zone().is_empty
+    assert infra.eeg_buffers() is None
 
 
 def test_baugb_only_for_main_lines():
@@ -61,8 +61,8 @@ def test_baugb_only_for_main_lines():
     infra = _infra(railways=[branch, main])
     parcels = _gdf([{"geometry": FIELD}])
 
-    eeg = svc._share_within(parcels, infra.eeg_zone()).iloc[0]
-    baugb = svc._share_within(parcels, infra.baugb_zone()).iloc[0]
+    eeg = svc._share_within(parcels, infra.eeg_buffers()).iloc[0]
+    baugb = svc._share_within(parcels, infra.baugb_buffers()).iloc[0]
     assert eeg == pytest.approx(1.0, abs=0.01)       # both lines count for EEG
     assert baugb == pytest.approx(0.2, abs=0.01)     # only the main line, 200 m
 
