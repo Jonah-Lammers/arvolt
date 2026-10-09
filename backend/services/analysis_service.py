@@ -18,8 +18,8 @@ Pipeline (all vector operations in EPSG:3035 — metric CRS)
                         (EEG 2023 §37 — eligible for EEG tenders)
   S4  Land use        — area-weighted class score within the parcel
   S5  Parcel size     — larger contiguous parcels score higher
-  S6  Slope           — placeholder until DEM raster is added
-  S7  Aspect          — placeholder until DEM raster is added
+  S6  Slope           — mean slope from the Copernicus DEM (> 15° excluded)
+  S7  Aspect          — south-facing best; only matters on sloped land
   Info: BauGB §35 privilege — share within 200 m of a motorway or
         main railway (no development plan needed); shown, not weighted
   Restriction penalty — share of the parcel inside a
@@ -41,6 +41,7 @@ from shapely.geometry import Point
 
 from services.external_apis import specific_yield
 from services.lease import estimate_lease
+from services.terrain import STEEP_DEG, terrain
 from services.geo_data import (
     HARD_EXCLUSION_CATEGORIES,
     LANDUSE_LABELS,
@@ -88,7 +89,11 @@ ROAD_HALF_WIDTH_M = {
 }
 RAIL_HALF_WIDTH_M = 8
 
-# Placeholders until slope/aspect rasters exist
+# S6/S7 — terrain.  Up to 3° counts as flat; > 15° is excluded (STEEP_DEG).
+SLOPE_FLAT_DEG = 3.0
+ASPECT_FULL_EFFECT_DEG = 10.0     # aspect matters fully from this slope on
+
+# Used when no DEM tile covers the area
 PLACEHOLDER_SLOPE = 0.80
 PLACEHOLDER_ASPECT = 0.70
 PLACEHOLDER_IRRADIATION = 0.60    # used only if PVGIS is unreachable
@@ -141,6 +146,25 @@ def _grid_score(distance_km: float | None) -> float:
     if distance_km is None:
         return 0.0
     return round(_linear_scale(distance_km, GRID_ZERO_SCORE_KM, GRID_FULL_SCORE_KM), 2)
+
+
+def _slope_score(slope_deg: float) -> float:
+    """≤ 3° → 1.0, linear to 0.0 at 15°."""
+    if slope_deg is None or math.isnan(slope_deg):
+        return PLACEHOLDER_SLOPE
+    return round(_linear_scale(slope_deg, STEEP_DEG, SLOPE_FLAT_DEG), 2)
+
+
+def _aspect_score(aspect_deg: float, slope_deg: float) -> float:
+    """
+    South 1.0, east/west 0.5, north 0.0 — blended with the slope, because
+    on flat land the direction a field "faces" is irrelevant.
+    """
+    if any(v is None or math.isnan(v) for v in (aspect_deg, slope_deg)):
+        return PLACEHOLDER_ASPECT
+    southness = (1 + math.cos(math.radians(aspect_deg - 180))) / 2
+    weight = min(1.0, max(0.0, (slope_deg - SLOPE_FLAT_DEG) / (ASPECT_FULL_EFFECT_DEG - SLOPE_FLAT_DEG)))
+    return round(1 - weight * (1 - southness), 2)
 
 
 def _area_weighted(values: pd.Series, areas: pd.Series) -> float:
@@ -425,6 +449,61 @@ def _build_parcels(candidate: gpd.GeoDataFrame, split_note: str) -> tuple[gpd.Ge
     return parcels, factor
 
 
+def _apply_terrain(parcels: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
+    """E5: Add slope/aspect per parcel and drop parcels steeper than 15°."""
+    name = f"Hangneigung (≤ {STEEP_DEG:.0f}°)"
+    if parcels.empty:
+        return parcels, _exclusion(name, "Keine Flächen zu prüfen")
+
+    stats = terrain.parcel_terrain(parcels)
+    parcels = parcels.join(stats)
+    if stats["slope_deg"].isna().all():
+        return parcels, _exclusion(name, "Kein Höhenmodell für dieses Gebiet — Neigung nicht geprüft")
+
+    steep = parcels["slope_deg"] > STEEP_DEG
+    removed_ha = parcels.loc[steep].area.sum() / 1e4
+    parcels = parcels.loc[~steep].copy()
+    n_steep = int(steep.sum())
+    comment = (
+        f"{n_steep} {'Fläche' if n_steep == 1 else 'Flächen'} ({_de(removed_ha, 1)} ha) "
+        f"wegen einer Neigung über {STEEP_DEG:.0f}° ausgeschlossen" if n_steep
+        else f"Keine Fläche steiler als {STEEP_DEG:.0f}°"
+    )
+    return parcels, _exclusion(name, comment)
+
+
+def _terrain_factors(parcels: gpd.GeoDataFrame) -> list[dict]:
+    """Slope and aspect entries for the factor breakdown."""
+    known = parcels.dropna(subset=["slope_deg"]) if "slope_deg" in parcels else parcels.iloc[0:0]
+    if known.empty:
+        note = "Schätzwert — kein Höhenmodell für dieses Gebiet"
+        return [
+            {"name": "Hangneigung", "kind": "score", "score": PLACEHOLDER_SLOPE, "comment": note},
+            {"name": "Ausrichtung", "kind": "score", "score": PLACEHOLDER_ASPECT, "comment": note},
+        ]
+
+    areas = known.area
+    mean_slope = _area_weighted(known["slope_deg"], areas)
+    flat_pct = _area_weighted((known["slope_deg"] <= SLOPE_FLAT_DEG).astype(float), areas) * 100
+    sloped = known["slope_deg"] > SLOPE_FLAT_DEG
+    northish = sloped & ((known["aspect_deg"] >= 270) | (known["aspect_deg"] <= 90))
+    north_pct = _area_weighted(northish.astype(float), areas) * 100
+    return [
+        {"name": "Hangneigung", "kind": "score",
+         "score": round(_area_weighted(known["s_slope"], areas), 2),
+         "comment": (
+             f"Ø {_de(mean_slope, 1)}° Neigung, {_de(flat_pct)} % der Fläche eben (≤ {SLOPE_FLAT_DEG:.0f}°) "
+             f"— Copernicus-Höhenmodell, 30 m"
+         )},
+        {"name": "Ausrichtung", "kind": "score",
+         "score": round(_area_weighted(known["s_aspect"], areas), 2),
+         "comment": (
+             f"{_de(north_pct)} % der Fläche sind nach Norden geneigt "
+             f"(Süden 1,0 · Ost/West 0,5 · Norden 0,0; auf ebenen Flächen ohne Einfluss)"
+         )},
+    ]
+
+
 def _restricted_share(parcels: gpd.GeoDataFrame, protected: gpd.GeoDataFrame) -> pd.Series:
     """Fraction (0–1) of each parcel inside a Landschaftsschutzgebiet / Biosphäre."""
     if parcels.empty or protected.empty:
@@ -484,6 +563,13 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
     parcels["area_ha"] = (parcels.area / 1e4).round(1)
     parcels["capacity_mwp"] = (parcels["area_ha"] * MWP_PER_HA).round(1)
     parcels["s_size"] = parcels.area.map(_parcel_size_score)
+    if "slope_deg" not in parcels:
+        parcels["slope_deg"] = np.nan
+        parcels["aspect_deg"] = np.nan
+    parcels["s_slope"] = parcels["slope_deg"].map(_slope_score)
+    parcels["s_aspect"] = [
+        _aspect_score(a, sl) for a, sl in zip(parcels["aspect_deg"], parcels["slope_deg"])
+    ]
 
     base = (
         W_IRRADIATION * s_irradiation
@@ -491,8 +577,8 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
         + W_EEG * parcels["s_eeg"]
         + W_LANDUSE * parcels["s_landuse"]
         + W_PARCEL_SIZE * parcels["s_size"]
-        + W_SLOPE * PLACEHOLDER_SLOPE
-        + W_ASPECT * PLACEHOLDER_ASPECT
+        + W_SLOPE * parcels["s_slope"]
+        + W_ASPECT * parcels["s_aspect"]
     )
     penalty = 1.0 - RESTRICTION_PENALTY * parcels["restricted_share"]
     parcels["parcel_score"] = (base * penalty).round(2)
@@ -505,6 +591,8 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
             area_ha=row.area_ha,
             eeg_share=row.eeg_share,
             grid_score=row.s_grid,
+            # Unknown terrain (no DEM tile) must not lower the lease
+            terrain_score=1.0 if math.isnan(row.slope_deg) else row.s_slope * row.s_aspect,
             restricted_share=row.restricted_share,
         )
         for row in parcels.itertuples()
@@ -566,6 +654,7 @@ _PARCEL_PROPS = [
     "parcel_id", "parcel_score", "area_ha", "capacity_mwp", "landuse_code", "landuse_label",
     "restricted_pct", "eeg_pct", "baugb_pct", "grid_km", "substation_name", "substation_kv",
     "lease_low_eur_ha", "lease_high_eur_ha", "lease_low_total", "lease_high_total", "standalone",
+    "slope_deg", "aspect_deg",
 ]
 
 
@@ -587,6 +676,7 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
     candidate, f_protected = _exclude_protected(candidate, protected)
     candidate, split_note = _cut_by_infrastructure(candidate, infra)
     parcels, f_parcels = _build_parcels(candidate, split_note)
+    parcels, f_terrain = _apply_terrain(parcels)
 
     # ── Scoring ──────────────────────────────────────────────────
     s_irr, yield_kwh, f_irr = _irradiation(lat, lng)
@@ -610,16 +700,14 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         f_landuse,
         f_protected,
         f_parcels,
+        f_terrain,
         f_irr,
         *_infrastructure_factors(parcels, infra),
         {"name": "Flächenart", "kind": "score", "score": s_landuse,
          "comment": "Flächengewichtet (Acker 1,0 · Grünland 0,8 · Konversion 0,9)"},
         {"name": "Flächengröße", "kind": "score", "score": s_size,
          "comment": f"Ø {_de(mean_ha, 1)} ha pro Fläche (≥ 10 ha → 1,0; 5–10 ha → 0,7; 1–5 ha → 0,4)"},
-        {"name": "Hangneigung", "kind": "score", "score": PLACEHOLDER_SLOPE,
-         "comment": "Schätzwert — Höhenmodell noch nicht eingebunden"},
-        {"name": "Ausrichtung", "kind": "score", "score": PLACEHOLDER_ASPECT,
-         "comment": "Schätzwert — Höhenmodell noch nicht eingebunden"},
+        *_terrain_factors(parcels),
         {"name": "Landschaftsschutz (LSG / Biosphäre)", "kind": "score",
          "score": round(1 - restricted_pct / 100, 2),
          "comment": (

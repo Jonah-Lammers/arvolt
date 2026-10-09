@@ -104,6 +104,12 @@ function esc(s) {
   return d.innerHTML;
 }
 
+/** 200 → "Süden" (8 compass directions). */
+function compass(deg) {
+  const names = ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"];
+  return names[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+}
+
 function currentRadiusKm() {
   return parseFloat(inputRadius.value) || 5;
 }
@@ -451,6 +457,24 @@ function parcelCardHtml(p) {
     facts.push(fact("warn", "Landschaftsschutz", `${fmt(p.restricted_pct)} % liegen in einem Landschaftsschutzgebiet — Genehmigung nur im Einzelfall.`));
   } else {
     facts.push(fact("good", "Schutzgebiete", "Kein Schutzgebiet auf der Fläche."));
+  }
+
+  // Terrain
+  if (p.slope_deg != null) {
+    const slope = `${fmt(p.slope_deg, 1)}°`;
+    const dir = compass(p.aspect_deg);
+    const northish = p.aspect_deg >= 270 || p.aspect_deg <= 90;
+    if (p.slope_deg <= 3) {
+      facts.push(fact("good", "Gelände", `Eben (${slope} Neigung) — ideal für einen Solarpark.`));
+    } else if (p.slope_deg <= 7) {
+      facts.push(fact(northish ? "ok" : "good", "Gelände",
+        `Leicht nach ${dir} geneigt (${slope})` + (northish ? " — etwas weniger Ertrag." : ".")));
+    } else {
+      facts.push(fact(northish ? "warn" : "ok", "Gelände",
+        `Hang nach ${dir} (${slope})` + (northish
+          ? " — deutlich weniger Ertrag und aufwendigerer Bau."
+          : " — baubar, aber aufwendiger als ebene Flächen.")));
+    }
   }
 
   // Land use + size

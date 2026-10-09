@@ -20,6 +20,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     from services.geo_data import geo
+    from services.terrain import terrain
     if geo.has_vector_data:
         print(
             f"[GEO] Vector data available — "
@@ -36,10 +37,11 @@ async def lifespan(_app: FastAPI):
         else:
             print("[GEO] OSM infrastructure missing — run scripts/prepare_osm.py "
                   "(grid/EEG use placeholder scores)")
-        if geo.has_raster_data:
-            print("[GEO] Raster data available")
+        if terrain.available:
+            print(f"[GEO] Copernicus DEM available — {terrain.tile_count()} tiles (slope/aspect)")
         else:
-            print("[GEO] Raster data missing — placeholder scores for slope/aspect")
+            print("[GEO] DEM missing — run scripts/download_dem.py "
+                  "(slope/aspect use placeholder scores)")
     else:
         print("[GEO] No vector data found — using placeholder calculations")
     yield

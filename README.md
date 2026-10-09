@@ -9,6 +9,7 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
   - distance to the nearest ≥ 110 kV substation (grid connection)
   - EEG 500 m corridor along motorways/railways (eligible for EEG tenders)
   - BauGB §35 privilege, 200 m along motorways/main railways (info)
+  - slope and aspect from the Copernicus DEM (parcels > 15° excluded)
   - land-use class, parcel size, Landschaftsschutz penalty
 - **Parcel detail** — click a parcel → lease estimate (€/ha/year and total),
   energy estimate and plain-language facts (grid, EEG, BauGB, protection).
@@ -48,9 +49,17 @@ curl -L -C - -o data/osm/germany-latest.osm.pbf \
 # → data/vector/infrastructure.gpkg  (the .pbf can be deleted afterwards)
 ```
 
+Terrain from the Copernicus DEM (68 tiles of 30 m elevation, ≈ 2.2 GB,
+downloads in a few minutes):
+
+```bash
+.venv/bin/python scripts/download_dem.py   # → data/raster/dem/
+```
+
 Without land-use/protected-area files the analysis falls back to
 placeholder numbers; without `infrastructure.gpkg` grid connection and EEG
-corridor use placeholder scores and parcels are not split along roads.
+corridor use placeholder scores and parcels are not split along roads;
+without the DEM slope and aspect use placeholder scores.
 
 ## Run
 
@@ -91,7 +100,9 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
   included, so EEG eligibility outside corridors is understated.
 - Substations are OSM `power=substation` with ≥ 110 kV; free grid
   capacity is unknown.
-- Slope and aspect are placeholders until a DEM raster is added.
+- The Copernicus DEM is a surface model (trees, hedges, buildings
+  included).  Slope is the median over the parcel interior (30 m from the
+  boundary) to suppress hedgerows on field edges.
 - Solar yield is sampled once at the search centre, not per parcel.
 - The lease estimate is a transparent rule of thumb (base + EEG + grid
   bonus, Landschaftsschutz discount), not a valuation.
@@ -105,5 +116,7 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 - CORINE Land Cover 2018 — © European Union, Copernicus Land Monitoring Service
 - Schutzgebiete — © Bundesamt für Naturschutz (BfN), dl-de/by-2-0
 - Roads, railways, substations — © OpenStreetMap contributors, ODbL (via Geofabrik)
+- Copernicus DEM GLO-30 — © DLR e.V. 2010-2014 and © Airbus Defence and Space
+  GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA
 - PVGIS — © European Union, Joint Research Centre
 - Geocoding & map tiles — © OpenStreetMap contributors, ODbL

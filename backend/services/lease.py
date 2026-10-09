@@ -12,11 +12,13 @@ Market context (Germany, 2024–2026): developers typically offer
   - Grid connection: every km of cable costs the developer several
     100 k€, so land close to a substation is worth more
 
-Landschaftsschutz makes permitting uncertain and lowers the offer.
+Landschaftsschutz makes permitting uncertain and lowers the offer;
+steep or north-facing land yields less and costs more to build.
 Very small plots are rarely developed on their own.
 
     mid  = BASE + EEG_BONUS · eeg_share + GRID_BONUS · grid_score
     mid ·= 1 − RESTRICTION_DISCOUNT · restricted_share
+    mid ·= 1 − TERRAIN_DISCOUNT · (1 − terrain_score)
     range = mid ± SPREAD, rounded to 100 €
 """
 
@@ -26,6 +28,7 @@ LEASE_BASE_EUR_HA = 1_500          # PPA-only site, far from the grid
 LEASE_EEG_BONUS_EUR_HA = 1_500     # parcel fully inside the EEG corridor
 LEASE_GRID_BONUS_EUR_HA = 1_000    # substation within ~2 km (grid score 1.0)
 RESTRICTION_DISCOUNT = 0.30        # fully inside a Landschaftsschutzgebiet
+TERRAIN_DISCOUNT = 0.30            # steep north slope (terrain score 0)
 LEASE_SPREAD = 0.20                # ± 20 % around the midpoint
 MIN_STANDALONE_HA = 5.0            # smaller plots usually need neighbours
 
@@ -40,11 +43,13 @@ def estimate_lease(
     eeg_share: float,
     grid_score: float,
     restricted_share: float = 0.0,
+    terrain_score: float = 1.0,
 ) -> dict:
     """
     Return a lease range for one parcel.
 
-    All shares/scores are 0–1.  Totals are per year for the whole parcel.
+    All shares/scores are 0–1 (terrain_score: 1 = flat or south-facing).
+    Totals are per year for the whole parcel.
     """
     mid = (
         LEASE_BASE_EUR_HA
@@ -52,6 +57,7 @@ def estimate_lease(
         + LEASE_GRID_BONUS_EUR_HA * grid_score
     )
     mid *= 1.0 - RESTRICTION_DISCOUNT * restricted_share
+    mid *= 1.0 - TERRAIN_DISCOUNT * (1.0 - terrain_score)
 
     low = _round100(mid * (1 - LEASE_SPREAD))
     high = _round100(mid * (1 + LEASE_SPREAD))

@@ -15,10 +15,8 @@ DATA FILES
         landuse.gpkg             ← CORINE Land Cover 2018 (class_code)
         infrastructure.gpkg      ← OSM: roads, railways, substations
                                    (scripts/prepare_osm.py)
-      raster/
-        pvout.tif                ← (Phase 2) Global Solar Atlas PVOUT
-        slope.tif                ← (Phase 2) Pre-computed from DEM
-        aspect.tif               ← (Phase 2) Pre-computed from DEM
+      raster/dem/                ← Copernicus DEM tiles (services/terrain.py,
+                                   scripts/download_dem.py)
 
 All vector files are stored in EPSG:3035 (ETRS89-LAEA, metric) by the
 download scripts; reads are reprojected defensively if a file differs.
@@ -39,7 +37,6 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 VECTOR_DIR = DATA_DIR / "vector"
-RASTER_DIR = DATA_DIR / "raster"
 
 METRIC_CRS = "EPSG:3035"
 
@@ -47,12 +44,6 @@ _VECTOR_FILES = {
     "protected":      "protected_areas.gpkg",
     "landuse":        "landuse.gpkg",
     "infrastructure": "infrastructure.gpkg",   # layers: roads, railways, substations
-}
-
-_RASTER_FILES = {
-    "pvout":  "pvout.tif",
-    "slope":  "slope.tif",
-    "aspect": "aspect.tif",
 }
 
 # CORINE level-3 codes considered suitable for ground-mounted PV, with a
@@ -109,10 +100,6 @@ class GeoData:
             name: self._existing(VECTOR_DIR / filename)
             for name, filename in _VECTOR_FILES.items()
         }
-        self.raster_paths: dict[str, Path | None] = {
-            name: self._existing(RASTER_DIR / filename)
-            for name, filename in _RASTER_FILES.items()
-        }
 
     @staticmethod
     def _existing(path: Path) -> Path | None:
@@ -130,11 +117,6 @@ class GeoData:
     def has_infrastructure(self) -> bool:
         """True if the OSM infrastructure GeoPackage exists."""
         return self.vector_paths["infrastructure"] is not None
-
-    @property
-    def has_raster_data(self) -> bool:
-        """True if all three raster files are present."""
-        return all(self.raster_paths.values())
 
     def feature_count(self, name: str, layer: str | None = None) -> int:
         path = self.vector_paths[name]
