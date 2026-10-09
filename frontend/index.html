@@ -3,61 +3,263 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SolarCheck — Eignet sich Ihre Fläche für einen Solarpark?</title>
-  <meta name="description" content="Kostenloser Flächencheck für Freiflächen-Photovoltaik: Eignung, Netzanschluss, EEG-Förderfähigkeit und geschätzte Pacht für Ihre Fläche." />
-  <link rel="stylesheet" href="css/style.css?v=10" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-        crossorigin="" />
+  <title>SolarCheck — Was bringt Ihre Fläche als Solarpark?</title>
+  <meta name="description" content="Kostenloser Flächencheck für Freiflächen-Photovoltaik: Eignung, Netzanschluss, EEG-Förderfähigkeit und geschätzte Pacht für Ihre Fläche — in Sekunden." />
+  <meta name="theme-color" content="#1F3D2B" />
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css?v=13" />
 </head>
-<body>
+<body class="mode-landing">
 
-  <!-- ── Header ────────────────────────────────────────────────── -->
-  <header class="header">
-    <div class="header-inner">
-      <span class="logo">&#9728; SolarCheck</span>
-      <nav>
-        <a href="index.html" class="nav-link active">Fl&auml;chencheck</a>
-      </nav>
-    </div>
+  <!-- ══ Header ══════════════════════════════════════════════════ -->
+  <header class="site-header">
+    <a href="./" class="brand" id="brand-link" aria-label="SolarCheck Startseite">
+      <img src="img/logo.svg" alt="" width="34" height="34" />
+      <span>SolarCheck</span>
+    </a>
+    <nav class="landing-nav" aria-label="Hauptnavigation">
+      <a href="#ablauf">So funktioniert's</a>
+      <a href="#pruefung">Was wir pr&uuml;fen</a>
+      <a href="#faq">Fragen</a>
+      <a href="#top" class="btn btn-gold btn-sm" id="nav-cta">Fl&auml;che pr&uuml;fen</a>
+    </nav>
+    <button type="button" class="btn-ghost app-only" id="back-btn">&larr; Startseite</button>
   </header>
 
-  <main class="container">
+  <!-- ══ Landing page ════════════════════════════════════════════ -->
+  <main id="landing">
 
-    <!-- ── Hero ──────────────────────────────────────────────── -->
-    <section class="hero">
-      <h1>Eignet sich Ihre Fl&auml;che f&uuml;r einen Solarpark?</h1>
-      <p>Kostenloser Fl&auml;chencheck f&uuml;r Freifl&auml;chen-Photovoltaik: Sonnenertrag, Netzanschluss, EEG-F&ouml;rderf&auml;higkeit, Schutzgebiete &mdash; und was Projektierer Ihnen ungef&auml;hr an Pacht zahlen w&uuml;rden.</p>
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <p class="eyebrow">Kostenloser Fl&auml;chencheck f&uuml;r Freifl&auml;chen-Photovoltaik</p>
+        <h1><span>Ihr Acker.</span> <span>Ihre Pacht.</span> <em>Ihr Solarpark.</em></h1>
+        <p class="hero-lead">Finden Sie in Sekunden heraus, ob sich Ihre Fl&auml;che f&uuml;r einen Solarpark eignet &mdash; und welche Pacht Projektierer daf&uuml;r zahlen w&uuml;rden.</p>
+
+        <form class="hero-search" id="hero-search" autocomplete="off">
+          <div class="autocomplete">
+            <label for="hero-address" class="visually-hidden">Adresse oder Ort Ihrer Fl&auml;che</label>
+            <input type="text" id="hero-address" placeholder="Adresse oder Ort Ihrer Fl&auml;che"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false"
+                   aria-controls="hero-suggestions" />
+            <ul id="hero-suggestions" class="suggestions hidden" role="listbox" aria-label="Adressvorschl&auml;ge"></ul>
+          </div>
+          <button type="submit" class="btn btn-gold btn-lg">Fl&auml;che pr&uuml;fen</button>
+        </form>
+        <p class="hero-alt">oder <a href="#" id="hero-map-link">direkt auf der Karte ausw&auml;hlen</a></p>
+
+        <ul class="trust">
+          <li>Kostenlos &amp; unverbindlich</li>
+          <li>Ergebnis in Sekunden</li>
+          <li>Ohne Anmeldung</li>
+        </ul>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 560 440" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2D5A3D" />
+              <stop offset="1" stop-color="#1F3D2B" />
+            </linearGradient>
+            <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#F2C94C" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#F2C94C" stop-opacity="0" />
+            </radialGradient>
+            <clipPath id="frame"><rect x="0" y="0" width="560" height="440" rx="28" /></clipPath>
+          </defs>
+          <g clip-path="url(#frame)">
+            <rect width="560" height="440" fill="url(#sky)" />
+            <circle cx="400" cy="120" r="150" fill="url(#glow)" />
+            <circle cx="400" cy="120" r="54" fill="#E9B949" />
+            <!-- rolling fields -->
+            <path d="M0 250 C 120 215 240 230 330 250 S 500 270 560 245 L560 440 L0 440 Z" fill="#6E8B3D" />
+            <path d="M0 290 C 140 260 260 280 380 300 S 520 300 560 290 L560 440 L0 440 Z" fill="#C9A227" />
+            <path d="M0 335 C 160 305 300 330 420 345 S 540 345 560 340 L560 440 L0 440 Z" fill="#4F7A4A" />
+            <!-- furrows -->
+            <g stroke="#B08E22" stroke-width="2" opacity="0.6" fill="none">
+              <path d="M20 300 C 150 275 270 293 380 312" />
+              <path d="M30 318 C 160 292 280 310 400 328" />
+            </g>
+            <!-- solar rows -->
+            <g fill="#22324A" stroke="#E8DFC8" stroke-width="1.5">
+              <path d="M70 395 l60 -26 l46 0 l-60 26 z" />
+              <path d="M150 395 l60 -26 l46 0 l-60 26 z" />
+              <path d="M230 395 l60 -26 l46 0 l-60 26 z" />
+              <path d="M310 395 l60 -26 l46 0 l-60 26 z" />
+              <path d="M110 428 l60 -26 l46 0 l-60 26 z" />
+              <path d="M190 428 l60 -26 l46 0 l-60 26 z" />
+              <path d="M270 428 l60 -26 l46 0 l-60 26 z" />
+              <path d="M350 428 l60 -26 l46 0 l-60 26 z" />
+            </g>
+            <!-- result badge -->
+            <g transform="translate(36 40)">
+              <rect width="196" height="96" rx="16" fill="#FFFDF8" />
+              <text x="18" y="32" font-family="Source Sans 3, sans-serif" font-size="13" font-weight="700" fill="#6B6F63" letter-spacing="1">GESCH&#xC4;TZTE PACHT</text>
+              <text x="18" y="66" font-family="Fraunces, serif" font-size="27" font-weight="700" fill="#1F3D2B">2.400 &#x20AC;</text>
+              <text x="132" y="66" font-family="Source Sans 3, sans-serif" font-size="13" fill="#6B6F63">/ha&#xB7;Jahr</text>
+              <text x="18" y="84" font-family="Source Sans 3, sans-serif" font-size="12" fill="#2F8F4E">&#x2713; EEG-f&#xF6;rderf&#xE4;hig</text>
+            </g>
+          </g>
+        </svg>
+      </div>
     </section>
 
-    <!-- ── Search + map ──────────────────────────────────────── -->
-    <section class="card form-card">
-      <form id="search-form" class="search-row">
-        <div class="field autocomplete">
-          <label for="address">Adresse oder Ort Ihrer Fl&auml;che</label>
-          <input type="text" id="address" placeholder="z. B. Musterweg 1, Musterstadt"
-                 autocomplete="off" role="combobox" aria-autocomplete="list"
-                 aria-expanded="false" aria-controls="suggestions" />
+    <!-- Facts band -->
+    <section class="facts-band" aria-label="Eckdaten">
+      <div class="fact-item">
+        <strong>1.500&ndash;4.000 &euro;</strong>
+        <span>Pacht pro Hektar und Jahr sind f&uuml;r Solarparks &uuml;blich</span>
+      </div>
+      <div class="fact-item">
+        <strong>20&ndash;30 Jahre</strong>
+        <span>planbare Einnahmen &uuml;ber die gesamte Laufzeit</span>
+      </div>
+      <div class="fact-item">
+        <strong>Ihr Eigentum</strong>
+        <span>Die Fl&auml;che bleibt Ihre &mdash; nach R&uuml;ckbau wieder Acker</span>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="ablauf">
+      <p class="section-eyebrow">So funktioniert's</p>
+      <h2>In drei Schritten zum Angebot</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-no">1</span>
+          <h3>Fl&auml;che finden</h3>
+          <p>Adresse eingeben oder direkt auf dem Luftbild ausw&auml;hlen.</p>
+        </li>
+        <li>
+          <span class="step-no">2</span>
+          <h3>Eignung &amp; Pacht sehen</h3>
+          <p>Wir pr&uuml;fen Sonne, Netzanschluss, F&ouml;rderung, Schutzgebiete und Gel&auml;nde &mdash; und sch&auml;tzen die Pacht.</p>
+        </li>
+        <li>
+          <span class="step-no">3</span>
+          <h3>Angebote erhalten</h3>
+          <p>Auf Wunsch leiten wir Ihre Anfrage an gepr&uuml;fte Projektierer weiter. Kostenlos und unverbindlich.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- What we check -->
+    <section class="section section-sand" id="pruefung">
+      <p class="section-eyebrow">Was wir pr&uuml;fen</p>
+      <h2>Sechs Faktoren entscheiden &uuml;ber Ihren Solarpark</h2>
+      <div class="check-grid">
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+          <h3>Sonnenertrag</h3>
+          <p>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort pro Jahr erzeugt &mdash; aus den Messdaten der EU (PVGIS).</p>
+        </article>
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <h3>Netzanschluss</h3>
+          <p>Entfernung zum n&auml;chsten Umspannwerk ab 110 kV. Je n&auml;her, desto g&uuml;nstiger der Anschluss &mdash; und desto h&ouml;her die Pacht.</p>
+        </article>
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 10 4h4l6 16"/><path d="M12 7v2M12 12v2M12 17v2"/></svg>
+          <h3>EEG-F&ouml;rderung</h3>
+          <p>Fl&auml;chen bis 500 m neben Autobahnen und Bahnstrecken d&uuml;rfen an den staatlichen Ausschreibungen teilnehmen.</p>
+        </article>
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-4-3-7-7-7-11a7 7 0 0 1 14 0c0 4-3 8-7 11z"/><path d="M12 15V9M9.5 11.5 12 9l2.5 2.5"/></svg>
+          <h3>Schutzgebiete</h3>
+          <p>Naturschutz-, FFH- und Vogelschutzgebiete schlie&szlig;en wir aus, Landschaftsschutz weisen wir als Einzelfallpr&uuml;fung aus.</p>
+        </article>
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 8l4 6 3-4 6 9H2z"/></svg>
+          <h3>Gel&auml;nde</h3>
+          <p>Neigung und Himmelsrichtung aus dem Copernicus-H&ouml;henmodell. Ebene und S&uuml;dh&auml;nge sind ideal, steile Nordh&auml;nge nicht.</p>
+        </article>
+        <article class="check-card">
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 10h18M9 5v14"/></svg>
+          <h3>Fl&auml;che &amp; Nutzung</h3>
+          <p>Acker, Gr&uuml;nland oder Konversionsfl&auml;che &mdash; und wie gro&szlig; die zusammenh&auml;ngende Fl&auml;che ist.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <p class="section-eyebrow">H&auml;ufige Fragen</p>
+      <h2>Gut zu wissen</h2>
+      <div class="faq">
+        <details>
+          <summary>Was kostet der Fl&auml;chencheck?</summary>
+          <p>Nichts. Der Check ist kostenlos und ohne Anmeldung. Wenn Sie Angebote anfragen, entstehen Ihnen ebenfalls keine Kosten.</p>
+        </details>
+        <details>
+          <summary>Muss ich meine Fl&auml;che verkaufen?</summary>
+          <p>Nein. &Uuml;blich ist eine Verpachtung &uuml;ber 20&ndash;30 Jahre. Die Fl&auml;che bleibt Ihr Eigentum; nach dem R&uuml;ckbau kann sie wieder landwirtschaftlich genutzt werden.</p>
+        </details>
+        <details>
+          <summary>Wie genau ist die Pachtsch&auml;tzung?</summary>
+          <p>Sie ist eine grobe Orientierung auf Basis &ouml;ffentlicher Daten &mdash; kein Gutachten. Das tats&auml;chliche Angebot h&auml;ngt u.&nbsp;a. von freier Netzkapazit&auml;t, der Gemeinde und der Projektgr&ouml;&szlig;e ab.</p>
+        </details>
+        <details>
+          <summary>Was passiert mit meinen Daten?</summary>
+          <p>Der Fl&auml;chencheck selbst speichert keine pers&ouml;nlichen Daten. Nur wenn Sie Angebote anfragen und ausdr&uuml;cklich einwilligen, geben wir Ihre Anfrage an gepr&uuml;fte Projektierer weiter. Die Einwilligung k&ouml;nnen Sie jederzeit widerrufen.</p>
+        </details>
+        <details>
+          <summary>Was bedeutet &bdquo;EEG-Korridor&ldquo;?</summary>
+          <p>Das Erneuerbare-Energien-Gesetz f&ouml;rdert Solarparks auf Fl&auml;chen bis 500&nbsp;m neben Autobahnen und Bahnstrecken. Dort k&ouml;nnen Projektierer an staatlichen Ausschreibungen teilnehmen &mdash; das macht die Fl&auml;che meist wertvoller.</p>
+        </details>
+        <details>
+          <summary>Ich bin P&auml;chter, nicht Eigent&uuml;mer. Kann ich trotzdem anfragen?</summary>
+          <p>Ja. Geben Sie im Anfrageformular einfach Ihre Rolle an &mdash; Projektierer sprechen in der Regel mit Eigent&uuml;mern und Bewirtschaftern gemeinsam.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="cta-band">
+      <h2>Wie viel ist Ihre Fl&auml;che wert?</h2>
+      <p>Der Check dauert weniger als eine Minute.</p>
+      <a href="#top" class="btn btn-gold btn-lg" id="bottom-cta">Jetzt Fl&auml;che pr&uuml;fen</a>
+    </section>
+
+    <footer class="site-footer">
+      <div class="brand brand-footer">
+        <img src="img/logo.svg" alt="" width="28" height="28" />
+        <span>SolarCheck</span>
+      </div>
+      <p>Grobe Einsch&auml;tzung auf Basis &ouml;ffentlicher Daten &mdash; keine Rechts-, Steuer- oder Anlageberatung.</p>
+      <p class="sources">Daten: CORINE Land Cover &copy; EU/Copernicus &middot; Schutzgebiete &copy; BfN &middot; Infrastruktur &copy; OpenStreetMap-Mitwirkende &middot; H&ouml;henmodell Copernicus DEM &copy; DLR/Airbus &middot; Sonnenertrag PVGIS &copy; EU JRC &middot; Luftbild &copy; Esri, Maxar</p>
+    </footer>
+  </main>
+
+  <!-- ══ App view (map + side panel) ═════════════════════════════ -->
+  <div id="app" class="app" hidden>
+    <aside class="panel" id="panel">
+
+      <form id="search-form" class="panel-search" autocomplete="off">
+        <div class="autocomplete">
+          <label for="address" class="visually-hidden">Adresse oder Ort</label>
+          <input type="text" id="address" placeholder="Adresse oder Ort suchen"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="suggestions" />
           <ul id="suggestions" class="suggestions hidden" role="listbox" aria-label="Adressvorschl&auml;ge"></ul>
         </div>
-        <button type="submit" id="search-btn" class="btn-secondary">Suchen</button>
+        <button type="submit" id="search-btn" class="btn-icon" aria-label="Suchen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
       </form>
 
-      <p class="map-hint" id="map-hint">&hellip;oder klicken Sie auf die Karte, um den Mittelpunkt festzulegen.</p>
-      <div id="map" class="result-map picker-map"></div>
-
-      <form id="land-form">
-        <div class="field">
-          <label for="radius">Umkreis</label>
-          <select id="radius">
-            <option value="2">2 km &mdash; nur meine Fl&auml;che und Nachbarschaft</option>
-            <option value="5" selected>5 km</option>
-            <option value="10">10 km</option>
-            <option value="25">25 km</option>
-            <option value="50">50 km &mdash; ganze Region (dauert l&auml;nger)</option>
-          </select>
+      <form id="land-form" class="panel-controls">
+        <div class="radius-row">
+          <span class="radius-label" id="radius-label">Umkreis</span>
+          <div class="chips" role="radiogroup" aria-labelledby="radius-label">
+            <button type="button" class="chip" role="radio" aria-checked="false" data-km="2">2 km</button>
+            <button type="button" class="chip" role="radio" aria-checked="true" data-km="5">5 km</button>
+            <button type="button" class="chip" role="radio" aria-checked="false" data-km="10">10 km</button>
+            <button type="button" class="chip" role="radio" aria-checked="false" data-km="25">25 km</button>
+            <button type="button" class="chip" role="radio" aria-checked="false" data-km="50">50 km</button>
+          </div>
         </div>
-
+        <button type="submit" id="analyze-btn" class="btn btn-primary btn-block">Fl&auml;chen pr&uuml;fen</button>
         <details class="coords">
           <summary>Koordinaten manuell eingeben</summary>
           <div class="field-row">
@@ -71,28 +273,25 @@
             </div>
           </div>
         </details>
-
-        <button type="submit" id="analyze-btn">Fl&auml;chen pr&uuml;fen</button>
       </form>
-    </section>
 
-    <!-- ── Error banner ──────────────────────────────────────── -->
-    <div id="error" class="error-banner hidden"></div>
+      <div id="error" class="error-banner hidden" role="alert"></div>
 
-    <!-- ── Selected parcel (filled by JS) ────────────────────── -->
-    <section id="parcel-card" class="card parcel-card hidden" aria-live="polite"></section>
+      <p class="panel-hint" id="map-hint">Suchen Sie eine Adresse oder klicken Sie auf die Karte, um den Mittelpunkt festzulegen.</p>
 
-    <!-- ── Lead form ─────────────────────────────────────────── -->
-    <section id="lead-card" class="card lead-card hidden">
-      <div id="lead-section">
-        <h3 class="lead-heading">Kostenlose Angebote anfragen</h3>
-        <p class="lead-context" id="lead-context"></p>
-        <form id="lead-form">
-          <div class="field">
-            <label for="lead-name">Name</label>
-            <input type="text" id="lead-name" autocomplete="name" placeholder="Vor- und Nachname" required />
-          </div>
-          <div class="field-row">
+      <!-- Selected parcel (filled by JS) -->
+      <section id="parcel-card" class="panel-card parcel-card hidden" aria-live="polite"></section>
+
+      <!-- Lead form -->
+      <section id="lead-card" class="panel-card lead-card hidden">
+        <div id="lead-section">
+          <h3 class="lead-heading">Kostenlose Angebote anfragen</h3>
+          <p class="lead-context" id="lead-context"></p>
+          <form id="lead-form">
+            <div class="field">
+              <label for="lead-name">Name</label>
+              <input type="text" id="lead-name" autocomplete="name" placeholder="Vor- und Nachname" required />
+            </div>
             <div class="field">
               <label for="lead-email">E-Mail</label>
               <input type="email" id="lead-email" autocomplete="email" placeholder="name@beispiel.de" required />
@@ -101,79 +300,69 @@
               <label for="lead-phone">Telefon <span class="hint">(optional)</span></label>
               <input type="tel" id="lead-phone" autocomplete="tel" placeholder="+49 &hellip;" />
             </div>
+            <div class="field">
+              <label for="lead-role">Ihre Rolle</label>
+              <select id="lead-role" required>
+                <option value="owner">Eigent&uuml;mer/in der Fl&auml;che</option>
+                <option value="tenant">P&auml;chter/in bzw. Bewirtschafter/in</option>
+                <option value="other">Sonstiges</option>
+              </select>
+            </div>
+            <label class="consent">
+              <input type="checkbox" id="lead-consent" aria-labelledby="lead-consent-text" required />
+              <span id="lead-consent-text">Ich bin einverstanden, dass SolarCheck meine Angaben und die Fl&auml;chendaten an gepr&uuml;fte Projektierer f&uuml;r Freifl&auml;chen-PV weitergibt, die mich zu einem unverbindlichen Angebot kontaktieren d&uuml;rfen. Die Einwilligung kann ich jederzeit widerrufen.</span>
+            </label>
+            <button type="submit" class="btn btn-gold btn-block" id="lead-submit-btn">Anfrage absenden</button>
+          </form>
+        </div>
+
+        <div id="lead-success" class="lead-success hidden">
+          <div class="success-icon">&#10003;</div>
+          <h3>Anfrage gesendet!</h3>
+          <p id="lead-success-msg"></p>
+        </div>
+      </section>
+
+      <!-- Area summary -->
+      <section id="results" class="panel-card results-card hidden">
+        <div class="results-head">
+          <h2 id="r-heading">Gebiet</h2>
+          <span class="suitability-badge" id="r-rating">&mdash;</span>
+        </div>
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-value" id="r-area-ha">&mdash;</span>
+            <span class="result-label">ha geeignet</span>
           </div>
-          <div class="field">
-            <label for="lead-role">Ihre Rolle</label>
-            <select id="lead-role" required>
-              <option value="owner">Eigent&uuml;mer/in der Fl&auml;che</option>
-              <option value="tenant">P&auml;chter/in bzw. Bewirtschafter/in</option>
-              <option value="other">Sonstiges</option>
-            </select>
+          <div class="result-item">
+            <span class="result-value" id="r-parcels">&mdash;</span>
+            <span class="result-label">Fl&auml;chen</span>
           </div>
-          <label class="consent">
-            <input type="checkbox" id="lead-consent" aria-labelledby="lead-consent-text" required />
-            <span id="lead-consent-text">Ich bin einverstanden, dass SolarCheck meine Angaben und die Fl&auml;chendaten an gepr&uuml;fte Projektierer f&uuml;r Freifl&auml;chen-PV weitergibt, die mich zu einem unverbindlichen Angebot kontaktieren d&uuml;rfen. Die Einwilligung kann ich jederzeit widerrufen.</span>
-          </label>
-          <button type="submit" class="cta-btn" id="lead-submit-btn">Anfrage absenden</button>
-        </form>
-      </div>
-
-      <div id="lead-success" class="lead-success hidden">
-        <div class="success-icon">&#10003;</div>
-        <h3>Anfrage gesendet!</h3>
-        <p id="lead-success-msg"></p>
-      </div>
-    </section>
-
-    <!-- ── Area summary (hidden until API responds) ──────────── -->
-    <section id="results" class="card results-card hidden">
-      <h2 id="r-heading">Gebiets&uuml;bersicht</h2>
-
-      <div class="result-grid">
-        <div class="result-item">
-          <span class="result-value" id="r-area-ha">&mdash;</span>
-          <span class="result-label">Geeignete Fl&auml;che (ha)</span>
+          <div class="result-item">
+            <span class="result-value" id="r-pct">&mdash;</span>
+            <span class="result-label">Anteil</span>
+          </div>
+          <div class="result-item">
+            <span class="result-value" id="r-score">&mdash;</span>
+            <span class="result-label">Eignung</span>
+          </div>
         </div>
-        <div class="result-item">
-          <span class="result-value" id="r-pct">&mdash;</span>
-          <span class="result-label">Anteil am Umkreis</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-parcels">&mdash;</span>
-          <span class="result-label">Fl&auml;chen</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-score">&mdash;</span>
-          <span class="result-label">Eignung (0&ndash;1)</span>
-        </div>
-      </div>
 
-      <div class="suitability-row">
-        <span class="suitability-label">Gesamteignung</span>
-        <span class="suitability-badge" id="r-rating">&mdash;</span>
-      </div>
+        <details class="factors-details">
+          <summary>So haben wir bewertet</summary>
+          <ul id="factors-list" class="factors-list"></ul>
+        </details>
 
-      <div id="factors-section">
-        <h3 class="factors-heading">So haben wir bewertet</h3>
-        <ul id="factors-list" class="factors-list"></ul>
-      </div>
+        <button type="button" class="btn btn-outline btn-block" id="area-cta-btn">Angebote f&uuml;r das ganze Gebiet anfragen</button>
+      </section>
+    </aside>
 
-      <div class="cta-wrapper">
-        <hr class="divider" />
-        <p class="cta-text">Sie besitzen oder bewirtschaften Fl&auml;chen in diesem Gebiet? Klicken Sie auf Ihre Fl&auml;che in der Karte &mdash; oder fragen Sie direkt f&uuml;r das ganze Gebiet an.</p>
-        <button type="button" class="cta-btn cta-btn--secondary" id="area-cta-btn">Angebote f&uuml;r das Gebiet anfragen</button>
-      </div>
-    </section>
+    <div class="map-wrap">
+      <div id="map" aria-label="Karte"></div>
+    </div>
+  </div>
 
-  </main>
-
-  <footer class="footer">
-    <p>SolarCheck &middot; Grobe Einsch&auml;tzung auf Basis &ouml;ffentlicher Daten (CORINE, BfN, OpenStreetMap, PVGIS) &middot; keine Rechts-, Steuer- oder Anlageberatung</p>
-  </footer>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-          crossorigin=""></script>
-  <script src="js/land.js?v=10"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/land.js?v=13"></script>
 </body>
 </html>

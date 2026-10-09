@@ -1,10 +1,12 @@
 /**
  * SolarCheck — Flächencheck für Freiflächen-PV
  *
- * 1. Location by address search or map click, radius from the select
- * 2. POST /api/analysis/suitability → scored parcels on the map
- * 3. Click a parcel → detail card with lease estimate and key facts
- * 4. Request offers for that parcel (or the whole area) → /api/leads/submit
+ * Two views on one page:
+ *   Landing  — hero with address search, marketing sections
+ *   App      — full-screen satellite map + side panel (body.mode-app)
+ *
+ * Flow: pick an address (suggestions) → app view, analysis runs
+ * automatically → click a parcel → lease estimate + facts → request offers.
  *
  * No frameworks, no build step.
  */
@@ -15,48 +17,58 @@
 const API_BASE = "";
 const GERMANY_CENTER = [51.16, 10.45];
 const HOUSEHOLD_KWH = 3_500;            // average German household consumption
+const APP_HASH = "#karte";
 
 const RATING_LABEL = { high: "hoch", medium: "mittel", low: "gering" };
+
+// Parcel colours — bright enough to stand out on the satellite image
+const COLOR = { high: "#4ADE80", medium: "#FACC15", low: "#F87171" };
 
 // ---------------------------------------------------------------------------
 // DOM refs
 // ---------------------------------------------------------------------------
-const form        = document.getElementById("land-form");
-const btnAnalyze  = document.getElementById("analyze-btn");
-const searchForm  = document.getElementById("search-form");
-const btnSearch   = document.getElementById("search-btn");
-const inputAddr   = document.getElementById("address");
-const inputLat    = document.getElementById("lat");
-const inputLng    = document.getElementById("lng");
-const inputRadius = document.getElementById("radius");
-const mapHint     = document.getElementById("map-hint");
-const resultsCard = document.getElementById("results");
-const errorBanner = document.getElementById("error");
-const parcelCard  = document.getElementById("parcel-card");
+const $ = (id) => document.getElementById(id);
 
-const rHeading    = document.getElementById("r-heading");
-const rAreaHa     = document.getElementById("r-area-ha");
-const rPct        = document.getElementById("r-pct");
-const rParcels    = document.getElementById("r-parcels");
-const rScore      = document.getElementById("r-score");
-const rRating     = document.getElementById("r-rating");
-const factorsList = document.getElementById("factors-list");
-const areaCtaBtn  = document.getElementById("area-cta-btn");
+const landing     = $("landing");
+const app         = $("app");
+const mapWrap     = document.querySelector(".map-wrap");
 
-const leadCard       = document.getElementById("lead-card");
-const leadSection    = document.getElementById("lead-section");
-const leadContext    = document.getElementById("lead-context");
-const leadForm       = document.getElementById("lead-form");
-const leadSubmit     = document.getElementById("lead-submit-btn");
-const leadSuccess    = document.getElementById("lead-success");
-const leadSuccessMsg = document.getElementById("lead-success-msg");
+const form        = $("land-form");
+const btnAnalyze  = $("analyze-btn");
+const inputAddr   = $("address");
+const inputLat    = $("lat");
+const inputLng    = $("lng");
+const radiusChips = [...document.querySelectorAll(".chip[data-km]")];
+const mapHint     = $("map-hint");
+const resultsCard = $("results");
+const errorBanner = $("error");
+const parcelCard  = $("parcel-card");
+
+const rHeading    = $("r-heading");
+const rAreaHa     = $("r-area-ha");
+const rPct        = $("r-pct");
+const rParcels    = $("r-parcels");
+const rScore      = $("r-score");
+const rRating     = $("r-rating");
+const factorsList = $("factors-list");
+const areaCtaBtn  = $("area-cta-btn");
+
+const leadCard       = $("lead-card");
+const leadSection    = $("lead-section");
+const leadContext    = $("lead-context");
+const leadForm       = $("lead-form");
+const leadSubmit     = $("lead-submit-btn");
+const leadSuccess    = $("lead-success");
+const leadSuccessMsg = $("lead-success-msg");
 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-let lastAnalysis   = null;   // { lat, lng, address, yield } of the last analysis
-let selectedLayer  = null;   // Leaflet layer of the selected parcel
-let leadParcel     = null;   // feature the lead form refers to (null = whole area)
+let radiusKm      = 5;
+let lastAnalysis  = null;   // { lat, lng, address, yieldKwhPerKwp } of the last analysis
+let selectedLayer = null;   // Leaflet layer of the selected parcel
+let leadParcel    = null;   // feature the lead form refers to (null = whole area)
+let leadCentre    = null;   // centre of the selected parcel, if any
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -110,28 +122,89 @@ function compass(deg) {
   return names[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 }
 
-function currentRadiusKm() {
-  return parseFloat(inputRadius.value) || 5;
+// ---------------------------------------------------------------------------
+// Views: landing ↔ app
+// ---------------------------------------------------------------------------
+function enterApp() {
+  if (document.body.classList.contains("mode-app")) return;
+  document.body.classList.replace("mode-landing", "mode-app");
+  landing.hidden = true;
+  app.hidden = false;
+  if (location.hash !== APP_HASH) history.pushState(null, "", APP_HASH);
+  window.scrollTo(0, 0);
+  ensureMap();
+  map.invalidateSize();       // the container was hidden until now
+}
+
+function enterLanding() {
+  document.body.classList.replace("mode-app", "mode-landing");
+  app.hidden = true;
+  landing.hidden = false;
+}
+
+$("back-btn").addEventListener("click", () => {
+  if (location.hash === APP_HASH) history.back();
+  else enterLanding();
+});
+
+window.addEventListener("popstate", () => {
+  if (location.hash === APP_HASH) enterApp();
+  else enterLanding();
+});
+
+$("hero-map-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  enterApp();
+  inputAddr.focus();
+});
+
+// "Fläche prüfen" buttons in the nav and at the bottom → focus the hero search
+for (const id of ["nav-cta", "bottom-cta"]) {
+  $(id).addEventListener("click", () => setTimeout(() => $("hero-address").focus(), 400));
 }
 
 // ---------------------------------------------------------------------------
-// Map (created once on page load)
+// Map (created on first entry into the app view)
 // ---------------------------------------------------------------------------
-// Double-click zoom is disabled: its first click would move the search
-// centre and wipe the results.  Zoom with the wheel or +/− instead.
-const map = L.map("map", { doubleClickZoom: false }).setView(GERMANY_CENTER, 6);
-
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution:
-    '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
-  maxZoom: 18,
-}).addTo(map);
-
+let map = null;
 let centreMarker = null;
 let searchCircle = null;
 let parcelsLayer = null;
 let corridorLayer = null;
 let substationsLayer = null;
+
+function ensureMap() {
+  if (map) return;
+
+  // Double-click zoom is disabled: its first click would move the search
+  // centre and wipe the results.  Zoom with the wheel or +/− instead.
+  map = L.map("map", { doubleClickZoom: false, zoomControl: false }).setView(GERMANY_CENTER, 6);
+  L.control.zoom({ position: "topright" }).addTo(map);
+
+  // Satellite image + labels/roads for orientation (Esri; check licence
+  // terms before commercial launch)
+  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services";
+  L.tileLayer(`${esri}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 19,
+    maxNativeZoom: 18,
+    attribution: "Luftbild &copy; Esri, Maxar, Earthstar Geographics",
+  }).addTo(map);
+  L.tileLayer(`${esri}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 19, maxNativeZoom: 18, opacity: 0.55,
+  }).addTo(map);
+  L.tileLayer(`${esri}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 19, maxNativeZoom: 18,
+  }).addTo(map);
+
+  map.on("click", (e) => {
+    clearResults();
+    inputAddr.value = "";   // the searched address no longer matches the centre
+    setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
+    mapHint.textContent = "Mittelpunkt gesetzt — klicken Sie auf „Flächen prüfen“.";
+  });
+
+  addLegend();
+}
 
 /** Set the analysis centre: updates inputs, marker and radius preview. */
 function setCentre(lat, lng, { fit = true } = {}) {
@@ -142,26 +215,26 @@ function setCentre(lat, lng, { fit = true } = {}) {
 }
 
 function drawSearchArea(lat, lng) {
-  const radiusM = currentRadiusKm() * 1000;
+  const radiusM = radiusKm * 1000;
 
   if (!searchCircle) {
     searchCircle = L.circle([lat, lng], {
       radius:      radiusM,
-      color:       "#0d9488",
-      fillColor:   "#0d9488",
+      color:       "#F4EEDF",
+      fillColor:   "#F4EEDF",
       fillOpacity: 0.04,
       weight:      2,
-      dashArray:   "6 4",
+      dashArray:   "6 6",
       interactive: false,
     }).addTo(map);
     centreMarker = L.circleMarker([lat, lng], {
-      radius:      5,
-      color:       "#0d9488",
-      fillColor:   "#0d9488",
+      radius:      7,
+      color:       "#1F3D2B",
+      fillColor:   "#E9B949",
       fillOpacity: 1,
-      weight:      2,
+      weight:      3,
     })
-      .bindTooltip("Mittelpunkt", { direction: "top", offset: [0, -6] })
+      .bindTooltip("Mittelpunkt", { direction: "top", offset: [0, -8] })
       .addTo(map);
   } else {
     searchCircle.setLatLng([lat, lng]).setRadius(radiusM);
@@ -171,20 +244,17 @@ function drawSearchArea(lat, lng) {
 
 /** Remove results of a previous analysis (they no longer match the centre). */
 function clearResults() {
-  for (const layer of [parcelsLayer, corridorLayer, substationsLayer]) {
-    if (layer) map.removeLayer(layer);
+  if (map) {
+    for (const layer of [parcelsLayer, corridorLayer, substationsLayer]) {
+      if (layer) map.removeLayer(layer);
+    }
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
   selectedLayer = null;
   parcelCard.classList.add("hidden");
   leadCard.classList.add("hidden");
+  resultsCard.classList.add("hidden");
 }
-
-map.on("click", (e) => {
-  clearResults();
-  inputAddr.value = "";   // the searched address no longer matches the centre
-  setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
-});
 
 function onManualCoords() {
   const lat = parseFloat(inputLat.value);
@@ -194,178 +264,213 @@ function onManualCoords() {
 
 inputLat.addEventListener("change", onManualCoords);
 inputLng.addEventListener("change", onManualCoords);
-inputRadius.addEventListener("change", onManualCoords);
 
-// ---------------------------------------------------------------------------
-// Address suggestions (search-as-you-type via /api/geocode/suggest)
-// ---------------------------------------------------------------------------
-const suggestList = document.getElementById("suggestions");
-let suggestions = [];          // items currently in the list
-let suggestionsFor = null;     // query the current items belong to
-let activeIndex = -1;          // highlighted item (keyboard / hover)
-let suggestTimer = null;
-let suggestController = null;
-
-function closeSuggestions() {
-  suggestList.classList.add("hidden");
-  delete suggestList.dataset.hint;
-  inputAddr.setAttribute("aria-expanded", "false");
-  inputAddr.removeAttribute("aria-activedescendant");
-  activeIndex = -1;
+// ── Radius chips ────────────────────────────────────────────────
+for (const chip of radiusChips) {
+  chip.addEventListener("click", () => {
+    radiusKm = Number(chip.dataset.km);
+    for (const c of radiusChips) c.setAttribute("aria-checked", String(c === chip));
+    onManualCoords();
+    if (searchCircle) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+  });
 }
 
-function renderSuggestions() {
-  suggestList.innerHTML = "";
-  suggestions.forEach((item, i) => {
-    const li = document.createElement("li");
-    li.id = `suggestion-${i}`;
-    li.className = "suggestion";
-    li.setAttribute("role", "option");
-    li.setAttribute("aria-selected", i === activeIndex ? "true" : "false");
-    li.innerHTML =
-      `<span class="suggestion-label">${esc(item.label)}</span>` +
-      (item.detail ? `<span class="suggestion-detail">${esc(item.detail)}</span>` : "");
-    // mousedown fires before the input loses focus (click would be too late)
-    li.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      chooseSuggestion(i);
+// ---------------------------------------------------------------------------
+// Address suggestions — one component, used by the hero and the panel
+// ---------------------------------------------------------------------------
+/**
+ * Search-as-you-type for one input.  `onPick(lat, lng, label)` runs when
+ * an address is chosen (from the list or via the Nominatim fallback).
+ *
+ * Ambiguous addresses are never guessed: "Lindenstraße 27" exists in
+ * many towns, so Enter with several unhighlighted matches asks the user
+ * to pick; Enter before the list arrived waits for it.
+ */
+function createAddressSearch({ input, list, formEl, button, onPick }) {
+  let items = [];
+  let itemsFor = null;      // query the current items belong to
+  let active = -1;
+  let timer = null;
+  let controller = null;
+  const idPrefix = `${list.id}-item`;
+
+  function close() {
+    list.classList.add("hidden");
+    delete list.dataset.hint;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+
+  function render() {
+    list.innerHTML = "";
+    items.forEach((item, i) => {
+      const li = document.createElement("li");
+      li.id = `${idPrefix}-${i}`;
+      li.className = "suggestion";
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", i === active ? "true" : "false");
+      li.innerHTML =
+        `<span class="suggestion-label">${esc(item.label)}</span>` +
+        (item.detail ? `<span class="suggestion-detail">${esc(item.detail)}</span>` : "");
+      // mousedown fires before the input loses focus (click would be too late)
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        choose(i);
+      });
+      list.appendChild(li);
     });
-    suggestList.appendChild(li);
+
+    const open = items.length > 0;
+    list.classList.toggle("hidden", !open);
+    input.setAttribute("aria-expanded", String(open));
+    if (active >= 0) input.setAttribute("aria-activedescendant", `${idPrefix}-${active}`);
+    else input.removeAttribute("aria-activedescendant");
+  }
+
+  function choose(i) {
+    const item = items[i];
+    if (!item) return;
+    const label = item.detail ? `${item.label}, ${item.detail}` : item.label;
+    input.value = label;
+    items = [];
+    close();
+    onPick(item.lat, item.lng, label);
+  }
+
+  async function fetchItems(q) {
+    controller?.abort();
+    controller = new AbortController();
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/geocode/suggest?q=${encodeURIComponent(q)}`,
+        { signal: controller.signal },
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (input.value.trim() !== q) return;     // user kept typing
+      items = data.suggestions;
+      itemsFor = q;
+      active = -1;
+      render();
+    } catch (err) {
+      // Aborted or offline — Enter still works via the Nominatim fallback
+    }
+  }
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    delete list.dataset.hint;
+    const q = input.value.trim();
+    if (q.length < 3) {
+      items = [];
+      close();
+      return;
+    }
+    timer = setTimeout(() => fetchItems(q), 250);
   });
 
-  const open = suggestions.length > 0;
-  suggestList.classList.toggle("hidden", !open);
-  inputAddr.setAttribute("aria-expanded", String(open));
-  if (activeIndex >= 0) inputAddr.setAttribute("aria-activedescendant", `suggestion-${activeIndex}`);
-  else inputAddr.removeAttribute("aria-activedescendant");
+  input.addEventListener("keydown", (e) => {
+    if (list.classList.contains("hidden")) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      active = (active + step + items.length) % items.length;
+      render();
+      $(`${idPrefix}-${active}`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Escape") {
+      close();
+    }
+  });
+
+  input.addEventListener("blur", close);
+  input.addEventListener("focus", () => {
+    if (items.length) render();
+  });
+
+  formEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideError();
+
+    const q = input.value.trim();
+    if (q.length < 3) {
+      input.focus();
+      return;
+    }
+
+    if (itemsFor !== q) {
+      clearTimeout(timer);
+      button.disabled = true;
+      await fetchItems(q);
+      button.disabled = false;
+    }
+
+    if (!list.classList.contains("hidden") && items.length) {
+      if (active >= 0 || items.length === 1) {
+        choose(Math.max(active, 0));
+      } else {
+        list.dataset.hint = "Mehrere Treffer — bitte wählen Sie Ihre Adresse:";
+        input.focus();
+      }
+      return;
+    }
+
+    // No suggestions (service down or no match): fall back to Nominatim
+    button.disabled = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const hit = await res.json();
+        input.value = hit.display_name;
+        onPick(hit.lat, hit.lng, hit.display_name);
+      } else {
+        list.dataset.hint = `Kein Ort gefunden für „${q}“ — bitte prüfen Sie die Schreibweise.`;
+        list.innerHTML = "";
+        list.classList.remove("hidden");
+      }
+    } catch (err) {
+      showError("Der Server ist nicht erreichbar.");
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
-function chooseSuggestion(i) {
-  const item = suggestions[i];
-  if (!item) return;
-  inputAddr.value = item.detail ? `${item.label}, ${item.detail}` : item.label;
-  suggestions = [];
-  closeSuggestions();
+/** An address was chosen anywhere: go to the map and analyse right away. */
+function pickAddress(lat, lng, label) {
+  enterApp();
+  inputAddr.value = label;
   hideError();
   clearResults();
-  setCentre(item.lat, item.lng);
+  setCentre(lat, lng);
+  runAnalysis();
 }
 
-async function fetchSuggestions(q) {
-  suggestController?.abort();
-  suggestController = new AbortController();
-  try {
-    const res = await fetch(
-      `${API_BASE}/api/geocode/suggest?q=${encodeURIComponent(q)}`,
-      { signal: suggestController.signal },
-    );
-    if (!res.ok) return;
-    const data = await res.json();
-    if (inputAddr.value.trim() !== q) return;     // user kept typing
-    suggestions = data.suggestions;
-    suggestionsFor = q;
-    activeIndex = -1;
-    renderSuggestions();
-  } catch (err) {
-    // Aborted or offline — pressing Enter still works via /api/geocode
-  }
-}
-
-inputAddr.addEventListener("input", () => {
-  clearTimeout(suggestTimer);
-  delete suggestList.dataset.hint;
-  const q = inputAddr.value.trim();
-  if (q.length < 3) {
-    suggestions = [];
-    closeSuggestions();
-    return;
-  }
-  suggestTimer = setTimeout(() => fetchSuggestions(q), 250);
+createAddressSearch({
+  input: $("hero-address"),
+  list: $("hero-suggestions"),
+  formEl: $("hero-search"),
+  button: $("hero-search").querySelector("button"),
+  onPick: pickAddress,
 });
 
-inputAddr.addEventListener("keydown", (e) => {
-  if (suggestList.classList.contains("hidden")) return;
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault();
-    const step = e.key === "ArrowDown" ? 1 : -1;
-    activeIndex = (activeIndex + step + suggestions.length) % suggestions.length;
-    renderSuggestions();
-    document.getElementById(`suggestion-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Escape") {
-    closeSuggestions();
-  }
-  // Enter submits the form — handled below
-});
-
-inputAddr.addEventListener("blur", closeSuggestions);
-inputAddr.addEventListener("focus", () => {
-  if (suggestions.length) renderSuggestions();
+createAddressSearch({
+  input: inputAddr,
+  list: $("suggestions"),
+  formEl: $("search-form"),
+  button: $("search-btn"),
+  onPick: pickAddress,
 });
 
 // ---------------------------------------------------------------------------
-// Address search (Enter / "Suchen")
+// Analysis
 // ---------------------------------------------------------------------------
-searchForm.addEventListener("submit", async (e) => {
+form.addEventListener("submit", (e) => {
   e.preventDefault();
-  hideError();
-
-  const q = inputAddr.value.trim();
-  if (q.length < 3) {
-    showError("Bitte geben Sie mindestens 3 Zeichen ein.");
-    return;
-  }
-
-  // Enter pressed before the suggestions arrived — fetch them first, so a
-  // fast typist doesn't silently get the first nationwide match
-  if (suggestionsFor !== q) {
-    clearTimeout(suggestTimer);
-    btnSearch.disabled = true;
-    await fetchSuggestions(q);
-    btnSearch.disabled = false;
-  }
-
-  // Suggestions open: take the highlighted one, or the only one.  With
-  // several unhighlighted matches ("Lindenstraße 27" exists in many
-  // towns) don't guess — ask the user to pick.
-  if (!suggestList.classList.contains("hidden") && suggestions.length) {
-    if (activeIndex >= 0 || suggestions.length === 1) {
-      chooseSuggestion(Math.max(activeIndex, 0));
-    } else {
-      // Shown right above the choices, where the user is looking
-      suggestList.dataset.hint = "Mehrere Treffer — bitte wählen Sie Ihre Adresse:";
-      inputAddr.focus();
-    }
-    return;
-  }
-
-  // No suggestions (still loading or service down): fall back to Nominatim
-  btnSearch.disabled = true;
-  try {
-    const res = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
-    if (res.status === 404) {
-      showError(`Kein Ort gefunden für „${q}“.`);
-      return;
-    }
-    if (!res.ok) {
-      showError(`Suche fehlgeschlagen (${res.status}).`);
-      return;
-    }
-    const hit = await res.json();
-    clearResults();
-    setCentre(hit.lat, hit.lng);
-    inputAddr.value = hit.display_name;
-  } catch (err) {
-    showError("Der Server ist nicht erreichbar.");
-  } finally {
-    btnSearch.disabled = false;
-  }
+  runAnalysis();
 });
 
-// ---------------------------------------------------------------------------
-// Analysis submit
-// ---------------------------------------------------------------------------
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
+async function runAnalysis() {
   hideError();
 
   const lat = parseFloat(inputLat.value);
@@ -375,18 +480,17 @@ form.addEventListener("submit", async (e) => {
     return;
   }
 
-  const payload = { lat, lng, radius_km: currentRadiusKm() };
-
   btnAnalyze.disabled    = true;
-  btnAnalyze.textContent = currentRadiusKm() > 20
-    ? "Großes Gebiet wird geprüft — das kann bis zu 30 Sekunden dauern …"
+  btnAnalyze.textContent = radiusKm > 20
+    ? "Großes Gebiet — dauert bis zu 30 Sekunden …"
     : "Flächen werden geprüft …";
+  mapWrap.classList.add("is-loading");
 
   try {
     const res = await fetch(`${API_BASE}/api/analysis/suitability`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ lat, lng, radius_km: radiusKm }),
     });
 
     if (!res.ok) {
@@ -402,8 +506,9 @@ form.addEventListener("submit", async (e) => {
   } finally {
     btnAnalyze.disabled    = false;
     btnAnalyze.textContent = "Flächen prüfen";
+    mapWrap.classList.remove("is-loading");
   }
-});
+}
 
 // ---------------------------------------------------------------------------
 // Area summary
@@ -411,12 +516,12 @@ form.addEventListener("submit", async (e) => {
 function renderResults(data) {
   clearResults();
 
-  rHeading.textContent = `Gebietsübersicht — ${fmt(data.radius_km)} km Umkreis`;
+  rHeading.textContent = `Gebiet · ${fmt(data.radius_km)} km Umkreis`;
   rAreaHa.textContent  = fmt(data.suitable_area_ha);
-  rPct.textContent     = fmt(data.usable_land_pct, 1) + " %";
+  rPct.textContent     = fmt(data.usable_land_pct) + " %";
   rParcels.textContent = fmt(data.n_parcels);
   rScore.textContent   = fmt(data.overall_score, 2);
-  rRating.textContent  = RATING_LABEL[data.rating] || data.rating;
+  rRating.textContent  = `Eignung ${RATING_LABEL[data.rating] || data.rating}`;
   rRating.className    = "suitability-badge " + data.rating;
 
   factorsList.innerHTML = "";
@@ -460,25 +565,19 @@ function renderResults(data) {
   renderLayers(data);
 
   mapHint.textContent = data.n_parcels > 0
-    ? "Klicken Sie auf eine farbige Fläche, um Details und die geschätzte Pacht zu sehen."
+    ? `${fmt(data.n_parcels)} geeignete Flächen gefunden. Klicken Sie auf eine Fläche, um die geschätzte Pacht zu sehen.`
     : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.";
 }
 
 // ---------------------------------------------------------------------------
 // Map layers
 // ---------------------------------------------------------------------------
-function parcelColor(score) {
-  if (score >= 0.70) return "#16a34a";   // hoch   — green
-  if (score >= 0.40) return "#ca8a04";   // mittel — amber
-  return "#dc2626";                       // gering — red
-}
-
 function parcelStyle(feature) {
-  const c = parcelColor(feature.properties.parcel_score || 0);
-  return { color: c, fillColor: c, fillOpacity: 0.35, weight: 2, opacity: 0.8 };
+  const c = COLOR[ratingOf(feature.properties.parcel_score || 0)];
+  return { color: c, fillColor: c, fillOpacity: 0.32, weight: 2, opacity: 0.95 };
 }
 
-const SELECTED_STYLE = { color: "#111827", weight: 4, opacity: 1, fillOpacity: 0.55 };
+const SELECTED_STYLE = { color: "#FFFFFF", weight: 4, opacity: 1, fillOpacity: 0.5 };
 
 function renderLayers(data) {
   drawSearchArea(data.lat, data.lng);
@@ -487,8 +586,8 @@ function renderLayers(data) {
   if (data.eeg_corridor_geojson) {
     corridorLayer = L.geoJSON(data.eeg_corridor_geojson, {
       style: {
-        color: "#2563eb", weight: 1, opacity: 0.5,
-        fillColor: "#2563eb", fillOpacity: 0.08, dashArray: "3 3",
+        color: "#93C5FD", weight: 1.5, opacity: 0.8,
+        fillColor: "#93C5FD", fillOpacity: 0.12, dashArray: "4 4",
       },
       interactive: false,
     }).addTo(map);
@@ -500,14 +599,15 @@ function renderLayers(data) {
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
         layer.bindTooltip(
-          `Fläche ${p.parcel_id + 1} · ${fmt(p.area_ha, 1)} ha · Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}`,
+          `Fläche ${p.parcel_id + 1} · ${fmt(p.area_ha, 1)} ha · ` +
+          `${fmt(p.lease_low_eur_ha)}–${fmt(p.lease_high_eur_ha)} €/ha`,
           { sticky: true }
         );
         layer.on("click", (e) => {
           L.DomEvent.stopPropagation(e);   // don't move the search centre
           selectParcel(feature, layer);
         });
-        layer.on("mouseover", () => { if (layer !== selectedLayer) layer.setStyle({ fillOpacity: 0.55 }); });
+        layer.on("mouseover", () => { if (layer !== selectedLayer) layer.setStyle({ fillOpacity: 0.5 }); });
         layer.on("mouseout",  () => { if (layer !== selectedLayer) parcelsLayer.resetStyle(layer); });
       },
     }).addTo(map);
@@ -517,19 +617,35 @@ function renderLayers(data) {
   if (data.substations_geojson) {
     substationsLayer = L.geoJSON(data.substations_geojson, {
       pointToLayer: (feature, latlng) => L.marker(latlng, {
-        icon: L.divIcon({ className: "", html: '<div class="substation-icon">⚡</div>', iconSize: [22, 22] }),
+        icon: L.divIcon({ className: "", html: '<div class="substation-icon">⚡</div>', iconSize: [24, 24] }),
       }),
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
         layer.bindTooltip(
           `${esc(p.name || "Umspannwerk")} · ${fmt(p.voltage_kv)} kV`,
-          { direction: "top", offset: [0, -10] }
+          { direction: "top", offset: [0, -12] }
         );
       },
     }).addTo(map);
   }
 
   map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+}
+
+function addLegend() {
+  const legend = L.control({ position: "bottomright" });
+  legend.onAdd = function () {
+    const div = L.DomUtil.create("div", "map-legend");
+    div.innerHTML =
+      "<strong>Eignung</strong><br>" +
+      `<i style="background:${COLOR.high}"></i> hoch<br>` +
+      `<i style="background:${COLOR.medium}"></i> mittel<br>` +
+      `<i style="background:${COLOR.low}"></i> gering<br>` +
+      '<i style="background:rgba(147,197,253,0.35);border:1px dashed #93C5FD"></i> EEG-Korridor<br>' +
+      '<i style="background:#FFFDF8;border:2px solid #C9A227;border-radius:50%"></i> Umspannwerk';
+    return div;
+  };
+  legend.addTo(map);
 }
 
 // ---------------------------------------------------------------------------
@@ -541,10 +657,11 @@ function selectParcel(feature, layer) {
   layer.setStyle(SELECTED_STYLE);
   layer.bringToFront();
 
+  leadCard.classList.add("hidden");
   parcelCard.innerHTML = parcelCardHtml(feature.properties);
   parcelCard.classList.remove("hidden");
   parcelCard.querySelector(".parcel-cta").addEventListener("click", () => openLeadForm(feature, layer));
-  parcelCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /** One row of the fact list: status is "good" | "ok" | "warn" | "neutral". */
@@ -630,12 +747,12 @@ function parcelCardHtml(p) {
         <h2>Fläche ${p.parcel_id + 1}</h2>
         <p class="parcel-sub">${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}</p>
       </div>
-      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]} · ${fmt(p.parcel_score, 2)}</span>
+      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
     </div>
 
     <div class="lease-box">
       <span class="lease-label">Geschätzte Pacht</span>
-      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro ha und Jahr</small></span>
+      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
       <span class="lease-total">≈ ${euro(p.lease_low_total)} – ${euro(p.lease_high_total)} pro Jahr für die gesamte Fläche</span>
     </div>
 
@@ -651,8 +768,6 @@ function parcelCardHtml(p) {
 // ---------------------------------------------------------------------------
 // Lead form — landowner requests offers from PV developers
 // ---------------------------------------------------------------------------
-let leadCentre = null;   // [lat, lng] of the selected parcel, if any
-
 function openLeadForm(feature = null, layer = null) {
   leadParcel = feature;
   leadCentre = layer ? layer.getBounds().getCenter() : null;
@@ -664,7 +779,7 @@ function openLeadForm(feature = null, layer = null) {
       `Wir leiten Ihre Anfrage mit den Flächendaten an passende Projektierer weiter.`;
   } else {
     leadContext.textContent =
-      `Anfrage für das Gebiet im Umkreis von ${fmt(currentRadiusKm())} km` +
+      `Anfrage für das Gebiet im Umkreis von ${fmt(radiusKm)} km` +
       (lastAnalysis?.address ? ` um ${lastAnalysis.address}` : "") + ".";
   }
 
@@ -698,11 +813,11 @@ leadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideError();
 
-  const name    = document.getElementById("lead-name").value.trim();
-  const email   = document.getElementById("lead-email").value.trim();
-  const phone   = document.getElementById("lead-phone").value.trim();
-  const role    = document.getElementById("lead-role").value;
-  const consent = document.getElementById("lead-consent").checked;
+  const name    = $("lead-name").value.trim();
+  const email   = $("lead-email").value.trim();
+  const phone   = $("lead-phone").value.trim();
+  const role    = $("lead-role").value;
+  const consent = $("lead-consent").checked;
 
   if (!name || !email) {
     showError("Bitte geben Sie Name und E-Mail an.");
@@ -760,19 +875,6 @@ leadForm.addEventListener("submit", async (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// Legend
+// Start: deep link to the map view (#karte) opens the app directly
 // ---------------------------------------------------------------------------
-const legend = L.control({ position: "bottomright" });
-legend.onAdd = function () {
-  const div = L.DomUtil.create("div", "map-legend");
-  div.innerHTML =
-    "<strong>Eignung</strong><br>" +
-    '<i style="background:#16a34a"></i> hoch (&ge; 0,70)<br>' +
-    '<i style="background:#ca8a04"></i> mittel (&ge; 0,40)<br>' +
-    '<i style="background:#dc2626"></i> gering (&lt; 0,40)<br>' +
-    '<i style="background:rgba(37,99,235,0.25);border:1px dashed #2563eb"></i> EEG-Korridor (500 m)<br>' +
-    '<i style="background:#fff;border:2px solid #7c3aed;border-radius:50%"></i> Umspannwerk &ge; 110 kV<br>' +
-    '<i style="background:#0d9488;border-style:dashed"></i> Umkreis';
-  return div;
-};
-legend.addTo(map);
+if (location.hash === APP_HASH) enterApp();

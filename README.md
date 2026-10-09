@@ -20,7 +20,12 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
   developers; stored in SQLite (`backend/data/leads.db`) incl. the parcel's
   key figures and geometry.
 
-The user interface is German (target audience: landowners in Germany).
+The user interface is German (target audience: landowners in Germany):
+a landing page (hero search, how it works, FAQ) that switches to a
+full-screen satellite map with a side panel once an address is chosen.
+Fonts (Fraunces, Source Sans 3 — OFL) and Leaflet are self-hosted in
+`frontend/fonts` and `frontend/vendor` so the page makes no requests to
+Google or CDNs (DSGVO); the only third-party requests are Esri map tiles.
 
 See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
 the original three-feature MVP; the rooftop calculator has since been removed.
@@ -110,6 +115,8 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
   bonus, Landschaftsschutz discount), not a valuation.
 - Leads are stored but not yet routed to developers; an Impressum and a
   Datenschutzerklärung are required before going live in Germany.
+- Satellite tiles come from Esri World Imagery — check Esri's terms
+  (an ArcGIS account/licence may be required) before a commercial launch.
 - Nominatim's public instance allows ~1 request/s and Photon's public
   instance is fair-use only — fine for an MVP; self-host both (or use a
   paid geocoder) for production traffic.
