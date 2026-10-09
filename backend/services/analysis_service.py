@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+from dataclasses import dataclass
 
 import geopandas as gpd
 import numpy as np
@@ -658,20 +659,27 @@ _PARCEL_PROPS = [
 ]
 
 
-def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
-    # ── 0. Search area + bbox reads ──────────────────────────────
-    search_gdf = _build_search_area(lat, lng, radius_km)
-    search_geom = search_gdf.geometry.values[0]
-    search_area_km2 = search_geom.area / 1e6
-    # Larger areas are viewed zoomed out — coarser geometry keeps the
-    # response small without visible loss (5 m at 5 km, 50 m at 50 km)
-    simplify_m = max(5.0, radius_km)
+@dataclass
+class ScoredArea:
+    """Everything the pipeline produced for one circular search area."""
+    search_geom: object
+    protected: gpd.GeoDataFrame
+    infra: "Infrastructure"
+    parcels: gpd.GeoDataFrame          # scored blocks (EPSG:3035)
+    yield_kwh: float | None
+    exclusion_factors: list[dict]      # landuse, protected, parcel size, terrain
+    irradiation_factor: dict
+
+
+def score_area(lat: float, lng: float, radius_km: float) -> ScoredArea:
+    """Exclusions, block building and per-block scoring for a search circle."""
+    search_geom = _build_search_area(lat, lng, radius_km).geometry.values[0]
 
     landuse = geo.read_vector("landuse", search_geom.bounds)
     protected = geo.read_vector("protected", search_geom.bounds)
     infra = Infrastructure(search_geom)
 
-    # ── 1–4. Hard exclusions + parcel building ───────────────────
+    # ── Hard exclusions + block building ─────────────────────────
     candidate, f_landuse = _exclude_landuse(landuse, search_geom)
     candidate, f_protected = _exclude_protected(candidate, protected)
     candidate, split_note = _cut_by_infrastructure(candidate, infra)
@@ -680,11 +688,28 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
 
     # ── Scoring ──────────────────────────────────────────────────
     s_irr, yield_kwh, f_irr = _irradiation(lat, lng)
-
     if not parcels.empty:
         parcels["restricted_share"] = _restricted_share(parcels, protected)
         parcels = _enrich_with_infrastructure(parcels, infra)
         parcels = _score_parcels(parcels, s_irr)
+
+    return ScoredArea(
+        search_geom=search_geom, protected=protected, infra=infra, parcels=parcels,
+        yield_kwh=yield_kwh, exclusion_factors=[f_landuse, f_protected, f_parcels, f_terrain],
+        irradiation_factor=f_irr,
+    )
+
+
+def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
+    area = score_area(lat, lng, radius_km)
+    search_geom, parcels, infra = area.search_geom, area.parcels, area.infra
+    yield_kwh = area.yield_kwh
+    search_area_km2 = search_geom.area / 1e6
+    # Larger areas are viewed zoomed out — coarser geometry keeps the
+    # response small without visible loss (5 m at 5 km, 50 m at 50 km)
+    simplify_m = max(5.0, radius_km)
+
+    if not parcels.empty:
         areas = parcels.area
         overall = round(_area_weighted(parcels["parcel_score"], areas), 2)
         s_landuse = round(_area_weighted(parcels["s_landuse"], areas), 2)
@@ -697,11 +722,8 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         mean_ha = 0.0
 
     factors = [
-        f_landuse,
-        f_protected,
-        f_parcels,
-        f_terrain,
-        f_irr,
+        *area.exclusion_factors,
+        area.irradiation_factor,
         *_infrastructure_factors(parcels, infra),
         {"name": "Flächenart", "kind": "score", "score": s_landuse,
          "comment": "Flächengewichtet (Acker 1,0 · Grünland 0,8 · Konversion 0,9)"},

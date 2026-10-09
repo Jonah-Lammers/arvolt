@@ -19,8 +19,15 @@ router = APIRouter(prefix="/api/leads", tags=["leads"])
 # Request / Response models
 # ---------------------------------------------------------------------------
 class ParcelRef(BaseModel):
-    """Key figures of the parcel the request is about (as shown to the user)."""
+    """
+    Key figures of the area the request is about (as shown to the user):
+    a scored block (kind="block") or a cadastral Flurstück (kind="flurstueck").
+    """
+    kind: Literal["block", "flurstueck"] = "block"
     parcel_id: int | None = None
+    fsk: str | None = Field(default=None, max_length=30)        # Flurstückskennzeichen
+    title: str | None = Field(default=None, max_length=200)     # "Gemarkung X, Flur 3, Flurstück 12/1"
+    suitable_ha: float | None = Field(default=None, ge=0)
     area_ha: float = Field(..., gt=0, le=100_000)
     parcel_score: float | None = Field(default=None, ge=0, le=1)
     capacity_mwp: float | None = None

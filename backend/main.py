@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import analysis, lead, geocode
+from routers import analysis, cadastre, lead, geocode
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -21,6 +21,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 async def lifespan(_app: FastAPI):
     from services.geo_data import geo
     from services.terrain import terrain
+    from services.cadastre import SOURCES, cadastre
     if geo.has_vector_data:
         print(
             f"[GEO] Vector data available — "
@@ -37,6 +38,11 @@ async def lifespan(_app: FastAPI):
         else:
             print("[GEO] OSM infrastructure missing — run scripts/prepare_osm.py "
                   "(grid/EEG use placeholder scores)")
+        if cadastre.laender is not None:
+            print(f"[GEO] Flurstücke via state WFS — {len(SOURCES)} of 16 states "
+                  f"({', '.join(sorted(SOURCES))})")
+        else:
+            print("[GEO] State boundaries missing — run scripts/download_admin.py (no Flurstücke)")
         if terrain.available:
             print(f"[GEO] Copernicus DEM available — {terrain.tile_count()} tiles (slope/aspect)")
         else:
@@ -70,6 +76,7 @@ app.add_middleware(
 app.include_router(analysis.router)
 app.include_router(lead.router)
 app.include_router(geocode.router)
+app.include_router(cadastre.router)
 
 
 # ---------------------------------------------------------------------------

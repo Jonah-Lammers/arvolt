@@ -18,6 +18,7 @@ const API_BASE = "";
 const GERMANY_CENTER = [51.16, 10.45];
 const HOUSEHOLD_KWH = 3_500;            // average German household consumption
 const APP_HASH = "#karte";
+const FLST_MIN_ZOOM = 15;               // Flurstück outlines appear from this zoom on
 
 const RATING_LABEL = { high: "hoch", medium: "mittel", low: "gering" };
 
@@ -69,6 +70,7 @@ let lastAnalysis  = null;   // { lat, lng, address, yieldKwhPerKwp } of the last
 let selectedLayer = null;   // Leaflet layer of the selected parcel
 let leadParcel    = null;   // feature the lead form refers to (null = whole area)
 let leadCentre    = null;   // centre of the selected parcel, if any
+let leadFlst      = null;   // assessed Flurstück the lead form refers to
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -204,6 +206,11 @@ function ensureMap() {
   });
 
   addLegend();
+
+  flstStatus = L.control({ position: "topleft" });
+  flstStatus.onAdd = () => L.DomUtil.create("div", "map-status hidden");
+  flstStatus.addTo(map);
+  map.on("moveend", scheduleFlurstuecke);
 }
 
 /** Set the analysis centre: updates inputs, marker and radius preview. */
@@ -251,6 +258,8 @@ function clearResults() {
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
   selectedLayer = null;
+  if (flstSelected && map) map.removeLayer(flstSelected);
+  flstSelected = null;
   parcelCard.classList.add("hidden");
   leadCard.classList.add("hidden");
   resultsCard.classList.add("hidden");
@@ -605,7 +614,7 @@ function renderLayers(data) {
         );
         layer.on("click", (e) => {
           L.DomEvent.stopPropagation(e);   // don't move the search centre
-          selectParcel(feature, layer);
+          selectParcel(feature, layer, e.latlng);
         });
         layer.on("mouseover", () => { if (layer !== selectedLayer) layer.setStyle({ fillOpacity: 0.5 }); });
         layer.on("mouseout",  () => { if (layer !== selectedLayer) parcelsLayer.resetStyle(layer); });
@@ -649,9 +658,217 @@ function addLegend() {
 }
 
 // ---------------------------------------------------------------------------
+// Flurstücke — cadastral parcels for the visible map, when zoomed in
+// ---------------------------------------------------------------------------
+let flstLayer = null;
+let flstSelected = null;       // highlight of the assessed Flurstück
+let flstTimer = null;
+let flstController = null;
+let flstStatus = null;         // Leaflet control with hints ("Klicken Sie …")
+let flstAttribution = "";
+
+const FLST_STYLE = { color: "#FFFFFF", weight: 1, opacity: 0.8, fill: true, fillOpacity: 0 };
+
+function setFlstStatus(text) {
+  const el = flstStatus.getContainer();
+  el.textContent = text;
+  el.classList.toggle("hidden", !text);
+}
+
+function setFlstAttribution(text) {
+  if (flstAttribution) map.attributionControl.removeAttribution(flstAttribution);
+  flstAttribution = text;
+  if (text) map.attributionControl.addAttribution(text);
+}
+
+function flstLabel(p) {
+  return `Flurstück ${p.number || "?"}` + (p.flur != null ? ` · Flur ${p.flur}` : "") +
+         ` · ${fmt(p.area_ha, 2)} ha`;
+}
+
+function scheduleFlurstuecke() {
+  clearTimeout(flstTimer);
+  flstTimer = setTimeout(loadFlurstuecke, 300);
+}
+
+async function loadFlurstuecke() {
+  if (map.getZoom() < FLST_MIN_ZOOM) {
+    if (flstLayer) map.removeLayer(flstLayer);
+    flstLayer = null;
+    setFlstAttribution("");
+    setFlstStatus(parcelsLayer ? "Tipp: Hineinzoomen, um Ihr Flurstück zu wählen" : "");
+    return;
+  }
+
+  const b = map.getBounds();
+  flstController?.abort();
+  flstController = new AbortController();
+  setFlstStatus("Flurstücke werden geladen …");
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/cadastre/parcels?west=${b.getWest()}&south=${b.getSouth()}` +
+      `&east=${b.getEast()}&north=${b.getNorth()}`,
+      { signal: flstController.signal },
+    );
+    if (!res.ok) {
+      setFlstStatus("");
+      return;
+    }
+    const data = await res.json();
+
+    if (flstLayer) map.removeLayer(flstLayer);
+    flstLayer = L.geoJSON(data, {
+      style: FLST_STYLE,
+      onEachFeature: (feature, layer) => {
+        layer.bindTooltip(flstLabel(feature.properties), { sticky: true });
+        layer.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);   // don't move the search centre
+          assessFlurstueck(e.latlng);
+        });
+        layer.on("mouseover", () => layer.setStyle({ weight: 3, fillOpacity: 0.12, fillColor: "#FFFFFF" }));
+        layer.on("mouseout", () => flstLayer.resetStyle(layer));
+      },
+    }).addTo(map);
+    flstSelected?.bringToFront();
+
+    setFlstAttribution(data.attribution.join(" · "));
+    const missing = data.unavailable_states.length
+      ? `Für ${data.unavailable_states.join(", ")} sind Flurstücke noch nicht frei verfügbar.`
+      : "";
+    setFlstStatus(missing || (data.features.length ? "Klicken Sie auf Ihr Flurstück" : ""));
+  } catch (err) {
+    if (err.name !== "AbortError") setFlstStatus("");
+  }
+}
+
+async function assessFlurstueck(latlng) {
+  hideError();
+  leadCard.classList.add("hidden");
+  if (selectedLayer && parcelsLayer) parcelsLayer.resetStyle(selectedLayer);
+  selectedLayer = null;
+
+  parcelCard.innerHTML = `<p class="panel-loading">Flurstück wird geprüft …</p>`;
+  parcelCard.classList.remove("hidden");
+  parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  try {
+    const res = await fetch(`${API_BASE}/api/cadastre/assess`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: latlng.lat, lng: latlng.lng }),
+    });
+    const data = await res.json();
+
+    if (data.status !== "ok") {
+      parcelCard.innerHTML = flstUnavailableHtml(data);
+      return;
+    }
+
+    if (flstSelected) map.removeLayer(flstSelected);
+    flstSelected = L.geoJSON(data.geometry, {
+      style: { color: "#E9B949", weight: 4, opacity: 1, fillColor: "#E9B949", fillOpacity: 0.18 },
+      interactive: false,
+    }).addTo(map);
+
+    parcelCard.innerHTML = flstCardHtml(data);
+    parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data, latlng));
+  } catch (err) {
+    parcelCard.innerHTML = `<p class="panel-loading">Das Flurstück konnte nicht geprüft werden. Bitte versuchen Sie es erneut.</p>`;
+  }
+}
+
+function flstUnavailableHtml(d) {
+  if (d.status === "unavailable") {
+    return `<h2>Flurstücke in ${esc(d.state_name)}</h2>
+      <p class="parcel-energy">Für ${esc(d.state_name)} sind Flurstücksdaten noch nicht frei abrufbar.
+      Nutzen Sie die farbigen Flächen auf der Karte — auch dort erhalten Sie Eignung und Pachtschätzung.</p>`;
+  }
+  return `<p class="panel-loading">An dieser Stelle wurde kein Flurstück gefunden.</p>`;
+}
+
+function flstCardHtml(d) {
+  const sub = [d.gemarkung ? `Gemarkung ${esc(d.gemarkung)}` : null,
+               d.flur != null ? `Flur ${d.flur}` : null,
+               `${fmt(d.area_ha, 2)} ha`].filter(Boolean).join(" · ");
+  const meta = `<p class="flst-meta">Flurstückskennzeichen ${esc(d.fsk)} · ${esc(d.attribution.join(", "))}</p>`;
+
+  if (!d.suitable) {
+    const reasons = d.reasons.map((r) => fact("warn", "Nicht geeignet", esc(r))).join("");
+    return `
+      <div class="parcel-header">
+        <div><h2>Flurstück ${esc(d.number)}</h2><p class="parcel-sub">${sub}</p></div>
+        <span class="suitability-badge low">Nicht geeignet</span>
+      </div>
+      <ul class="fact-list">${reasons}</ul>
+      <p class="parcel-energy">Tipp: Die farbigen Flächen auf der Karte sind geeignet — vielleicht gehört Ihnen auch ein Nachbarflurstück.</p>
+      ${meta}`;
+  }
+
+  const rating = ratingOf(d.parcel_score);
+  const facts = factsHtml(d);
+  if (d.block_ha < 5) {
+    facts.push(fact("warn", "Größe", `Die zusammenhängende geeignete Fläche ist nur ${fmt(d.block_ha, 1)} ha groß — unter 5 ha schwer vermarktbar.`));
+  } else if (d.suitable_ha < 5) {
+    facts.push(fact("good", "Größe", `Teil einer zusammenhängenden Fläche von ${fmt(d.block_ha)} ha — gemeinsam mit Nachbarflurstücken gut vermarktbar.`));
+  }
+
+  return `
+    <div class="parcel-header">
+      <div><h2>Flurstück ${esc(d.number)}</h2><p class="parcel-sub">${sub}</p></div>
+      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
+    </div>
+
+    <p class="flst-share"><strong>${fmt(d.suitable_pct)} %</strong> (${fmt(d.suitable_ha, 2)} ha) dieses Flurstücks
+      sind für einen Solarpark geeignet.</p>
+
+    ${leaseBoxHtml(d, `für die geeignete Fläche (${fmt(d.suitable_ha, 2)} ha)`)}
+    ${energyHtml(d.capacity_mwp, d.specific_yield_kwh_per_kwp)}
+
+    <ul class="fact-list">${facts.join("")}</ul>
+
+    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für dieses Flurstück anfragen</button>
+    ${meta}
+    ${DISCLAIMER}
+  `;
+}
+
+function openFlstLeadForm(d, latlng) {
+  leadFlst = d;
+  leadParcel = null;
+  leadCentre = latlng;
+  leadContext.textContent =
+    `Anfrage für ${d.title} (${fmt(d.area_ha, 2)} ha, davon ${fmt(d.suitable_ha, 2)} ha geeignet). ` +
+    `Wir leiten Ihre Anfrage mit dem Flurstückskennzeichen an passende Projektierer weiter.`;
+  leadSection.classList.remove("hidden");
+  leadSuccess.classList.add("hidden");
+  leadCard.classList.remove("hidden");
+  leadCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function flstPayload(d) {
+  return {
+    kind: "flurstueck",
+    fsk: d.fsk,
+    title: d.title,
+    area_ha: d.area_ha,
+    suitable_ha: d.suitable_ha,
+    parcel_score: d.parcel_score,
+    capacity_mwp: d.capacity_mwp,
+    landuse_label: d.landuse_label,
+    grid_km: d.grid_km,
+    substation_name: d.substation_name,
+    eeg_pct: d.eeg_pct,
+    lease_low_eur_ha: d.lease_low_eur_ha,
+    lease_high_eur_ha: d.lease_high_eur_ha,
+    geometry: d.geometry,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Parcel detail card
 // ---------------------------------------------------------------------------
-function selectParcel(feature, layer) {
+function selectParcel(feature, layer, clickLatLng = null) {
   if (selectedLayer && parcelsLayer) parcelsLayer.resetStyle(selectedLayer);
   selectedLayer = layer;
   layer.setStyle(SELECTED_STYLE);
@@ -661,6 +878,9 @@ function selectParcel(feature, layer) {
   parcelCard.innerHTML = parcelCardHtml(feature.properties);
   parcelCard.classList.remove("hidden");
   parcelCard.querySelector(".parcel-cta").addEventListener("click", () => openLeadForm(feature, layer));
+  parcelCard.querySelector(".zoom-flst").addEventListener("click", () => {
+    map.setView(clickLatLng || layer.getBounds().getCenter(), FLST_MIN_ZOOM + 1);
+  });
   parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -671,8 +891,12 @@ function fact(status, title, text) {
          `<div><strong>${title}</strong><br><span>${text}</span></div></li>`;
 }
 
-function parcelCardHtml(p) {
-  const rating = ratingOf(p.parcel_score);
+/**
+ * Fact rows for a block or a Flurstück.  `p` carries grid_km,
+ * substation_*, eeg_pct, baugb_pct, restricted_pct, slope_deg,
+ * aspect_deg and landuse_label.
+ */
+function factsHtml(p) {
   const facts = [];
 
   // Grid connection
@@ -724,21 +948,36 @@ function parcelCardHtml(p) {
     }
   }
 
-  // Land use + size
   facts.push(fact("neutral", "Nutzung", esc(p.landuse_label || "Landwirtschaft")));
+  return facts;
+}
+
+/** "Ein Solarpark hier könnte …" — capacity, yearly energy, households. */
+function energyHtml(capacityMwp, yieldKwhPerKwp = lastAnalysis?.yieldKwhPerKwp) {
+  if (!yieldKwhPerKwp || !capacityMwp) return "";
+  const mwh = capacityMwp * yieldKwhPerKwp;   // MWp × kWh/kWp = MWh
+  const households = (mwh * 1000) / HOUSEHOLD_KWH;
+  return `<p class="parcel-energy">Ein Solarpark hier könnte ca. <strong>${fmt(capacityMwp, 1)} MWp</strong> leisten ` +
+    `und rund <strong>${fmt(mwh / 1000, 1)} GWh Strom pro Jahr</strong> erzeugen — ` +
+    `genug für etwa ${fmt(Math.max(100, Math.round(households / 100) * 100))} Haushalte.</p>`;
+}
+
+function leaseBoxHtml(p, totalLabel) {
+  return `
+    <div class="lease-box">
+      <span class="lease-label">Geschätzte Pacht</span>
+      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
+      <span class="lease-total">≈ ${euro(p.lease_low_total)} – ${euro(p.lease_high_total)} pro Jahr ${totalLabel}</span>
+    </div>`;
+}
+
+const DISCLAIMER = `<p class="parcel-disclaimer">Grobe Schätzung auf Basis öffentlicher Daten — kein Gutachten. Übliche Pachtverträge laufen 20–30 Jahre; das tatsächliche Angebot hängt u. a. von freier Netzkapazität, Gemeinde und Projektgröße ab.</p>`;
+
+function parcelCardHtml(p) {
+  const rating = ratingOf(p.parcel_score);
+  const facts = factsHtml(p);
   if (!p.standalone) {
     facts.push(fact("warn", "Größe", `${fmt(p.area_ha, 1)} ha — unter 5 ha meist nur zusammen mit Nachbarflächen vermarktbar.`));
-  }
-
-  // Energy estimate
-  let energy = "";
-  if (lastAnalysis?.yieldKwhPerKwp && p.capacity_mwp) {
-    const mwh = p.capacity_mwp * lastAnalysis.yieldKwhPerKwp;   // MWp × kWh/kWp = MWh
-    const households = (mwh * 1000) / HOUSEHOLD_KWH;
-    energy =
-      `<p class="parcel-energy">Ein Solarpark hier könnte ca. <strong>${fmt(p.capacity_mwp, 1)} MWp</strong> leisten ` +
-      `und rund <strong>${fmt(mwh / 1000, 1)} GWh Strom pro Jahr</strong> erzeugen — ` +
-      `genug für etwa ${fmt(Math.round(households / 100) * 100)} Haushalte.</p>`;
   }
 
   return `
@@ -750,18 +989,14 @@ function parcelCardHtml(p) {
       <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
     </div>
 
-    <div class="lease-box">
-      <span class="lease-label">Geschätzte Pacht</span>
-      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
-      <span class="lease-total">≈ ${euro(p.lease_low_total)} – ${euro(p.lease_high_total)} pro Jahr für die gesamte Fläche</span>
-    </div>
-
-    ${energy}
+    ${leaseBoxHtml(p, "für die gesamte Fläche")}
+    ${energyHtml(p.capacity_mwp)}
 
     <ul class="fact-list">${facts.join("")}</ul>
 
     <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für diese Fläche anfragen</button>
-    <p class="parcel-disclaimer">Grobe Schätzung auf Basis öffentlicher Daten — kein Gutachten. Übliche Pachtverträge laufen 20–30 Jahre; das tatsächliche Angebot hängt u. a. von freier Netzkapazität, Gemeinde und Projektgröße ab.</p>
+    <button type="button" class="btn btn-outline btn-block zoom-flst">Mein Flurstück in dieser Fläche wählen</button>
+    ${DISCLAIMER}
   `;
 }
 
@@ -769,6 +1004,7 @@ function parcelCardHtml(p) {
 // Lead form — landowner requests offers from PV developers
 // ---------------------------------------------------------------------------
 function openLeadForm(feature = null, layer = null) {
+  leadFlst = null;
   leadParcel = feature;
   leadCentre = layer ? layer.getBounds().getCenter() : null;
 
@@ -795,6 +1031,7 @@ areaCtaBtn.addEventListener("click", () => openLeadForm(null));
 function parcelPayload(feature) {
   const p = feature.properties;
   return {
+    kind: "block",
     parcel_id: p.parcel_id,
     area_ha: p.area_ha,
     parcel_score: p.parcel_score,
@@ -838,7 +1075,7 @@ leadForm.addEventListener("submit", async (e) => {
     lat: leadCentre ? leadCentre.lat : lastAnalysis?.lat ?? null,
     lng: leadCentre ? leadCentre.lng : lastAnalysis?.lng ?? null,
     interest_type: "solar_farm",
-    parcel: leadParcel ? parcelPayload(leadParcel) : null,
+    parcel: leadFlst ? flstPayload(leadFlst) : leadParcel ? parcelPayload(leadParcel) : null,
   };
 
   leadSubmit.disabled    = true;

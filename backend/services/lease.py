@@ -66,5 +66,5 @@ def estimate_lease(
         "lease_high_eur_ha": high,
         "lease_low_total": _round100(low * area_ha),
         "lease_high_total": _round100(high * area_ha),
-        "standalone": area_ha >= MIN_STANDALONE_HA,
+        "standalone": bool(area_ha >= MIN_STANDALONE_HA),
     }
