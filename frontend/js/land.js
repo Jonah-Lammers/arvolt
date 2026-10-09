@@ -88,6 +88,53 @@ function euro(n) {
   return `${fmt(n)} €`;
 }
 
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Text for a number element: data-format="euro" | data-dec, data-suffix. */
+function formatCount(el, value) {
+  const text = el.dataset.format === "euro" ? euro(value) : fmt(value, Number(el.dataset.dec || 0));
+  return text + (el.dataset.suffix || "");
+}
+
+/** Tween an element's number from `from` to `to` (formatted via formatCount). */
+function tweenNumber(el, from, to, duration = 900) {
+  cancelAnimationFrame(el._tween);
+  if (REDUCED_MOTION || from === to) {
+    el.textContent = formatCount(el, to);
+    return;
+  }
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = formatCount(el, from + (to - from) * eased);
+    if (t < 1) el._tween = requestAnimationFrame(step);
+  };
+  el._tween = requestAnimationFrame(step);
+}
+
+/** Count every [data-count] element inside `root` up from zero. */
+function animateCounts(root) {
+  for (const el of root.querySelectorAll("[data-count]")) {
+    const to = Number(el.dataset.count);
+    const delay = Number(el.dataset.delay || 0);
+    if (REDUCED_MOTION) continue;            // the markup already shows the final value
+    el.textContent = formatCount(el, 0);
+    setTimeout(() => tweenNumber(el, 0, to), delay);
+  }
+}
+
+/** Range inputs paint their filled part via --fill (WebKit has no progress pseudo). */
+function updateRangeFill(input) {
+  const pct = ((input.value - input.min) / (input.max - input.min)) * 100;
+  input.style.setProperty("--fill", `${pct}%`);
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target.matches?.('input[type="range"]')) updateRangeFill(e.target);
+});
+document.querySelectorAll('input[type="range"]').forEach(updateRangeFill);
+
 function showError(msg) {
   errorBanner.textContent = msg;
   errorBanner.classList.remove("hidden");
@@ -161,7 +208,7 @@ $("hero-map-link").addEventListener("click", (e) => {
 });
 
 // "Fläche prüfen" buttons in the nav and at the bottom → focus the hero search
-for (const id of ["nav-cta", "bottom-cta"]) {
+for (const id of ["nav-cta", "bottom-cta", "calc-cta"]) {
   $(id).addEventListener("click", () => setTimeout(() => $("hero-address").focus(), 400));
 }
 
@@ -233,15 +280,13 @@ function drawSearchArea(lat, lng) {
       weight:      2,
       dashArray:   "6 6",
       interactive: false,
+      className:   "search-circle",
     }).addTo(map);
-    centreMarker = L.circleMarker([lat, lng], {
-      radius:      7,
-      color:       "#1F3D2B",
-      fillColor:   "#E9B949",
-      fillOpacity: 1,
-      weight:      3,
+    centreMarker = L.marker([lat, lng], {
+      icon: L.divIcon({ className: "", html: '<div class="centre-pin"></div>', iconSize: [22, 22] }),
+      keyboard: false,
     })
-      .bindTooltip("Mittelpunkt", { direction: "top", offset: [0, -8] })
+      .bindTooltip("Mittelpunkt", { direction: "top", offset: [0, -12] })
       .addTo(map);
   } else {
     searchCircle.setLatLng([lat, lng]).setRadius(radiusM);
@@ -257,7 +302,7 @@ function clearResults() {
     }
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
-  selectedLayer = null;
+  setSelectedLayer(null);
   if (flstSelected && map) map.removeLayer(flstSelected);
   flstSelected = null;
   parcelCard.classList.add("hidden");
@@ -493,7 +538,7 @@ async function runAnalysis() {
   btnAnalyze.textContent = radiusKm > 20
     ? "Großes Gebiet — dauert bis zu 30 Sekunden …"
     : "Flächen werden geprüft …";
-  mapWrap.classList.add("is-loading");
+  startLoader();
 
   try {
     const res = await fetch(`${API_BASE}/api/analysis/suitability`, {
@@ -515,8 +560,43 @@ async function runAnalysis() {
   } finally {
     btnAnalyze.disabled    = false;
     btnAnalyze.textContent = "Flächen prüfen";
-    mapWrap.classList.remove("is-loading");
+    stopLoader();
   }
+}
+
+// What the analysis does, step by step — shown while the user waits
+const LOADER_STEPS = [
+  "Flächen werden gesucht …",
+  "Nutzung aus dem Liegenschaftskataster …",
+  "Schutzgebiete werden ausgeschlossen …",
+  "Abstand zum Stromnetz wird gemessen …",
+  "EEG-Korridore werden geprüft …",
+  "Hangneigung wird berechnet …",
+  "Pacht wird geschätzt …",
+];
+const loader = $("map-loader");
+const loaderText = $("loader-text");
+let loaderTimer = null;
+
+function startLoader() {
+  let i = 0;
+  loaderText.textContent = LOADER_STEPS[0];
+  loader.hidden = false;
+  mapWrap.classList.add("is-loading");
+  clearInterval(loaderTimer);
+  loaderTimer = setInterval(() => {
+    if (i >= LOADER_STEPS.length - 1) return;      // hold the last step
+    loaderText.textContent = LOADER_STEPS[++i];
+    loaderText.classList.remove("swap");
+    void loaderText.offsetWidth;                   // restart the swap animation
+    loaderText.classList.add("swap");
+  }, 1400);
+}
+
+function stopLoader() {
+  clearInterval(loaderTimer);
+  loader.hidden = true;
+  mapWrap.classList.remove("is-loading");
 }
 
 // ---------------------------------------------------------------------------
@@ -526,10 +606,12 @@ function renderResults(data) {
   clearResults();
 
   rHeading.textContent = `Gebiet · ${fmt(data.radius_km)} km Umkreis`;
-  rAreaHa.textContent  = fmt(data.suitable_area_ha);
-  rPct.textContent     = fmt(data.usable_land_pct) + " %";
-  rParcels.textContent = fmt(data.n_parcels);
-  rScore.textContent   = fmt(data.overall_score, 2);
+  rPct.dataset.suffix  = " %";
+  rScore.dataset.dec   = "2";
+  tweenNumber(rAreaHa, 0, data.suitable_area_ha);
+  tweenNumber(rPct, 0, data.usable_land_pct);
+  tweenNumber(rParcels, 0, data.n_parcels);
+  tweenNumber(rScore, 0, data.overall_score);
   rRating.textContent  = `Eignung ${RATING_LABEL[data.rating] || data.rating}`;
   rRating.className    = "suitability-badge " + data.rating;
 
@@ -620,10 +702,20 @@ function renderLayers(data) {
   }
 
   if (data.parcels_geojson) {
+    // Parcels fade in one after another, the whole set within ~1 s
+    const n = data.parcels_geojson.features.length;
+    const stepMs = Math.min(25, 1000 / Math.max(n, 1));
+    let index = 0;
     parcelsLayer = L.geoJSON(data.parcels_geojson, {
       style: parcelStyle,
+      className: "parcel-shape",
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
+        const delay = index++ * stepMs;
+        layer.on("add", () => {
+          const el = layer.getElement();
+          if (el) el.style.animationDelay = `${delay}ms`;
+        });
         layer.bindTooltip(
           `Fläche ${p.parcel_id + 1} · ${fmt(p.area_ha, 1)} ha · ` +
           `${fmt(p.lease_low_eur_ha)}–${fmt(p.lease_high_eur_ha)} €/ha`,
@@ -760,10 +852,11 @@ async function loadFlurstuecke() {
 async function assessFlurstueck(latlng) {
   hideError();
   leadCard.classList.add("hidden");
-  if (selectedLayer && parcelsLayer) parcelsLayer.resetStyle(selectedLayer);
-  selectedLayer = null;
+  setSelectedLayer(null);
 
-  parcelCard.innerHTML = `<p class="panel-loading">Flurstück wird geprüft …</p>`;
+  parcelCard.innerHTML =
+    `<div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>` +
+    `<p class="panel-loading">Flurstück wird geprüft …</p>`;
   parcelCard.classList.remove("hidden");
   parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -783,10 +876,12 @@ async function assessFlurstueck(latlng) {
     if (flstSelected) map.removeLayer(flstSelected);
     flstSelected = L.geoJSON(data.geometry, {
       style: { color: "#E9B949", weight: 4, opacity: 1, fillColor: "#E9B949", fillOpacity: 0.18 },
+      className: "flst-selected",
       interactive: false,
     }).addTo(map);
 
     parcelCard.innerHTML = flstCardHtml(data);
+    if (data.suitable) wireLeaseBox(parcelCard, data);
     parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data, latlng));
   } catch (err) {
     parcelCard.innerHTML = `<p class="panel-loading">Das Flurstück konnte nicht geprüft werden. Bitte versuchen Sie es erneut.</p>`;
@@ -829,12 +924,9 @@ function flstCardHtml(d) {
   }
 
   return `
-    <div class="parcel-header">
-      <div><h2>Flurstück ${esc(d.number)}</h2><p class="parcel-sub">${sub}</p></div>
-      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
-    </div>
+    ${cardHeaderHtml(`Flurstück ${esc(d.number)}`, sub, d.parcel_score, rating)}
 
-    <p class="flst-share"><strong>${fmt(d.suitable_pct)} %</strong> (${fmt(d.suitable_ha, 2)} ha) dieses Flurstücks
+    <p class="flst-share"><strong><span data-count="${d.suitable_pct}">${fmt(d.suitable_pct)}</span> %</strong> (${fmt(d.suitable_ha, 2)} ha) dieses Flurstücks
       sind für einen Solarpark geeignet.</p>
 
     ${leaseBoxHtml(d, `für die geeignete Fläche (${fmt(d.suitable_ha, 2)} ha)`)}
@@ -883,14 +975,26 @@ function flstPayload(d) {
 // ---------------------------------------------------------------------------
 // Parcel detail card
 // ---------------------------------------------------------------------------
-function selectParcel(feature, layer, clickLatLng = null) {
-  if (selectedLayer && parcelsLayer) parcelsLayer.resetStyle(selectedLayer);
+/** Highlight one block on the map (null = none). */
+function setSelectedLayer(layer) {
+  if (selectedLayer) {
+    selectedLayer.getElement()?.classList.remove("is-selected");
+    if (parcelsLayer?.hasLayer(selectedLayer)) parcelsLayer.resetStyle(selectedLayer);
+  }
   selectedLayer = layer;
-  layer.setStyle(SELECTED_STYLE);
-  layer.bringToFront();
+  if (layer) {
+    layer.setStyle(SELECTED_STYLE);
+    layer.bringToFront();
+    layer.getElement()?.classList.add("is-selected");
+  }
+}
+
+function selectParcel(feature, layer, clickLatLng = null) {
+  setSelectedLayer(layer);
 
   leadCard.classList.add("hidden");
   parcelCard.innerHTML = parcelCardHtml(feature.properties);
+  wireLeaseBox(parcelCard, feature.properties);
   parcelCard.classList.remove("hidden");
   parcelCard.querySelector(".parcel-cta").addEventListener("click", () => openLeadForm(feature, layer));
   parcelCard.querySelector(".zoom-flst").addEventListener("click", () => {
@@ -977,12 +1081,60 @@ function energyHtml(capacityMwp, yieldKwhPerKwp = lastAnalysis?.yieldKwhPerKwp) 
     `genug für etwa ${fmt(Math.max(100, Math.round(households / 100) * 100))} Haushalte.</p>`;
 }
 
+const LEASE_YEARS_DEFAULT = 25;
+
 function leaseBoxHtml(p, totalLabel) {
+  const span = (n, format = "") =>
+    `<span data-count="${n}"${format ? ` data-format="${format}"` : ""}>${format ? euro(n) : fmt(n)}</span>`;
   return `
     <div class="lease-box">
       <span class="lease-label">Geschätzte Pacht</span>
-      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
-      <span class="lease-total">≈ ${euro(p.lease_low_total)} – ${euro(p.lease_high_total)} pro Jahr ${totalLabel}</span>
+      <span class="lease-value">${span(p.lease_low_eur_ha)} – ${span(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
+      <span class="lease-total">≈ ${span(p.lease_low_total, "euro")} – ${span(p.lease_high_total, "euro")} pro Jahr ${totalLabel}</span>
+      <div class="lease-years">
+        <div class="calc-label">
+          <label for="lease-years">Über die gesamte Laufzeit</label>
+          <output for="lease-years" class="lease-years-out">${LEASE_YEARS_DEFAULT} Jahre</output>
+        </div>
+        <strong class="lease-years-total"></strong>
+        <input type="range" id="lease-years" min="20" max="30" step="1" value="${LEASE_YEARS_DEFAULT}" />
+      </div>
+    </div>`;
+}
+
+/** Count-ups and the contract-length slider of a freshly rendered card. */
+function wireLeaseBox(root, p) {
+  animateCounts(root);
+  const range = root.querySelector("#lease-years");
+  if (!range) return;
+  const out = root.querySelector(".lease-years-out");
+  const total = root.querySelector(".lease-years-total");
+  const update = () => {
+    const years = Number(range.value);
+    out.textContent = `${years} Jahre`;
+    total.textContent = `≈ ${euro(p.lease_low_total * years)} – ${euro(p.lease_high_total * years)}`;
+    updateRangeFill(range);
+  };
+  range.addEventListener("input", update);
+  update();
+}
+
+/** Card header: score ring, title, subtitle and rating badge. */
+function cardHeaderHtml(title, sub, score, rating) {
+  const pts = Math.round(score * 100);
+  return `
+    <div class="parcel-header">
+      <div class="parcel-title">
+        <div class="score-ring ${rating}" style="--score:${score}" role="img" aria-label="Eignung ${pts} von 100 Punkten">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" /><circle class="value" cx="32" cy="32" r="26" /></svg>
+          <b aria-hidden="true"><span data-count="${pts}">${pts}</span><small>Punkte</small></b>
+        </div>
+        <div>
+          <h2>${title}</h2>
+          <p class="parcel-sub">${sub}</p>
+          <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
+        </div>
+      </div>
     </div>`;
 }
 
@@ -996,13 +1148,7 @@ function parcelCardHtml(p) {
   }
 
   return `
-    <div class="parcel-header">
-      <div>
-        <h2>Fläche ${p.parcel_id + 1}</h2>
-        <p class="parcel-sub">${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}</p>
-      </div>
-      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
-    </div>
+    ${cardHeaderHtml(`Fläche ${p.parcel_id + 1}`, `${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}`, p.parcel_score, rating)}
 
     ${leaseBoxHtml(p, "für die gesamte Fläche")}
     ${energyHtml(p.capacity_mwp)}
@@ -1125,6 +1271,106 @@ leadForm.addEventListener("submit", async (e) => {
     leadSubmit.textContent = "Anfrage absenden";
   }
 });
+
+// ---------------------------------------------------------------------------
+// Landing page: scroll reveal and count-ups
+// ---------------------------------------------------------------------------
+const revealTargets = document.querySelectorAll(".reveal, .reveal-stagger");
+
+function reveal(el) {
+  el.classList.add("is-visible");
+  animateCounts(el);
+  setTimeout(() => el.classList.add("is-done"), 1300);   // hover without stagger delay
+  if (el.id === "ba") hintBeforeAfter();
+}
+
+if ("IntersectionObserver" in window && !REDUCED_MOTION) {
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      io.unobserve(entry.target);
+      reveal(entry.target);
+    }
+  }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+  revealTargets.forEach((el) => io.observe(el));
+} else {
+  revealTargets.forEach((el) => el.classList.add("is-visible", "is-done"));
+}
+
+animateCounts(document.querySelector(".hero-art"));
+
+// ---------------------------------------------------------------------------
+// Landing page: lease calculator — same rule of thumb as backend/services/lease.py
+// ---------------------------------------------------------------------------
+const LEASE = { base: 1500, eegBonus: 1500, gridBonus: 1000, spread: 0.2 };
+const round100 = (v) => Math.round(v / 100) * 100;
+
+const calcForm  = $("calc");
+const calcHa    = $("calc-ha");
+const calcYears = $("calc-years");
+const calcTotal = $("calc-total");
+const calcTiles = $("calc-tiles");
+calcTotal.dataset.format = "euro";
+
+for (let i = 0; i < 100; i++) calcTiles.appendChild(document.createElement("i"));
+let calcShownHa = 0;
+let calcShownTotal = 0;
+
+function updateCalc() {
+  const ha    = Number(calcHa.value);
+  const years = Number(calcYears.value);
+  const grid  = Number(calcForm.elements["calc-grid"].value);
+  const eeg   = Number(calcForm.elements["calc-eeg"].value);
+
+  const mid  = LEASE.base + LEASE.eegBonus * eeg + LEASE.gridBonus * grid;
+  const low  = round100(mid * (1 - LEASE.spread));
+  const high = round100(mid * (1 + LEASE.spread));
+  const lowYear  = round100(low * ha);
+  const highYear = round100(high * ha);
+  const total    = ((lowYear + highYear) / 2) * years;
+
+  $("calc-ha-out").textContent    = `${fmt(ha)} ha`;
+  $("calc-years-out").textContent = `${years} Jahre`;
+  $("calc-rate").textContent      = `${fmt(low)}–${fmt(high)} €`;
+  $("calc-year").textContent      = `${euro(lowYear)} – ${euro(highYear)}`;
+  $("calc-mwp").textContent       = `ca. ${fmt(ha)} MWp`;
+  $("calc-range").textContent     = `Spanne: ${euro(lowYear * years)} – ${euro(highYear * years)} in ${years} Jahren`;
+
+  tweenNumber(calcTotal, calcShownTotal, total, 450);
+  calcShownTotal = total;
+
+  // One tile per hectare; new tiles light up one after another
+  [...calcTiles.children].forEach((tile, i) => {
+    const on = i < ha;
+    if (on && !tile.classList.contains("on")) {
+      tile.style.animationDelay = `${Math.min(Math.max(0, i - calcShownHa) * 12, 400)}ms`;
+    }
+    tile.classList.toggle("on", on);
+  });
+  calcShownHa = ha;
+}
+
+calcForm.addEventListener("input", updateCalc);
+calcForm.addEventListener("change", updateCalc);
+updateCalc();
+
+// ---------------------------------------------------------------------------
+// Landing page: before / after slider
+// ---------------------------------------------------------------------------
+const ba = $("ba");
+const baRange = $("ba-range");
+
+baRange.addEventListener("input", () => {
+  ba.style.setProperty("--pos", `${baRange.value}%`);
+  ba.classList.remove("is-hinting");
+});
+
+/** Nudge the handle once so people notice they can drag it. */
+function hintBeforeAfter() {
+  if (REDUCED_MOTION) return;
+  ba.classList.add("is-hinting");
+  setTimeout(() => ba.classList.remove("is-hinting"), 3000);
+}
 
 // ---------------------------------------------------------------------------
 // Start: deep link to the map view (#karte) opens the app directly
