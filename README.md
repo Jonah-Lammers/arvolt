@@ -3,7 +3,8 @@
 Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 
 - **Suitability analysis** (`index.html`) — pick a point by address search
-  or map click, choose a radius → land-use and protected-area exclusions,
+  (suggestions while typing; ambiguous addresses must be picked from the
+  list) or map click, choose a radius → land-use and protected-area exclusions,
   land split into parcels along roads/railways, per-parcel scoring:
   - PVGIS solar yield
   - distance to the nearest ≥ 110 kV substation (grid connection)
@@ -86,7 +87,8 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 |--------------------------|--------------------------------------------------|
 | `SOLARCHECK_OFFLINE=1`   | Skip Nominatim/PVGIS calls (use placeholders)    |
 | `SOLARCHECK_DB`          | Path of the SQLite lead database                 |
-| `SOLARCHECK_USER_AGENT`  | User-Agent sent to Nominatim (set a contact!)    |
+| `SOLARCHECK_USER_AGENT`  | User-Agent sent to Nominatim/Photon (set a contact!) |
+| `SOLARCHECK_PHOTON_URL`  | Photon instance for address suggestions (self-host for production) |
 
 ## Known limitations
 
@@ -108,8 +110,9 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
   bonus, Landschaftsschutz discount), not a valuation.
 - Leads are stored but not yet routed to developers; an Impressum and a
   Datenschutzerklärung are required before going live in Germany.
-- Nominatim's public instance allows ~1 request/s — fine for an MVP,
-  not for production traffic.
+- Nominatim's public instance allows ~1 request/s and Photon's public
+  instance is fair-use only — fine for an MVP; self-host both (or use a
+  paid geocoder) for production traffic.
 
 ## Data sources & licences
 
@@ -119,4 +122,4 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 - Copernicus DEM GLO-30 — © DLR e.V. 2010-2014 and © Airbus Defence and Space
   GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA
 - PVGIS — © European Union, Joint Research Centre
-- Geocoding & map tiles — © OpenStreetMap contributors, ODbL
+- Geocoding (Nominatim, Photon by komoot) & map tiles — © OpenStreetMap contributors, ODbL

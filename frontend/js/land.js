@@ -197,7 +197,113 @@ inputLng.addEventListener("change", onManualCoords);
 inputRadius.addEventListener("change", onManualCoords);
 
 // ---------------------------------------------------------------------------
-// Address search
+// Address suggestions (search-as-you-type via /api/geocode/suggest)
+// ---------------------------------------------------------------------------
+const suggestList = document.getElementById("suggestions");
+let suggestions = [];          // items currently in the list
+let suggestionsFor = null;     // query the current items belong to
+let activeIndex = -1;          // highlighted item (keyboard / hover)
+let suggestTimer = null;
+let suggestController = null;
+
+function closeSuggestions() {
+  suggestList.classList.add("hidden");
+  delete suggestList.dataset.hint;
+  inputAddr.setAttribute("aria-expanded", "false");
+  inputAddr.removeAttribute("aria-activedescendant");
+  activeIndex = -1;
+}
+
+function renderSuggestions() {
+  suggestList.innerHTML = "";
+  suggestions.forEach((item, i) => {
+    const li = document.createElement("li");
+    li.id = `suggestion-${i}`;
+    li.className = "suggestion";
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", i === activeIndex ? "true" : "false");
+    li.innerHTML =
+      `<span class="suggestion-label">${esc(item.label)}</span>` +
+      (item.detail ? `<span class="suggestion-detail">${esc(item.detail)}</span>` : "");
+    // mousedown fires before the input loses focus (click would be too late)
+    li.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      chooseSuggestion(i);
+    });
+    suggestList.appendChild(li);
+  });
+
+  const open = suggestions.length > 0;
+  suggestList.classList.toggle("hidden", !open);
+  inputAddr.setAttribute("aria-expanded", String(open));
+  if (activeIndex >= 0) inputAddr.setAttribute("aria-activedescendant", `suggestion-${activeIndex}`);
+  else inputAddr.removeAttribute("aria-activedescendant");
+}
+
+function chooseSuggestion(i) {
+  const item = suggestions[i];
+  if (!item) return;
+  inputAddr.value = item.detail ? `${item.label}, ${item.detail}` : item.label;
+  suggestions = [];
+  closeSuggestions();
+  hideError();
+  clearResults();
+  setCentre(item.lat, item.lng);
+}
+
+async function fetchSuggestions(q) {
+  suggestController?.abort();
+  suggestController = new AbortController();
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/geocode/suggest?q=${encodeURIComponent(q)}`,
+      { signal: suggestController.signal },
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    if (inputAddr.value.trim() !== q) return;     // user kept typing
+    suggestions = data.suggestions;
+    suggestionsFor = q;
+    activeIndex = -1;
+    renderSuggestions();
+  } catch (err) {
+    // Aborted or offline — pressing Enter still works via /api/geocode
+  }
+}
+
+inputAddr.addEventListener("input", () => {
+  clearTimeout(suggestTimer);
+  delete suggestList.dataset.hint;
+  const q = inputAddr.value.trim();
+  if (q.length < 3) {
+    suggestions = [];
+    closeSuggestions();
+    return;
+  }
+  suggestTimer = setTimeout(() => fetchSuggestions(q), 250);
+});
+
+inputAddr.addEventListener("keydown", (e) => {
+  if (suggestList.classList.contains("hidden")) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    activeIndex = (activeIndex + step + suggestions.length) % suggestions.length;
+    renderSuggestions();
+    document.getElementById(`suggestion-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Escape") {
+    closeSuggestions();
+  }
+  // Enter submits the form — handled below
+});
+
+inputAddr.addEventListener("blur", closeSuggestions);
+inputAddr.addEventListener("focus", () => {
+  if (suggestions.length) renderSuggestions();
+});
+
+// ---------------------------------------------------------------------------
+// Address search (Enter / "Suchen")
 // ---------------------------------------------------------------------------
 searchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -209,6 +315,30 @@ searchForm.addEventListener("submit", async (e) => {
     return;
   }
 
+  // Enter pressed before the suggestions arrived — fetch them first, so a
+  // fast typist doesn't silently get the first nationwide match
+  if (suggestionsFor !== q) {
+    clearTimeout(suggestTimer);
+    btnSearch.disabled = true;
+    await fetchSuggestions(q);
+    btnSearch.disabled = false;
+  }
+
+  // Suggestions open: take the highlighted one, or the only one.  With
+  // several unhighlighted matches ("Lindenstraße 27" exists in many
+  // towns) don't guess — ask the user to pick.
+  if (!suggestList.classList.contains("hidden") && suggestions.length) {
+    if (activeIndex >= 0 || suggestions.length === 1) {
+      chooseSuggestion(Math.max(activeIndex, 0));
+    } else {
+      // Shown right above the choices, where the user is looking
+      suggestList.dataset.hint = "Mehrere Treffer — bitte wählen Sie Ihre Adresse:";
+      inputAddr.focus();
+    }
+    return;
+  }
+
+  // No suggestions (still loading or service down): fall back to Nominatim
   btnSearch.disabled = true;
   try {
     const res = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
