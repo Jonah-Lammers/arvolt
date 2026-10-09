@@ -696,3 +696,191 @@ button:focus-visible {
     height: 320px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   Flächencheck: selects, coordinates, parcel card, lead form
+   ══════════════════════════════════════════════════════════════════ */
+
+.field select {
+  width: 100%;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.92rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.field select:focus {
+  background: var(--color-surface);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+details.coords {
+  margin-bottom: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+details.coords summary {
+  cursor: pointer;
+  margin-bottom: 0.75rem;
+}
+
+/* ── Parcel card ───────────────────────────────────────────────── */
+.parcel-card,
+.lead-card {
+  margin-bottom: 1.75rem;
+}
+
+.parcel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.parcel-header h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.parcel-sub {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.lease-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  background: var(--color-accent-subtle);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  border-radius: var(--radius);
+}
+
+.lease-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.lease-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.lease-value small {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.lease-total {
+  font-size: 0.92rem;
+  color: var(--color-text-secondary);
+}
+
+.parcel-energy {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0 0 1.25rem;
+}
+
+.fact-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.fact {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.fact span {
+  color: var(--color-text-secondary);
+}
+
+.fact .fact-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.fact--good    .fact-icon { background: #dcfce7; color: var(--color-high); }
+.fact--ok      .fact-icon { background: #fef9c3; color: var(--color-medium); }
+.fact--warn    .fact-icon { background: #fee2e2; color: var(--color-low); }
+.fact--neutral .fact-icon { background: #f1f5f9; color: #64748b; }
+
+.parcel-disclaimer {
+  margin: 0.85rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+/* ── Lead form ─────────────────────────────────────────────────── */
+.lead-context {
+  margin: -0.25rem 0 1.25rem;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.consent {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.consent input {
+  margin-top: 0.2rem;
+  accent-color: var(--color-accent);
+}
+
+.cta-btn--secondary {
+  color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  border: 1px solid var(--color-accent);
+}
+
+@media (max-width: 600px) {
+  .parcel-header {
+    flex-direction: column;
+  }
+
+  .lease-value {
+    font-size: 1.3rem;
+  }
+
+  .lease-value small {
+    display: block;
+  }
+}

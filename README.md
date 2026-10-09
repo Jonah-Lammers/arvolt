@@ -10,8 +10,15 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
   - EEG 500 m corridor along motorways/railways (eligible for EEG tenders)
   - BauGB §35 privilege, 200 m along motorways/main railways (info)
   - land-use class, parcel size, Landschaftsschutz penalty
-- **Leads** — landowners request offers from PV developers; stored in
-  SQLite (`backend/data/leads.db`).
+- **Parcel detail** — click a parcel → lease estimate (€/ha/year and total),
+  energy estimate and plain-language facts (grid, EEG, BauGB, protection).
+  The lease rule of thumb lives in `backend/services/lease.py`.
+- **Leads** — landowners request offers for a parcel or the whole area,
+  with role (owner/tenant) and explicit consent to share the request with
+  developers; stored in SQLite (`backend/data/leads.db`) incl. the parcel's
+  key figures and geometry.
+
+The user interface is German (target audience: landowners in Germany).
 
 See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
 the original three-feature MVP; the rooftop calculator has since been removed.
@@ -75,7 +82,7 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 ## Known limitations
 
 - CORINE has a 25 ha minimum mapping unit and no field boundaries.
-  Parcels are cut along roads (down to tertiary) and railways, so they
+  Parcels are cut along roads (down to unclassified) and railways, so they
   are realistic blocks of land — not cadastral plots (that needs ALKIS).
 - Corridors are measured from the OSM centre line; the law measures from
   the edge of the carriageway (≈ 10–20 m difference).  BauGB §35 requires
@@ -86,6 +93,10 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
   capacity is unknown.
 - Slope and aspect are placeholders until a DEM raster is added.
 - Solar yield is sampled once at the search centre, not per parcel.
+- The lease estimate is a transparent rule of thumb (base + EEG + grid
+  bonus, Landschaftsschutz discount), not a valuation.
+- Leads are stored but not yet routed to developers; an Impressum and a
+  Datenschutzerklärung are required before going live in Germany.
 - Nominatim's public instance allows ~1 request/s — fine for an MVP,
   not for production traffic.
 

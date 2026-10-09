@@ -54,6 +54,6 @@ def test_city_centre_has_no_parcels():
 @needs_data
 def test_landscape_protection_is_penalised_not_excluded():
     res = svc.analyze_pv_suitability(54.40, 13.40, 5)    # Rügen, large LSG share
-    lsg = next(f for f in res["factors"] if f["name"].startswith("Landscape protection"))
+    lsg = next(f for f in res["factors"] if f["name"].startswith("Landschaftsschutz"))
     assert lsg["score"] < 1.0
     assert res["n_parcels"] > 0

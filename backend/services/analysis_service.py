@@ -40,6 +40,7 @@ import shapely
 from shapely.geometry import Point
 
 from services.external_apis import specific_yield
+from services.lease import estimate_lease
 from services.geo_data import (
     HARD_EXCLUSION_CATEGORIES,
     LANDUSE_LABELS,
@@ -149,6 +150,12 @@ def _area_weighted(values: pd.Series, areas: pd.Series) -> float:
 
 def _empty() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(geometry=[], crs=METRIC_CRS)
+
+
+def _de(value: float, decimals: int = 0) -> str:
+    """German number format: 1.234,5"""
+    text = f"{value:,.{decimals}f}"
+    return text.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".")
 
 
 def _expand(bounds: tuple[float, float, float, float], m: float) -> tuple[float, ...]:
@@ -318,9 +325,9 @@ def _exclusion(name: str, comment: str) -> dict:
 
 def _exclude_landuse(landuse: gpd.GeoDataFrame, search_geom) -> tuple[gpd.GeoDataFrame, dict]:
     """E1: Keep only suitable land-use classes inside the search area."""
-    name = "Land use / land cover"
+    name = "Landnutzung"
     if landuse.empty:
-        return _empty(), _exclusion(name, "No land-use data for this area")
+        return _empty(), _exclusion(name, "Keine Landnutzungsdaten für dieses Gebiet")
 
     suitable = landuse[landuse["class_code"].astype(str).isin(SUITABLE_LANDUSE_CODES)]
     candidate = gpd.clip(suitable, search_geom, keep_geom_type=True)
@@ -330,8 +337,8 @@ def _exclude_landuse(landuse: gpd.GeoDataFrame, search_geom) -> tuple[gpd.GeoDat
     search_km2 = search_geom.area / 1e6
     kept_km2 = candidate.area.sum() / 1e6
     return candidate[["landuse_code", "geometry"]], _exclusion(name, (
-        f"{kept_km2:.2f} km² agricultural/conversion land retained, "
-        f"{search_km2 - kept_km2:.2f} km² excluded (settlement, forest, water, …)"
+        f"{_de(kept_km2, 2)} km² Acker-, Grünland- und Konversionsflächen, "
+        f"{_de(search_km2 - kept_km2, 2)} km² ausgeschlossen (Siedlung, Wald, Gewässer, …)"
     ))
 
 
@@ -340,17 +347,17 @@ def _exclude_protected(
     protected: gpd.GeoDataFrame,
 ) -> tuple[gpd.GeoDataFrame, dict]:
     """E2: Remove strictly protected areas (NSG, FFH, Vogelschutz, NP)."""
-    name = "Protected areas"
+    name = "Schutzgebiete"
     hard = protected[protected["category"].isin(HARD_EXCLUSION_CATEGORIES)] \
         if not protected.empty else protected
     if candidate.empty or hard.empty:
-        return candidate, _exclusion(name, "No strictly protected areas overlap the candidate land")
+        return candidate, _exclusion(name, "Keine streng geschützten Gebiete auf den Flächen")
 
     before = candidate.area.sum()
     remaining = gpd.overlay(candidate, hard[["geometry"]], how="difference", keep_geom_type=True)
     removed_km2 = (before - remaining.area.sum()) / 1e6
     return remaining, _exclusion(
-        name, f"{removed_km2:.2f} km² excluded (Naturschutzgebiet, FFH, Vogelschutz, Nationalpark)",
+        name, f"{_de(removed_km2, 2)} km² ausgeschlossen (Naturschutz-, FFH-, Vogelschutzgebiet, Nationalpark)",
     )
 
 
@@ -360,19 +367,19 @@ def _cut_by_infrastructure(
 ) -> tuple[gpd.GeoDataFrame, str]:
     """E3: Cut candidate land along roads and railways."""
     if not infra.available:
-        return candidate, "no OSM data — land not split along roads"
+        return candidate, "keine OSM-Daten — Flächen nicht an Straßen geteilt"
     if candidate.empty:
-        return candidate, "no candidate land"
+        return candidate, "keine Flächen"
 
     cut = infra.cut_buffers()
     if cut is None:
-        return candidate, "no roads or railways in the area"
+        return candidate, "keine Straßen oder Bahnstrecken im Gebiet"
 
     pieces = candidate.copy()
     pieces["geometry"] = _local_overlay(candidate.geometry, cut, "difference")
     pieces = pieces[~pieces.geometry.is_empty]
     n_lines = len(infra.roads) + len(infra.railways)
-    return pieces, f"split along {n_lines:,} road/rail segments"
+    return pieces, f"geteilt entlang {_de(n_lines)} Straßen-/Bahnabschnitten"
 
 
 def _build_parcels(candidate: gpd.GeoDataFrame, split_note: str) -> tuple[gpd.GeoDataFrame, dict]:
@@ -381,9 +388,9 @@ def _build_parcels(candidate: gpd.GeoDataFrame, split_note: str) -> tuple[gpd.Ge
     Land-use class information is re-attached per parcel via overlay, so
     a parcel spanning Acker + Grünland gets an area-weighted S4 score.
     """
-    name = "Minimum parcel size (≥ 1 ha)"
+    name = "Mindestgröße (≥ 1 ha)"
     if candidate.empty:
-        return _empty(), _exclusion(name, "No candidate land to form parcels")
+        return _empty(), _exclusion(name, "Keine geeigneten Flächen")
 
     parcels = (
         candidate[["geometry"]].dissolve()
@@ -395,8 +402,8 @@ def _build_parcels(candidate: gpd.GeoDataFrame, split_note: str) -> tuple[gpd.Ge
     parcels["parcel_id"] = parcels.index
 
     factor = _exclusion(name, (
-        f"{len(parcels)} of {n_before} parcels retained "
-        f"({n_before - len(parcels)} below 1 ha; {split_note})"
+        f"{len(parcels)} von {n_before} Flächen behalten "
+        f"({n_before - len(parcels)} unter 1 ha; {split_note})"
     ))
     if parcels.empty:
         return parcels, factor
@@ -434,17 +441,17 @@ def _restricted_share(parcels: gpd.GeoDataFrame, protected: gpd.GeoDataFrame) ->
 
 def _irradiation(lat: float, lng: float) -> tuple[float, float | None, dict]:
     """S1: Specific PV yield from PVGIS at the search centre."""
-    name = "Solar irradiation (PVGIS)"
+    name = "Sonnenertrag (PVGIS)"
     yield_kwh = specific_yield(lat, lng)
     if yield_kwh is None:
         return PLACEHOLDER_IRRADIATION, None, {
             "name": name, "kind": "score", "score": PLACEHOLDER_IRRADIATION,
-            "comment": "PVGIS unreachable — placeholder score",
+            "comment": "PVGIS nicht erreichbar — Schätzwert",
         }
     score = round(_linear_scale(yield_kwh, YIELD_MIN, YIELD_MAX), 2)
     return score, yield_kwh, {
         "name": name, "kind": "score", "score": score,
-        "comment": f"{yield_kwh:.0f} kWh/kWp per year (scale {YIELD_MIN}–{YIELD_MAX})",
+        "comment": f"{_de(yield_kwh)} kWh/kWp pro Jahr (Skala {_de(YIELD_MIN)}–{_de(YIELD_MAX)})",
     }
 
 
@@ -492,18 +499,28 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
     parcels["restricted_pct"] = (parcels["restricted_share"] * 100).round(0)
     parcels["eeg_pct"] = (parcels["eeg_share"] * 100).round(0)
     parcels["baugb_pct"] = (parcels["baugb_share"] * 100).round(0)
-    return parcels
+
+    lease = pd.DataFrame([
+        estimate_lease(
+            area_ha=row.area_ha,
+            eeg_share=row.eeg_share,
+            grid_score=row.s_grid,
+            restricted_share=row.restricted_share,
+        )
+        for row in parcels.itertuples()
+    ], index=parcels.index)
+    return parcels.join(lease)
 
 
 def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) -> list[dict]:
     """Grid, EEG and BauGB entries for the factor breakdown."""
     if not infra.available:
-        note = "No OSM infrastructure data — run scripts/prepare_osm.py"
+        note = "Schätzwert — keine OSM-Infrastrukturdaten (scripts/prepare_osm.py)"
         return [
-            {"name": "Grid connection (≥ 110 kV)", "kind": "score",
-             "score": PLACEHOLDER_INFRA, "comment": f"Placeholder — {note}"},
-            {"name": "EEG corridor (500 m motorway / rail)", "kind": "score",
-             "score": PLACEHOLDER_INFRA, "comment": f"Placeholder — {note}"},
+            {"name": "Netzanschluss (≥ 110 kV)", "kind": "score",
+             "score": PLACEHOLDER_INFRA, "comment": note},
+            {"name": "EEG-Korridor (500 m Autobahn / Bahn)", "kind": "score",
+             "score": PLACEHOLDER_INFRA, "comment": note},
         ]
 
     areas = parcels.area
@@ -514,29 +531,29 @@ def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) ->
 
     known = parcels.dropna(subset=["grid_km"]) if not parcels.empty else parcels
     if known.empty:
-        grid_comment = f"No ≥ 110 kV substation within {SUBSTATION_SEARCH_M // 1000} km"
+        grid_comment = f"Kein Umspannwerk ≥ 110 kV im Umkreis von {SUBSTATION_SEARCH_M // 1000} km"
     else:
         best = known.loc[known["grid_km"].astype(float).idxmin()]
-        label = best["substation_name"] or "unnamed substation"
+        label = best["substation_name"] or "Umspannwerk ohne Namen"
         kv = f"{best['substation_kv']:.0f} kV" if best["substation_kv"] else "≥ 110 kV"
         grid_comment = (
-            f"Nearest: {label} ({kv}), {best['grid_km']:.1f} km from the closest parcel "
-            f"(≤ {GRID_FULL_SCORE_KM:.0f} km → 1.0, ≥ {GRID_ZERO_SCORE_KM:.0f} km → 0.0)"
+            f"Nächstes: {label} ({kv}), {_de(best['grid_km'], 1)} km von der nächsten Fläche "
+            f"(≤ {GRID_FULL_SCORE_KM:.0f} km → 1,0; ≥ {GRID_ZERO_SCORE_KM:.0f} km → 0,0)"
         )
 
     return [
-        {"name": "Grid connection (≥ 110 kV)", "kind": "score", "score": s_grid,
+        {"name": "Netzanschluss (≥ 110 kV)", "kind": "score", "score": s_grid,
          "comment": grid_comment},
-        {"name": "EEG corridor (500 m motorway / rail)", "kind": "score", "score": s_eeg,
+        {"name": "EEG-Korridor (500 m Autobahn / Bahn)", "kind": "score", "score": s_eeg,
          "comment": (
-             f"{eeg_pct:.0f} % of candidate land lies within 500 m of a motorway or "
-             f"railway — eligible for EEG tenders; outside scores {EEG_OUTSIDE_SCORE} (PPA route)"
+             f"{_de(eeg_pct)} % der Flächen liegen bis 500 m neben Autobahn oder Bahnstrecke "
+             f"— förderfähig in EEG-Ausschreibungen; außerhalb Vermarktung per PPA"
          )},
-        {"name": "BauGB §35 privilege (200 m)", "kind": "info",
+        {"name": "BauGB-Privilegierung (200 m)", "kind": "info",
          "score": round(baugb_pct / 100, 2),
          "comment": (
-             f"{baugb_pct:.0f} % within 200 m of a motorway or main railway — "
-             f"may be built without a development plan (info, not weighted)"
+             f"{_de(baugb_pct)} % bis 200 m neben Autobahn oder Hauptbahn — "
+             f"Bau ohne Bebauungsplan möglich (§ 35 BauGB; Info, nicht gewichtet)"
          )},
     ]
 
@@ -546,8 +563,9 @@ def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) ->
 # ═══════════════════════════════════════════════════════════════════════════
 
 _PARCEL_PROPS = [
-    "parcel_score", "area_ha", "capacity_mwp", "landuse_code", "landuse_label",
+    "parcel_id", "parcel_score", "area_ha", "capacity_mwp", "landuse_code", "landuse_label",
     "restricted_pct", "eeg_pct", "baugb_pct", "grid_km", "substation_name", "substation_kv",
+    "lease_low_eur_ha", "lease_high_eur_ha", "lease_low_total", "lease_high_total", "standalone",
 ]
 
 
@@ -594,19 +612,19 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         f_parcels,
         f_irr,
         *_infrastructure_factors(parcels, infra),
-        {"name": "Land-use quality", "kind": "score", "score": s_landuse,
-         "comment": "Area-weighted class score (Acker 1.0, Grünland 0.8, Konversion 0.9)"},
-        {"name": "Parcel size", "kind": "score", "score": s_size,
-         "comment": f"Mean parcel {mean_ha} ha (≥ 10 ha → 1.0, 5–10 ha → 0.7, 1–5 ha → 0.4)"},
-        {"name": "Slope / terrain", "kind": "score", "score": PLACEHOLDER_SLOPE,
-         "comment": "Placeholder — DEM raster scoring not yet available"},
-        {"name": "Aspect / orientation", "kind": "score", "score": PLACEHOLDER_ASPECT,
-         "comment": "Placeholder — DEM raster scoring not yet available"},
-        {"name": "Landscape protection (LSG / Biosphäre)", "kind": "score",
+        {"name": "Flächenart", "kind": "score", "score": s_landuse,
+         "comment": "Flächengewichtet (Acker 1,0 · Grünland 0,8 · Konversion 0,9)"},
+        {"name": "Flächengröße", "kind": "score", "score": s_size,
+         "comment": f"Ø {_de(mean_ha, 1)} ha pro Fläche (≥ 10 ha → 1,0; 5–10 ha → 0,7; 1–5 ha → 0,4)"},
+        {"name": "Hangneigung", "kind": "score", "score": PLACEHOLDER_SLOPE,
+         "comment": "Schätzwert — Höhenmodell noch nicht eingebunden"},
+        {"name": "Ausrichtung", "kind": "score", "score": PLACEHOLDER_ASPECT,
+         "comment": "Schätzwert — Höhenmodell noch nicht eingebunden"},
+        {"name": "Landschaftsschutz (LSG / Biosphäre)", "kind": "score",
          "score": round(1 - restricted_pct / 100, 2),
          "comment": (
-             f"{restricted_pct:.0f} % of candidate land lies in a Landschaftsschutzgebiet "
-             f"or Biosphärenreservat — case-by-case permit, score reduced up to "
+             f"{_de(restricted_pct)} % der Flächen liegen in einem Landschaftsschutzgebiet "
+             f"oder Biosphärenreservat — Genehmigung im Einzelfall, Abwertung bis "
              f"{RESTRICTION_PENALTY * 100:.0f} %"
          )},
     ]
@@ -658,7 +676,7 @@ def _run_placeholder(lat: float, lng: float, radius_km: float) -> dict:
         + PLACEHOLDER_SLOPE * W_SLOPE + PLACEHOLDER_ASPECT * W_ASPECT,
         2,
     )
-    comment = "Placeholder — no geodata loaded"
+    comment = "Schätzwert — keine Geodaten geladen"
     return {
         "lat": lat,
         "lng": lng,
@@ -672,9 +690,9 @@ def _run_placeholder(lat: float, lng: float, radius_km: float) -> dict:
         "overall_score": overall,
         "rating": _classify(overall),
         "factors": [
-            _exclusion("Land use / land cover", comment),
-            _exclusion("Protected areas", comment),
-            _exclusion("Minimum parcel size (≥ 1 ha)", comment),
+            _exclusion("Landnutzung", comment),
+            _exclusion("Schutzgebiete", comment),
+            _exclusion("Mindestgröße (≥ 1 ha)", comment),
         ],
         "parcels_geojson": None,
         "substations_geojson": None,

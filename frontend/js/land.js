@@ -1,18 +1,22 @@
 /**
- * SolarCheck — Freiflächen-PV Suitability Logic
+ * SolarCheck — Flächencheck für Freiflächen-PV
  *
- * Location is picked by address search or by clicking the map, then
- * lat, lng, radius_km go to the FastAPI backend and the scored parcels
- * are drawn on the same map.  Landowners can then request offers from
- * PV developers (lead form).  No frameworks, no build step.
+ * 1. Location by address search or map click, radius from the select
+ * 2. POST /api/analysis/suitability → scored parcels on the map
+ * 3. Click a parcel → detail card with lease estimate and key facts
+ * 4. Request offers for that parcel (or the whole area) → /api/leads/submit
+ *
+ * No frameworks, no build step.
  */
 
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
 const API_BASE = "";
-const DEFAULT_RADIUS_KM = 5;
 const GERMANY_CENTER = [51.16, 10.45];
+const HOUSEHOLD_KWH = 3_500;            // average German household consumption
+
+const RATING_LABEL = { high: "hoch", medium: "mittel", low: "gering" };
 
 // ---------------------------------------------------------------------------
 // DOM refs
@@ -25,29 +29,34 @@ const inputAddr   = document.getElementById("address");
 const inputLat    = document.getElementById("lat");
 const inputLng    = document.getElementById("lng");
 const inputRadius = document.getElementById("radius");
+const mapHint     = document.getElementById("map-hint");
 const resultsCard = document.getElementById("results");
 const errorBanner = document.getElementById("error");
+const parcelCard  = document.getElementById("parcel-card");
 
-const rHeading  = document.getElementById("r-heading");
-const rArea     = document.getElementById("r-area");
-const rAreaHa   = document.getElementById("r-area-ha");
-const rPct      = document.getElementById("r-pct");
-const rParcels  = document.getElementById("r-parcels");
-const rScore    = document.getElementById("r-score");
-const rRating   = document.getElementById("r-rating");
+const rHeading    = document.getElementById("r-heading");
+const rAreaHa     = document.getElementById("r-area-ha");
+const rPct        = document.getElementById("r-pct");
+const rParcels    = document.getElementById("r-parcels");
+const rScore      = document.getElementById("r-score");
+const rRating     = document.getElementById("r-rating");
 const factorsList = document.getElementById("factors-list");
+const areaCtaBtn  = document.getElementById("area-cta-btn");
 
-// Lead-generation DOM refs
-const ctaWrapper     = document.getElementById("cta-wrapper");
-const ctaBtn         = document.getElementById("cta-btn");
+const leadCard       = document.getElementById("lead-card");
 const leadSection    = document.getElementById("lead-section");
+const leadContext    = document.getElementById("lead-context");
 const leadForm       = document.getElementById("lead-form");
 const leadSubmit     = document.getElementById("lead-submit-btn");
 const leadSuccess    = document.getElementById("lead-success");
 const leadSuccessMsg = document.getElementById("lead-success-msg");
 
-// Location of the last completed analysis — attached to the lead
-let lastAnalysis = null;   // { lat, lng, address }
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+let lastAnalysis   = null;   // { lat, lng, address, yield } of the last analysis
+let selectedLayer  = null;   // Leaflet layer of the selected parcel
+let leadParcel     = null;   // feature the lead form refers to (null = whole area)
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -59,6 +68,12 @@ function fmt(n, decimals = 0) {
   });
 }
 
+/** 44000 → "44.000 €" ; 1250000 → "1,25 Mio. €" */
+function euro(n) {
+  if (n >= 1_000_000) return `${fmt(n / 1_000_000, 2)} Mio. €`;
+  return `${fmt(n)} €`;
+}
+
 function showError(msg) {
   errorBanner.textContent = msg;
   errorBanner.classList.remove("hidden");
@@ -68,7 +83,13 @@ function hideError() {
   errorBanner.classList.add("hidden");
 }
 
-/** Return CSS class for a factor score. Exclusions (score -1) get their own class. */
+function ratingOf(score) {
+  if (score >= 0.70) return "high";
+  if (score >= 0.40) return "medium";
+  return "low";
+}
+
+/** CSS class for a factor score. */
 function scoreClass(score) {
   if (score < 0) return "exclusion";
   if (score >= 0.75) return "high";
@@ -79,13 +100,12 @@ function scoreClass(score) {
 /** Minimal HTML escape. */
 function esc(s) {
   const d = document.createElement("div");
-  d.textContent = s;
+  d.textContent = s ?? "";
   return d.innerHTML;
 }
 
 function currentRadiusKm() {
-  const r = parseFloat(inputRadius.value);
-  return isNaN(r) || r <= 0 ? DEFAULT_RADIUS_KM : Math.min(r, 50);
+  return parseFloat(inputRadius.value) || 5;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +155,7 @@ function drawSearchArea(lat, lng) {
       fillOpacity: 1,
       weight:      2,
     })
-      .bindTooltip("Search centre", { direction: "top", offset: [0, -6] })
+      .bindTooltip("Mittelpunkt", { direction: "top", offset: [0, -6] })
       .addTo(map);
   } else {
     searchCircle.setLatLng([lat, lng]).setRadius(radiusM);
@@ -143,16 +163,19 @@ function drawSearchArea(lat, lng) {
   }
 }
 
-/** Remove parcels of a previous analysis (they no longer match the centre). */
-function clearParcels() {
+/** Remove results of a previous analysis (they no longer match the centre). */
+function clearResults() {
   for (const layer of [parcelsLayer, corridorLayer, substationsLayer]) {
     if (layer) map.removeLayer(layer);
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
+  selectedLayer = null;
+  parcelCard.classList.add("hidden");
+  leadCard.classList.add("hidden");
 }
 
 map.on("click", (e) => {
-  clearParcels();
+  clearResults();
   inputAddr.value = "";   // the searched address no longer matches the centre
   setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
 });
@@ -165,7 +188,7 @@ function onManualCoords() {
 
 inputLat.addEventListener("change", onManualCoords);
 inputLng.addEventListener("change", onManualCoords);
-inputRadius.addEventListener("input", onManualCoords);
+inputRadius.addEventListener("change", onManualCoords);
 
 // ---------------------------------------------------------------------------
 // Address search
@@ -176,7 +199,7 @@ searchForm.addEventListener("submit", async (e) => {
 
   const q = inputAddr.value.trim();
   if (q.length < 3) {
-    showError("Please enter at least 3 characters to search.");
+    showError("Bitte geben Sie mindestens 3 Zeichen ein.");
     return;
   }
 
@@ -184,19 +207,19 @@ searchForm.addEventListener("submit", async (e) => {
   try {
     const res = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
     if (res.status === 404) {
-      showError(`No location found for "${q}".`);
+      showError(`Kein Ort gefunden für „${q}“.`);
       return;
     }
     if (!res.ok) {
-      showError(`Search failed (${res.status}).`);
+      showError(`Suche fehlgeschlagen (${res.status}).`);
       return;
     }
     const hit = await res.json();
-    clearParcels();
+    clearResults();
     setCentre(hit.lat, hit.lng);
     inputAddr.value = hit.display_name;
   } catch (err) {
-    showError("Could not reach the server.");
+    showError("Der Server ist nicht erreichbar.");
   } finally {
     btnSearch.disabled = false;
   }
@@ -211,31 +234,17 @@ form.addEventListener("submit", async (e) => {
 
   const lat = parseFloat(inputLat.value);
   const lng = parseFloat(inputLng.value);
-
-  if (isNaN(lat) || lat < -90 || lat > 90) {
-    showError("Please search an address, click the map, or enter a valid latitude.");
-    return;
-  }
-  if (isNaN(lng) || lng < -180 || lng > 180) {
-    showError("Please enter a valid longitude (-180 to 180).");
+  if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    showError("Bitte suchen Sie eine Adresse oder klicken Sie auf die Karte.");
     return;
   }
 
-  const payload = { lat, lng };
-  const radiusRaw = inputRadius.value.trim();
-  if (radiusRaw !== "") {
-    const r = parseFloat(radiusRaw);
-    if (isNaN(r) || r <= 0 || r > 50) {
-      showError("Radius must be between 1 and 50 km.");
-      return;
-    }
-    payload.radius_km = r;
-  }
+  const payload = { lat, lng, radius_km: currentRadiusKm() };
 
   btnAnalyze.disabled    = true;
   btnAnalyze.textContent = currentRadiusKm() > 20
-    ? "Analysing large area — this can take up to 30 s…"
-    : "Analysing…";
+    ? "Großes Gebiet wird geprüft — das kann bis zu 30 Sekunden dauern …"
+    : "Flächen werden geprüft …";
 
   try {
     const res = await fetch(`${API_BASE}/api/analysis/suitability`, {
@@ -246,39 +255,34 @@ form.addEventListener("submit", async (e) => {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      showError(errBody?.detail || `Server error (${res.status})`);
+      showError(typeof errBody?.detail === "string" ? errBody.detail : `Serverfehler (${res.status})`);
       return;
     }
 
-    const data = await res.json();
-    renderResults(data);
+    renderResults(await res.json());
 
   } catch (err) {
-    showError("Could not reach the server. Make sure the backend is running.");
+    showError("Der Server ist nicht erreichbar. Läuft das Backend?");
   } finally {
     btnAnalyze.disabled    = false;
-    btnAnalyze.textContent = "Analyse Fläche";
+    btnAnalyze.textContent = "Flächen prüfen";
   }
 });
 
 // ---------------------------------------------------------------------------
-// Render results
+// Area summary
 // ---------------------------------------------------------------------------
 function renderResults(data) {
-  rHeading.textContent =
-    `Suitability Report — ${fmt(data.lat, 4)}° N, ${fmt(data.lng, 4)}° E` +
-    ` (${fmt(data.radius_km, 1)} km radius)`;
+  clearResults();
 
-  rArea.textContent    = fmt(data.suitable_area_km2, 2);
-  rAreaHa.textContent  = fmt(data.suitable_area_ha, 1);
+  rHeading.textContent = `Gebietsübersicht — ${fmt(data.radius_km)} km Umkreis`;
+  rAreaHa.textContent  = fmt(data.suitable_area_ha);
   rPct.textContent     = fmt(data.usable_land_pct, 1) + " %";
-  rParcels.textContent = data.n_parcels;
+  rParcels.textContent = fmt(data.n_parcels);
   rScore.textContent   = fmt(data.overall_score, 2);
+  rRating.textContent  = RATING_LABEL[data.rating] || data.rating;
+  rRating.className    = "suitability-badge " + data.rating;
 
-  rRating.textContent = data.rating;
-  rRating.className   = "suitability-badge " + data.rating;
-
-  // Factor breakdown — exclusions (score -1) rendered differently from scoring factors
   factorsList.innerHTML = "";
   for (const f of data.factors) {
     const li = document.createElement("li");
@@ -290,7 +294,7 @@ function renderResults(data) {
       li.innerHTML =
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
-          `<span class="suitability-badge exclusion">Exclusion</span>` +
+          `<span class="suitability-badge exclusion">Ausschluss</span>` +
         `</div>` +
         `<p class="factor-comment">${esc(f.comment)}</p>`;
     } else {
@@ -298,7 +302,7 @@ function renderResults(data) {
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
           `<span class="suitability-badge ${cls}">` +
-            (kind === "info" ? `Info \u00b7 ${fmt(f.score * 100)} %` : fmt(f.score, 2)) +
+            (kind === "info" ? `Info · ${fmt(f.score * 100)} %` : fmt(f.score, 2)) +
           `</span>` +
         `</div>` +
         `<div class="factor-bar-track">` +
@@ -313,97 +317,34 @@ function renderResults(data) {
     lat: data.lat,
     lng: data.lng,
     address: inputAddr.value.trim() || null,
+    yieldKwhPerKwp: data.specific_yield_kwh_per_kwp,
   };
-  resetLeadForm();
 
   resultsCard.classList.remove("hidden");
-  renderParcels(data);
+  renderLayers(data);
+
+  mapHint.textContent = data.n_parcels > 0
+    ? "Klicken Sie auf eine farbige Fläche, um Details und die geschätzte Pacht zu sehen."
+    : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.";
 }
 
 // ---------------------------------------------------------------------------
-// Lead form — landowner requests offers from PV developers
+// Map layers
 // ---------------------------------------------------------------------------
-function resetLeadForm() {
-  ctaWrapper.classList.remove("hidden");
-  leadSection.classList.add("hidden");
-  leadSuccess.classList.add("hidden");
-  leadForm.reset();
-}
-
-ctaBtn.addEventListener("click", () => {
-  ctaWrapper.classList.add("hidden");
-  leadSection.classList.remove("hidden");
-});
-
-leadForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  hideError();
-
-  const name  = document.getElementById("lead-name").value.trim();
-  const email = document.getElementById("lead-email").value.trim();
-  const phone = document.getElementById("lead-phone").value.trim();
-
-  if (!name || !email) {
-    showError("Please fill in your name and email.");
-    return;
-  }
-
-  const payload = {
-    name,
-    email,
-    phone: phone || null,
-    address: lastAnalysis?.address ?? null,
-    lat: lastAnalysis?.lat ?? null,
-    lng: lastAnalysis?.lng ?? null,
-    interest_type: "solar_farm",
-  };
-
-  leadSubmit.disabled    = true;
-  leadSubmit.textContent = "Sending\u2026";
-
-  try {
-    const res = await fetch(`${API_BASE}/api/leads/submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      showError(
-        res.status === 422
-          ? "Please check your input \u2014 is the email address valid?"
-          : errBody?.detail || `Server error (${res.status})`
-      );
-      return;
-    }
-
-    const data = await res.json();
-    leadSection.classList.add("hidden");
-    leadSuccessMsg.textContent = data.message;
-    leadSuccess.classList.remove("hidden");
-
-  } catch (err) {
-    showError("Could not reach the server. Please try again.");
-  } finally {
-    leadSubmit.disabled    = false;
-    leadSubmit.textContent = "Send My Request";
-  }
-});
-
-// ---------------------------------------------------------------------------
-// Parcels on the map
-// ---------------------------------------------------------------------------
-
-/** Pick a fill colour from the parcel's score. */
 function parcelColor(score) {
-  if (score >= 0.70) return "#16a34a";   // high  — green
-  if (score >= 0.40) return "#ca8a04";   // medium — amber
-  return "#dc2626";                       // low   — red
+  if (score >= 0.70) return "#16a34a";   // hoch   — green
+  if (score >= 0.40) return "#ca8a04";   // mittel — amber
+  return "#dc2626";                       // gering — red
 }
 
-function renderParcels(data) {
-  clearParcels();
+function parcelStyle(feature) {
+  const c = parcelColor(feature.properties.parcel_score || 0);
+  return { color: c, fillColor: c, fillOpacity: 0.35, weight: 2, opacity: 0.8 };
+}
+
+const SELECTED_STYLE = { color: "#111827", weight: 4, opacity: 1, fillOpacity: 0.55 };
+
+function renderLayers(data) {
   drawSearchArea(data.lat, data.lng);
 
   // EEG corridor underneath the parcels
@@ -419,14 +360,19 @@ function renderParcels(data) {
 
   if (data.parcels_geojson) {
     parcelsLayer = L.geoJSON(data.parcels_geojson, {
-      style: (feature) => {
-        const c = parcelColor(feature.properties.parcel_score || 0);
-        return { color: c, fillColor: c, fillOpacity: 0.35, weight: 2, opacity: 0.8 };
-      },
+      style: parcelStyle,
       onEachFeature: (feature, layer) => {
-        layer.bindPopup(parcelPopup(feature.properties));
-        layer.on("mouseover", () => layer.setStyle({ fillOpacity: 0.55 }));
-        layer.on("mouseout",  () => parcelsLayer.resetStyle(layer));
+        const p = feature.properties;
+        layer.bindTooltip(
+          `Fläche ${p.parcel_id + 1} · ${fmt(p.area_ha, 1)} ha · Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}`,
+          { sticky: true }
+        );
+        layer.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);   // don't move the search centre
+          selectParcel(feature, layer);
+        });
+        layer.on("mouseover", () => { if (layer !== selectedLayer) layer.setStyle({ fillOpacity: 0.55 }); });
+        layer.on("mouseout",  () => { if (layer !== selectedLayer) parcelsLayer.resetStyle(layer); });
       },
     }).addTo(map);
   }
@@ -435,12 +381,12 @@ function renderParcels(data) {
   if (data.substations_geojson) {
     substationsLayer = L.geoJSON(data.substations_geojson, {
       pointToLayer: (feature, latlng) => L.marker(latlng, {
-        icon: L.divIcon({ className: "", html: '<div class="substation-icon">\u26a1</div>', iconSize: [22, 22] }),
+        icon: L.divIcon({ className: "", html: '<div class="substation-icon">⚡</div>', iconSize: [22, 22] }),
       }),
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
         layer.bindTooltip(
-          `${esc(p.name || "Umspannwerk")} \u00b7 ${fmt(p.voltage_kv)} kV`,
+          `${esc(p.name || "Umspannwerk")} · ${fmt(p.voltage_kv)} kV`,
           { direction: "top", offset: [0, -10] }
         );
       },
@@ -450,23 +396,214 @@ function renderParcels(data) {
   map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
 }
 
-/** Popup HTML for one scored parcel. */
-function parcelPopup(p) {
-  const rows = [
-    `Score: <strong>${fmt(p.parcel_score, 2)}</strong>`,
-    `Area: ${fmt(p.area_ha, 1)} ha (~${fmt(p.capacity_mwp, 1)} MWp)`,
-    `Land use: ${esc(p.landuse_label || p.landuse_code || "\u2014")}`,
-  ];
-  if (p.grid_km != null) {
-    const name = p.substation_name ? esc(p.substation_name) : "Umspannwerk";
-    const kv = p.substation_kv ? `, ${fmt(p.substation_kv)} kV` : "";
-    rows.push(`Grid: ${fmt(p.grid_km, 1)} km to ${name}${kv}`);
-  }
-  if (p.eeg_pct > 0)        rows.push(`EEG corridor: ${fmt(p.eeg_pct)} %`);
-  if (p.baugb_pct > 0)      rows.push(`BauGB-privileged: ${fmt(p.baugb_pct)} %`);
-  if (p.restricted_pct > 0) rows.push(`Landschaftsschutz: ${fmt(p.restricted_pct)} %`);
-  return "<strong>Candidate Parcel</strong><br>" + rows.join("<br>");
+// ---------------------------------------------------------------------------
+// Parcel detail card
+// ---------------------------------------------------------------------------
+function selectParcel(feature, layer) {
+  if (selectedLayer && parcelsLayer) parcelsLayer.resetStyle(selectedLayer);
+  selectedLayer = layer;
+  layer.setStyle(SELECTED_STYLE);
+  layer.bringToFront();
+
+  parcelCard.innerHTML = parcelCardHtml(feature.properties);
+  parcelCard.classList.remove("hidden");
+  parcelCard.querySelector(".parcel-cta").addEventListener("click", () => openLeadForm(feature, layer));
+  parcelCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
+/** One row of the fact list: status is "good" | "ok" | "warn" | "neutral". */
+function fact(status, title, text) {
+  const icon = { good: "✓", ok: "●", warn: "!", neutral: "–" }[status];
+  return `<li class="fact fact--${status}"><span class="fact-icon">${icon}</span>` +
+         `<div><strong>${title}</strong><br><span>${text}</span></div></li>`;
+}
+
+function parcelCardHtml(p) {
+  const rating = ratingOf(p.parcel_score);
+  const facts = [];
+
+  // Grid connection
+  if (p.grid_km == null) {
+    facts.push(fact("warn", "Netzanschluss", "Kein Umspannwerk ≥ 110 kV im Umkreis von 25 km gefunden."));
+  } else {
+    const name = esc(p.substation_name || "Umspannwerk");
+    const kv = p.substation_kv ? ` (${fmt(p.substation_kv)} kV)` : "";
+    const status = p.grid_km <= 2 ? "good" : p.grid_km <= 6 ? "ok" : "warn";
+    facts.push(fact(status, "Netzanschluss", `${fmt(p.grid_km, 1)} km bis ${name}${kv}`));
+  }
+
+  // EEG corridor
+  if (p.eeg_pct >= 50) {
+    facts.push(fact("good", "EEG-Förderung", `${fmt(p.eeg_pct)} % liegen im 500-m-Korridor an Autobahn oder Bahn — Teilnahme an EEG-Ausschreibungen möglich.`));
+  } else if (p.eeg_pct > 0) {
+    facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % liegen im 500-m-Korridor an Autobahn oder Bahn.`));
+  } else {
+    facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des EEG-Korridors — Vermarktung über Direktliefervertrag (PPA) oder als benachteiligtes Gebiet, je nach Bundesland."));
+  }
+
+  // BauGB privilege
+  if (p.baugb_pct > 0) {
+    facts.push(fact("good", "Baurecht", `${fmt(p.baugb_pct)} % sind nach § 35 BauGB privilegiert — dort ist kein Bebauungsplan nötig.`));
+  }
+
+  // Protection
+  if (p.restricted_pct > 0) {
+    facts.push(fact("warn", "Landschaftsschutz", `${fmt(p.restricted_pct)} % liegen in einem Landschaftsschutzgebiet — Genehmigung nur im Einzelfall.`));
+  } else {
+    facts.push(fact("good", "Schutzgebiete", "Kein Schutzgebiet auf der Fläche."));
+  }
+
+  // Land use + size
+  facts.push(fact("neutral", "Nutzung", esc(p.landuse_label || "Landwirtschaft")));
+  if (!p.standalone) {
+    facts.push(fact("warn", "Größe", `${fmt(p.area_ha, 1)} ha — unter 5 ha meist nur zusammen mit Nachbarflächen vermarktbar.`));
+  }
+
+  // Energy estimate
+  let energy = "";
+  if (lastAnalysis?.yieldKwhPerKwp && p.capacity_mwp) {
+    const mwh = p.capacity_mwp * lastAnalysis.yieldKwhPerKwp;   // MWp × kWh/kWp = MWh
+    const households = (mwh * 1000) / HOUSEHOLD_KWH;
+    energy =
+      `<p class="parcel-energy">Ein Solarpark hier könnte ca. <strong>${fmt(p.capacity_mwp, 1)} MWp</strong> leisten ` +
+      `und rund <strong>${fmt(mwh / 1000, 1)} GWh Strom pro Jahr</strong> erzeugen — ` +
+      `genug für etwa ${fmt(Math.round(households / 100) * 100)} Haushalte.</p>`;
+  }
+
+  return `
+    <div class="parcel-header">
+      <div>
+        <h2>Fläche ${p.parcel_id + 1}</h2>
+        <p class="parcel-sub">${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}</p>
+      </div>
+      <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]} · ${fmt(p.parcel_score, 2)}</span>
+    </div>
+
+    <div class="lease-box">
+      <span class="lease-label">Geschätzte Pacht</span>
+      <span class="lease-value">${fmt(p.lease_low_eur_ha)} – ${fmt(p.lease_high_eur_ha)} € <small>pro ha und Jahr</small></span>
+      <span class="lease-total">≈ ${euro(p.lease_low_total)} – ${euro(p.lease_high_total)} pro Jahr für die gesamte Fläche</span>
+    </div>
+
+    ${energy}
+
+    <ul class="fact-list">${facts.join("")}</ul>
+
+    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für diese Fläche anfragen</button>
+    <p class="parcel-disclaimer">Grobe Schätzung auf Basis öffentlicher Daten — kein Gutachten. Übliche Pachtverträge laufen 20–30 Jahre; das tatsächliche Angebot hängt u. a. von freier Netzkapazität, Gemeinde und Projektgröße ab.</p>
+  `;
+}
+
+// ---------------------------------------------------------------------------
+// Lead form — landowner requests offers from PV developers
+// ---------------------------------------------------------------------------
+let leadCentre = null;   // [lat, lng] of the selected parcel, if any
+
+function openLeadForm(feature = null, layer = null) {
+  leadParcel = feature;
+  leadCentre = layer ? layer.getBounds().getCenter() : null;
+
+  if (feature) {
+    const p = feature.properties;
+    leadContext.textContent =
+      `Anfrage für Fläche ${p.parcel_id + 1} (${fmt(p.area_ha, 1)} ha, Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}). ` +
+      `Wir leiten Ihre Anfrage mit den Flächendaten an passende Projektierer weiter.`;
+  } else {
+    leadContext.textContent =
+      `Anfrage für das Gebiet im Umkreis von ${fmt(currentRadiusKm())} km` +
+      (lastAnalysis?.address ? ` um ${lastAnalysis.address}` : "") + ".";
+  }
+
+  leadSection.classList.remove("hidden");
+  leadSuccess.classList.add("hidden");
+  leadCard.classList.remove("hidden");
+  leadCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+areaCtaBtn.addEventListener("click", () => openLeadForm(null));
+
+/** Parcel data sent with the lead: the figures the user saw + geometry. */
+function parcelPayload(feature) {
+  const p = feature.properties;
+  return {
+    parcel_id: p.parcel_id,
+    area_ha: p.area_ha,
+    parcel_score: p.parcel_score,
+    capacity_mwp: p.capacity_mwp,
+    landuse_label: p.landuse_label,
+    grid_km: p.grid_km,
+    substation_name: p.substation_name,
+    eeg_pct: p.eeg_pct,
+    lease_low_eur_ha: p.lease_low_eur_ha,
+    lease_high_eur_ha: p.lease_high_eur_ha,
+    geometry: feature.geometry,
+  };
+}
+
+leadForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideError();
+
+  const name    = document.getElementById("lead-name").value.trim();
+  const email   = document.getElementById("lead-email").value.trim();
+  const phone   = document.getElementById("lead-phone").value.trim();
+  const role    = document.getElementById("lead-role").value;
+  const consent = document.getElementById("lead-consent").checked;
+
+  if (!name || !email) {
+    showError("Bitte geben Sie Name und E-Mail an.");
+    return;
+  }
+  if (!consent) {
+    showError("Bitte bestätigen Sie die Einwilligung zur Weitergabe Ihrer Anfrage.");
+    return;
+  }
+
+  const payload = {
+    name,
+    email,
+    phone: phone || null,
+    role,
+    consent,
+    address: lastAnalysis?.address ?? null,
+    lat: leadCentre ? leadCentre.lat : lastAnalysis?.lat ?? null,
+    lng: leadCentre ? leadCentre.lng : lastAnalysis?.lng ?? null,
+    interest_type: "solar_farm",
+    parcel: leadParcel ? parcelPayload(leadParcel) : null,
+  };
+
+  leadSubmit.disabled    = true;
+  leadSubmit.textContent = "Wird gesendet …";
+
+  try {
+    const res = await fetch(`${API_BASE}/api/leads/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      showError(
+        res.status === 422
+          ? "Bitte prüfen Sie Ihre Eingaben — ist die E-Mail-Adresse korrekt?"
+          : `Serverfehler (${res.status})`
+      );
+      return;
+    }
+
+    const data = await res.json();
+    leadSection.classList.add("hidden");
+    leadSuccessMsg.textContent = data.message;
+    leadSuccess.classList.remove("hidden");
+    leadForm.reset();
+
+  } catch (err) {
+    showError("Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.");
+  } finally {
+    leadSubmit.disabled    = false;
+    leadSubmit.textContent = "Anfrage absenden";
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Legend
@@ -475,13 +612,13 @@ const legend = L.control({ position: "bottomright" });
 legend.onAdd = function () {
   const div = L.DomUtil.create("div", "map-legend");
   div.innerHTML =
-    "<strong>Suitability</strong><br>" +
-    '<i style="background:#16a34a"></i> High (&ge; 0.70)<br>' +
-    '<i style="background:#ca8a04"></i> Medium (&ge; 0.40)<br>' +
-    '<i style="background:#dc2626"></i> Low (&lt; 0.40)<br>' +
-    '<i style="background:rgba(37,99,235,0.25);border:1px dashed #2563eb"></i> EEG corridor (500 m)<br>' +
-    '<i style="background:#fff;border:2px solid #7c3aed;border-radius:50%"></i> Substation \u2265 110 kV<br>' +
-    '<i style="background:#0d9488;border-style:dashed"></i> Search area';
+    "<strong>Eignung</strong><br>" +
+    '<i style="background:#16a34a"></i> hoch (&ge; 0,70)<br>' +
+    '<i style="background:#ca8a04"></i> mittel (&ge; 0,40)<br>' +
+    '<i style="background:#dc2626"></i> gering (&lt; 0,40)<br>' +
+    '<i style="background:rgba(37,99,235,0.25);border:1px dashed #2563eb"></i> EEG-Korridor (500 m)<br>' +
+    '<i style="background:#fff;border:2px solid #7c3aed;border-radius:50%"></i> Umspannwerk &ge; 110 kV<br>' +
+    '<i style="background:#0d9488;border-style:dashed"></i> Umkreis';
   return div;
 };
 legend.addTo(map);

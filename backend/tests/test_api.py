@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 
@@ -21,6 +22,7 @@ def test_lead_is_persisted(client):
         "lat": 52.6,
         "lng": 12.88,
         "interest_type": "solar_farm",
+        "consent": True,
     })
     assert res.status_code == 200
     with sqlite3.connect(os.environ["SOLARCHECK_DB"]) as conn:
@@ -30,13 +32,13 @@ def test_lead_is_persisted(client):
 
 def test_lead_rejects_invalid_email(client):
     res = client.post("/api/leads/submit", json={
-        "name": "X", "email": "not-an-email",
+        "name": "X", "email": "not-an-email", "consent": True,
     })
     assert res.status_code == 422
 
 
 def test_lead_defaults_to_solar_farm(client):
-    res = client.post("/api/leads/submit", json={"name": "X", "email": "x@example.com"})
+    res = client.post("/api/leads/submit", json={"name": "X", "email": "x@example.com", "consent": True})
     assert res.status_code == 200
     with sqlite3.connect(os.environ["SOLARCHECK_DB"]) as conn:
         assert conn.execute("SELECT interest_type FROM leads").fetchone() == ("solar_farm",)
@@ -44,16 +46,62 @@ def test_lead_defaults_to_solar_farm(client):
 
 def test_lead_rejects_rooftop_interest(client):
     res = client.post("/api/leads/submit", json={
-        "name": "X", "email": "x@example.com", "interest_type": "solar_household",
+        "name": "X", "email": "x@example.com", "interest_type": "solar_household", "consent": True,
     })
     assert res.status_code == 422
 
 
 def test_lead_rejects_unknown_interest(client):
     res = client.post("/api/leads/submit", json={
-        "name": "X", "email": "x@example.com", "interest_type": "nuclear",
+        "name": "X", "email": "x@example.com", "interest_type": "nuclear", "consent": True,
     })
     assert res.status_code == 422
+
+
+def test_lead_requires_consent(client):
+    for body in ({"name": "X", "email": "x@example.com"},
+                 {"name": "X", "email": "x@example.com", "consent": False}):
+        assert client.post("/api/leads/submit", json=body).status_code == 422
+
+
+def test_lead_stores_role_parcel_and_consent_time(client):
+    parcel = {
+        "parcel_id": 12, "area_ha": 18.4, "parcel_score": 0.81, "grid_km": 1.2,
+        "eeg_pct": 78, "lease_low_eur_ha": 2400, "lease_high_eur_ha": 3600,
+        "geometry": {"type": "Polygon", "coordinates": [[[12.0, 52.0], [12.01, 52.0], [12.0, 52.01], [12.0, 52.0]]]},
+    }
+    res = client.post("/api/leads/submit", json={
+        "name": "X", "email": "x@example.com", "role": "owner", "parcel": parcel, "consent": True,
+    })
+    assert res.status_code == 200
+    with sqlite3.connect(os.environ["SOLARCHECK_DB"]) as conn:
+        role, parcel_json, consent_at = conn.execute(
+            "SELECT role, parcel_json, consent_at FROM leads").fetchone()
+    assert role == "owner"
+    assert json.loads(parcel_json)["area_ha"] == 18.4
+    assert consent_at is not None
+
+
+def test_lead_rejects_unknown_role(client):
+    res = client.post("/api/leads/submit", json={
+        "name": "X", "email": "x@example.com", "role": "investor", "consent": True,
+    })
+    assert res.status_code == 422
+
+
+def test_old_database_is_migrated(client):
+    # A database created before role/parcel/consent existed
+    path = os.environ["SOLARCHECK_DB"]
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE leads (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
+                     "email TEXT NOT NULL, phone TEXT, address TEXT, lat REAL, lng REAL, "
+                     "interest_type TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        conn.execute("INSERT INTO leads (name, email, interest_type) VALUES ('Old', 'o@example.com', 'solar_farm')")
+    res = client.post("/api/leads/submit", json={"name": "New", "email": "n@example.com", "role": "tenant", "consent": True})
+    assert res.status_code == 200
+    with sqlite3.connect(path) as conn:
+        rows = conn.execute("SELECT name, role FROM leads ORDER BY id").fetchall()
+    assert rows == [("Old", None), ("New", "tenant")]
 
 
 # ── Geocode ──────────────────────────────────────────────────────

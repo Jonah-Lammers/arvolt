@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SolarCheck — Freiflächen-PV</title>
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <title>SolarCheck — Eignet sich Ihre Fläche für einen Solarpark?</title>
+  <meta name="description" content="Kostenloser Flächencheck für Freiflächen-Photovoltaik: Eignung, Netzanschluss, EEG-Förderfähigkeit und geschätzte Pacht für Ihre Fläche." />
+  <link rel="stylesheet" href="css/style.css?v=7" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
         crossorigin="" />
@@ -16,7 +17,7 @@
     <div class="header-inner">
       <span class="logo">&#9728; SolarCheck</span>
       <nav>
-        <a href="index.html" class="nav-link active">Freifl&auml;chen-PV</a>
+        <a href="index.html" class="nav-link active">Fl&auml;chencheck</a>
       </nav>
     </div>
   </header>
@@ -25,167 +26,151 @@
 
     <!-- ── Hero ──────────────────────────────────────────────── -->
     <section class="hero">
-      <h1>Is your land suitable for ground-mounted solar?</h1>
-      <p>Search an address or click on the map, choose a radius, and get an instant Freifl&auml;chen-PV suitability assessment: solar yield, grid connection, EEG corridors, land use, protected areas, and parcel size.</p>
+      <h1>Eignet sich Ihre Fl&auml;che f&uuml;r einen Solarpark?</h1>
+      <p>Kostenloser Fl&auml;chencheck f&uuml;r Freifl&auml;chen-Photovoltaik: Sonnenertrag, Netzanschluss, EEG-F&ouml;rderf&auml;higkeit, Schutzgebiete &mdash; und was Projektierer Ihnen ungef&auml;hr an Pacht zahlen w&uuml;rden.</p>
     </section>
 
-    <!-- ── Input form ────────────────────────────────────────── -->
+    <!-- ── Search + map ──────────────────────────────────────── -->
     <section class="card form-card">
       <form id="search-form" class="search-row">
         <div class="field">
-          <label for="address">Address or place</label>
-          <input type="text" id="address" placeholder="e.g. Nauen, Brandenburg" />
+          <label for="address">Adresse oder Ort Ihrer Fl&auml;che</label>
+          <input type="text" id="address" placeholder="z. B. Musterweg 1, Musterstadt" />
         </div>
-        <button type="submit" id="search-btn" class="btn-secondary">Search</button>
+        <button type="submit" id="search-btn" class="btn-secondary">Suchen</button>
       </form>
 
-      <p class="map-hint">&hellip;or click anywhere on the map to set the centre.</p>
+      <p class="map-hint" id="map-hint">&hellip;oder klicken Sie auf die Karte, um den Mittelpunkt festzulegen.</p>
       <div id="map" class="result-map picker-map"></div>
 
       <form id="land-form">
-        <div class="field-row">
-          <div class="field">
-            <label for="lat">Latitude</label>
-            <input
-              type="number"
-              id="lat"
-              placeholder="e.g. 52.60"
-              step="any"
-              min="-90"
-              max="90"
-              required
-            />
-          </div>
-          <div class="field">
-            <label for="lng">Longitude</label>
-            <input
-              type="number"
-              id="lng"
-              placeholder="e.g. 12.88"
-              step="any"
-              min="-180"
-              max="180"
-              required
-            />
-          </div>
-        </div>
-
         <div class="field">
-          <label for="radius">
-            Search radius in km
-            <span class="hint">(optional &mdash; defaults to 5 km, max 50)</span>
-          </label>
-          <input
-            type="number"
-            id="radius"
-            placeholder="5"
-            min="1"
-            max="50"
-            step="1"
-          />
+          <label for="radius">Umkreis</label>
+          <select id="radius">
+            <option value="2">2 km &mdash; nur meine Fl&auml;che und Nachbarschaft</option>
+            <option value="5" selected>5 km</option>
+            <option value="10">10 km</option>
+            <option value="25">25 km</option>
+            <option value="50">50 km &mdash; ganze Region (dauert l&auml;nger)</option>
+          </select>
         </div>
 
-        <button type="submit" id="analyze-btn">
-          Analyse Fl&auml;che
-        </button>
+        <details class="coords">
+          <summary>Koordinaten manuell eingeben</summary>
+          <div class="field-row">
+            <div class="field">
+              <label for="lat">Breitengrad</label>
+              <input type="number" id="lat" placeholder="z. B. 52,60" step="any" min="-90" max="90" />
+            </div>
+            <div class="field">
+              <label for="lng">L&auml;ngengrad</label>
+              <input type="number" id="lng" placeholder="z. B. 12,88" step="any" min="-180" max="180" />
+            </div>
+          </div>
+        </details>
+
+        <button type="submit" id="analyze-btn">Fl&auml;chen pr&uuml;fen</button>
       </form>
-    </section>
-
-    <!-- ── Results (hidden until API responds) ───────────────── -->
-    <section id="results" class="card results-card hidden">
-      <h2 id="r-heading">Suitability Report</h2>
-
-      <!-- Summary cards -->
-      <div class="result-grid">
-        <div class="result-item">
-          <span class="result-value" id="r-area">—</span>
-          <span class="result-label">Suitable area (km&sup2;)</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-area-ha">—</span>
-          <span class="result-label">Suitable area (ha)</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-pct">—</span>
-          <span class="result-label">Usable land</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-parcels">—</span>
-          <span class="result-label">Candidate parcels</span>
-        </div>
-        <div class="result-item">
-          <span class="result-value" id="r-score">—</span>
-          <span class="result-label">Overall score</span>
-        </div>
-      </div>
-
-      <!-- Rating badge -->
-      <div class="suitability-row">
-        <span class="suitability-label">Rating</span>
-        <span class="suitability-badge" id="r-rating">—</span>
-      </div>
-
-      <!-- Factor breakdown -->
-      <div id="factors-section">
-        <h3 class="factors-heading">Factor Breakdown</h3>
-        <ul id="factors-list" class="factors-list"></ul>
-      </div>
-
-      <!-- ── CTA (visible after results load) ────────────────── -->
-      <div class="cta-wrapper" id="cta-wrapper">
-        <hr class="divider" />
-        <p class="cta-text">Own land in this area? Get non-binding lease or purchase offers from vetted Freifl&auml;chen-PV developers &mdash; free of charge.</p>
-        <button type="button" class="cta-btn" id="cta-btn">
-          Request Developer Offers
-        </button>
-      </div>
-
-      <!-- ── Lead form (revealed when CTA is clicked) ────────── -->
-      <div id="lead-section" class="hidden">
-        <hr class="divider" />
-        <h3 class="lead-heading">Request Developer Offers</h3>
-        <form id="lead-form">
-          <div class="field">
-            <label for="lead-name">Name</label>
-            <input type="text" id="lead-name" placeholder="Your full name" required />
-          </div>
-          <div class="field">
-            <label for="lead-email">Email</label>
-            <input type="email" id="lead-email" placeholder="you@example.com" required />
-          </div>
-          <div class="field">
-            <label for="lead-phone">
-              Phone
-              <span class="hint">(optional)</span>
-            </label>
-            <input type="tel" id="lead-phone" placeholder="+49 123 456 789" />
-          </div>
-          <button type="submit" class="cta-btn" id="lead-submit-btn">
-            Send My Request
-          </button>
-        </form>
-      </div>
-
-      <!-- ── Success message (replaces form after submit) ───── -->
-      <div id="lead-success" class="lead-success hidden">
-        <div class="success-icon">&#10003;</div>
-        <h3>Request Sent!</h3>
-        <p id="lead-success-msg"></p>
-      </div>
     </section>
 
     <!-- ── Error banner ──────────────────────────────────────── -->
     <div id="error" class="error-banner hidden"></div>
 
+    <!-- ── Selected parcel (filled by JS) ────────────────────── -->
+    <section id="parcel-card" class="card parcel-card hidden" aria-live="polite"></section>
+
+    <!-- ── Lead form ─────────────────────────────────────────── -->
+    <section id="lead-card" class="card lead-card hidden">
+      <div id="lead-section">
+        <h3 class="lead-heading">Kostenlose Angebote anfragen</h3>
+        <p class="lead-context" id="lead-context"></p>
+        <form id="lead-form">
+          <div class="field">
+            <label for="lead-name">Name</label>
+            <input type="text" id="lead-name" autocomplete="name" placeholder="Vor- und Nachname" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="lead-email">E-Mail</label>
+              <input type="email" id="lead-email" autocomplete="email" placeholder="name@beispiel.de" required />
+            </div>
+            <div class="field">
+              <label for="lead-phone">Telefon <span class="hint">(optional)</span></label>
+              <input type="tel" id="lead-phone" autocomplete="tel" placeholder="+49 &hellip;" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="lead-role">Ihre Rolle</label>
+            <select id="lead-role" required>
+              <option value="owner">Eigent&uuml;mer/in der Fl&auml;che</option>
+              <option value="tenant">P&auml;chter/in bzw. Bewirtschafter/in</option>
+              <option value="other">Sonstiges</option>
+            </select>
+          </div>
+          <label class="consent">
+            <input type="checkbox" id="lead-consent" aria-labelledby="lead-consent-text" required />
+            <span id="lead-consent-text">Ich bin einverstanden, dass SolarCheck meine Angaben und die Fl&auml;chendaten an gepr&uuml;fte Projektierer f&uuml;r Freifl&auml;chen-PV weitergibt, die mich zu einem unverbindlichen Angebot kontaktieren d&uuml;rfen. Die Einwilligung kann ich jederzeit widerrufen.</span>
+          </label>
+          <button type="submit" class="cta-btn" id="lead-submit-btn">Anfrage absenden</button>
+        </form>
+      </div>
+
+      <div id="lead-success" class="lead-success hidden">
+        <div class="success-icon">&#10003;</div>
+        <h3>Anfrage gesendet!</h3>
+        <p id="lead-success-msg"></p>
+      </div>
+    </section>
+
+    <!-- ── Area summary (hidden until API responds) ──────────── -->
+    <section id="results" class="card results-card hidden">
+      <h2 id="r-heading">Gebiets&uuml;bersicht</h2>
+
+      <div class="result-grid">
+        <div class="result-item">
+          <span class="result-value" id="r-area-ha">&mdash;</span>
+          <span class="result-label">Geeignete Fl&auml;che (ha)</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-pct">&mdash;</span>
+          <span class="result-label">Anteil am Umkreis</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-parcels">&mdash;</span>
+          <span class="result-label">Fl&auml;chen</span>
+        </div>
+        <div class="result-item">
+          <span class="result-value" id="r-score">&mdash;</span>
+          <span class="result-label">Eignung (0&ndash;1)</span>
+        </div>
+      </div>
+
+      <div class="suitability-row">
+        <span class="suitability-label">Gesamteignung</span>
+        <span class="suitability-badge" id="r-rating">&mdash;</span>
+      </div>
+
+      <div id="factors-section">
+        <h3 class="factors-heading">So haben wir bewertet</h3>
+        <ul id="factors-list" class="factors-list"></ul>
+      </div>
+
+      <div class="cta-wrapper">
+        <hr class="divider" />
+        <p class="cta-text">Sie besitzen oder bewirtschaften Fl&auml;chen in diesem Gebiet? Klicken Sie auf Ihre Fl&auml;che in der Karte &mdash; oder fragen Sie direkt f&uuml;r das ganze Gebiet an.</p>
+        <button type="button" class="cta-btn cta-btn--secondary" id="area-cta-btn">Angebote f&uuml;r das Gebiet anfragen</button>
+      </div>
+    </section>
+
   </main>
 
   <footer class="footer">
-    <p>SolarCheck MVP &middot; Data is illustrative &middot; Not financial advice</p>
+    <p>SolarCheck &middot; Grobe Einsch&auml;tzung auf Basis &ouml;ffentlicher Daten (CORINE, BfN, OpenStreetMap, PVGIS) &middot; keine Rechts-, Steuer- oder Anlageberatung</p>
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
           crossorigin=""></script>
-  <script src="js/land.js?v=5"></script>
+  <script src="js/land.js?v=7"></script>
 </body>
 </html>
