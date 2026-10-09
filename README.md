@@ -16,8 +16,8 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
   (ALKIS via the states' open WFS services); clicking one shows Gemarkung,
   Flur, number, suitable share, the block it belongs to and a lease
   estimate for its suitable part.  Leads carry the Flurstückskennzeichen.
-  Available for 11 states (NW, NI, BB, ST, SH, MV, SN, BE, SL, HH, BW);
-  BY, HE, TH, RP and HB fall back to the blocks.
+  Available for 12 states (NW, NI, BB, ST, SH, MV, SN, TH, BE, SL, HH, BW);
+  BY, HE, RP and HB fall back to the blocks.
 - **Parcel detail** — click a block → lease estimate (€/ha/year and total),
   energy estimate and plain-language facts (grid, EEG, BauGB, protection).
   The lease rule of thumb lives in `backend/services/lease.py`.
@@ -109,10 +109,12 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 
 ## Known limitations
 
-- Land use still comes from CORINE (25 ha minimum mapping unit), so a
-  Flurstück can be marked unsuitable although the field is farmland.
-  ALKIS "tatsächliche Nutzung" (e.g. the AdV "ALKIS vereinfacht" WFS)
-  would fix that.
+- Field-exact land use (ALKIS "tatsächliche Nutzung", AdV "ALKIS
+  vereinfacht" WFS) is used for NW, NI, BB, MV, TH and SN up to a 10 km
+  radius; elsewhere and for larger radii land use comes from CORINE
+  (25 ha minimum mapping unit).  Saxony only distinguishes
+  "Landwirtschaft", not Acker/Grünland.  First requests take 5–10 s
+  (state servers), repeated ones < 1 s (in-memory cache).
 - CORINE has a 25 ha minimum mapping unit and no field boundaries.
   Parcels are cut along roads (down to unclassified) and railways, so they
   are realistic blocks of land — not cadastral plots (that needs ALKIS).
@@ -144,7 +146,7 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 - Roads, railways, substations — © OpenStreetMap contributors, ODbL (via Geofabrik)
 - Flurstücke — © the state surveying offices (shown on the map per state):
   NW, BE dl-de/zero-2-0 · BB, ST, SL, HH, BW dl-de/by-2-0 · NI, SH CC BY 4.0 ·
-  MV, SN with attribution
+  TH CC BY 4.0 · MV, SN with attribution
 - State boundaries — © GeoBasis-DE / BKG, dl-de/by-2-0
 - Copernicus DEM GLO-30 — © DLR e.V. 2010-2014 and © Airbus Defence and Space
   GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA

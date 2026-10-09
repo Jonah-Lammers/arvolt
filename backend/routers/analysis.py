@@ -53,6 +53,7 @@ class PVAnalysisResponse(BaseModel):
     parcels_geojson: dict | None = None        # scored parcels (FeatureCollection)
     substations_geojson: dict | None = None    # ≥ 110 kV substations (points)
     eeg_corridor_geojson: dict | None = None   # 500 m EEG corridor, clipped
+    attribution: list[str] = []               # source credits to show on the map
 
 
 # ---------------------------------------------------------------------------

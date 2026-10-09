@@ -3,7 +3,8 @@ Cadastral parcels (Flurstücke) from the German states' open WFS services.
 
 Since the EU High-Value-Datasets regulation (2024) the states publish
 ALKIS parcels as open data.  Most use the INSPIRE "CadastralParcel"
-model; Saxony and Berlin use their own schemas.  This module routes a
+model; Saxony and Thuringia serve the AdV "ALKIS vereinfacht" schema and
+Berlin its own.  This module routes a
 bounding box to the right state service(s) using the state boundaries
 (data/vector/laender.gpkg, scripts/download_admin.py), and normalises the
 result to:
@@ -17,8 +18,8 @@ result to:
     area_ha       official area (ALKIS), falls back to geometric area
     geometry      EPSG:3035
 
-States without an open WFS (Bayern, Hessen, Thüringen, Rheinland-Pfalz,
-Bremen) are reported as "unavailable" so the UI can say so.
+States without an open WFS (Bayern, Hessen, Rheinland-Pfalz, Bremen) are
+reported as "unavailable" so the UI can say so.
 
 FSK layout (ALKIS): LL GGGG FFF ZZZZZ NNNN __
                     land, Gemarkung, Flur, Zähler, Nenner, Folge
@@ -57,7 +58,7 @@ SNAP_M = 250                        # bbox snapping so nearby requests share the
 class Source:
     url: str
     typename: str
-    schema: str          # inspire | sn | be
+    schema: str          # inspire | ave (AdV "ALKIS vereinfacht") | be
     attribution: str
 
 
@@ -81,7 +82,9 @@ SOURCES: dict[str, Source] = {
     "BW": Source("https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_INSP_BW_Flst_ALKIS",
                  "cp:CadastralParcel", "inspire", "© LGL BW, dl-de/by-2-0"),
     "SN": Source("https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs",
-                 "ave:Flurstueck", "sn", "© GeoSN"),
+                 "ave:Flurstueck", "ave", "© GeoSN"),
+    "TH": Source("https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_v2_wfs",
+                 "ave:Flurstueck", "ave", "© GDI-Th, CC BY 4.0"),
     "BE": Source("https://gdi.berlin.de/services/wfs/alkis_flurstuecke",
                  "alkis_flurstuecke:flurstuecke", "be", "© Geoportal Berlin, dl-de/zero-2-0"),
 }
@@ -144,7 +147,7 @@ def _normalise(gdf: gpd.GeoDataFrame, state: str, schema: str) -> gpd.GeoDataFra
         fsk = gdf["nationalCadastralReference"].astype(str)
         area = pd.to_numeric(gdf.get("areaValue"), errors="coerce")
         gemarkung = pd.Series(None, index=gdf.index, dtype=object)
-    elif schema == "sn":
+    elif schema == "ave":
         fsk = gdf["flstkennz"].astype(str)
         area = pd.to_numeric(gdf.get("flaeche"), errors="coerce")
         gemarkung = gdf["gemarkung"]

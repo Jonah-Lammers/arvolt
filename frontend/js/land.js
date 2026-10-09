@@ -588,8 +588,25 @@ function parcelStyle(feature) {
 
 const SELECTED_STYLE = { color: "#FFFFFF", weight: 4, opacity: 1, fillOpacity: 0.5 };
 
+// Data-source credits on the map: analysis (ALKIS land use) + Flurstück
+// layer, combined and de-duplicated into one attribution entry.
+const credits = { analysis: [], flst: [] };
+let creditText = "";
+
+function updateCredits() {
+  if (creditText) map.attributionControl.removeAttribution(creditText);
+  creditText = [...new Set([...credits.analysis, ...credits.flst])].join(" · ");
+  if (creditText) map.attributionControl.addAttribution(creditText);
+}
+
+function setAnalysisAttribution(sources) {
+  credits.analysis = sources || [];
+  updateCredits();
+}
+
 function renderLayers(data) {
   drawSearchArea(data.lat, data.lng);
+  setAnalysisAttribution(data.attribution);
 
   // EEG corridor underneath the parcels
   if (data.eeg_corridor_geojson) {
@@ -665,7 +682,6 @@ let flstSelected = null;       // highlight of the assessed Flurstück
 let flstTimer = null;
 let flstController = null;
 let flstStatus = null;         // Leaflet control with hints ("Klicken Sie …")
-let flstAttribution = "";
 
 const FLST_STYLE = { color: "#FFFFFF", weight: 1, opacity: 0.8, fill: true, fillOpacity: 0 };
 
@@ -675,10 +691,9 @@ function setFlstStatus(text) {
   el.classList.toggle("hidden", !text);
 }
 
-function setFlstAttribution(text) {
-  if (flstAttribution) map.attributionControl.removeAttribution(flstAttribution);
-  flstAttribution = text;
-  if (text) map.attributionControl.addAttribution(text);
+function setFlstAttribution(sources) {
+  credits.flst = sources || [];
+  updateCredits();
 }
 
 function flstLabel(p) {
@@ -695,7 +710,7 @@ async function loadFlurstuecke() {
   if (map.getZoom() < FLST_MIN_ZOOM) {
     if (flstLayer) map.removeLayer(flstLayer);
     flstLayer = null;
-    setFlstAttribution("");
+    setFlstAttribution([]);
     setFlstStatus(parcelsLayer ? "Tipp: Hineinzoomen, um Ihr Flurstück zu wählen" : "");
     return;
   }
@@ -732,7 +747,7 @@ async function loadFlurstuecke() {
     }).addTo(map);
     flstSelected?.bringToFront();
 
-    setFlstAttribution(data.attribution.join(" · "));
+    setFlstAttribution(data.attribution);
     const missing = data.unavailable_states.length
       ? `Für ${data.unavailable_states.join(", ")} sind Flurstücke noch nicht frei verfügbar.`
       : "";

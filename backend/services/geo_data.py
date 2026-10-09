@@ -59,6 +59,11 @@ LANDUSE_SCORES: dict[str, float] = {
     "333": 0.6,   # Sparsely vegetated areas
     "131": 0.9,   # Mineral extraction sites (Konversion)
     "132": 0.9,   # Dump sites (Konversion)
+    # ALKIS "tatsächliche Nutzung" classes without a CORINE equivalent
+    # (Ackerland/Grünland/Abbau map onto 211/231/131 — see alkis_landuse.py)
+    "ALK_BRACHE": 0.9,   # Brachland — fallow farmland, easy to permit
+    "ALK_LW": 0.9,       # Landwirtschaft without detail (Saxony)
+    "ALK_UNLAND": 0.6,   # Unland / vegetationslose Fläche
 }
 SUITABLE_LANDUSE_CODES: set[str] = set(LANDUSE_SCORES)
 
@@ -70,7 +75,10 @@ LANDUSE_LABELS: dict[str, str] = {
     "321": "Natürliches Grasland",
     "333": "Spärlich bewachsen",
     "131": "Abbaufläche",
-    "132": "Deponie",
+    "132": "Deponie / Halde",
+    "ALK_BRACHE": "Brachland",
+    "ALK_LW": "Landwirtschaft",
+    "ALK_UNLAND": "Unland",
 }
 
 # Protected-area categories.  Hard exclusions are legally (near-)impossible

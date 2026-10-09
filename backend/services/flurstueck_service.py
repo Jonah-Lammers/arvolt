@@ -21,6 +21,7 @@ import geopandas as gpd
 import pandas as pd
 
 from services import analysis_service as svc
+from services.alkis_landuse import alkis_landuse
 from services.cadastre import SOURCES, STATE_NAMES, attributions, cadastre
 from services.geo_data import HARD_EXCLUSION_CATEGORIES, METRIC_CRS, SUITABLE_LANDUSE_CODES, geo
 from services.lease import estimate_lease
@@ -28,6 +29,10 @@ from services.lease import estimate_lease
 MARGIN_KM = 1.0          # pipeline circle = Flurstück extent + margin
 MIN_RADIUS_KM = 1.5
 MIN_SUITABLE_M2 = 500    # below this the Flurstück counts as "not suitable"
+
+# ALKIS labels (bez, or nutzart without bez) that count as suitable land
+_SUITABLE_LABELS = {"Ackerland", "Grünland", "Brachland", "Landwirtschaft",
+                    "Tagebau, Grube, Steinbruch", "Halde", "Bergbaubetrieb"}
 
 
 def _native(value):
@@ -65,8 +70,15 @@ def _unsuitable_reasons(geom, protected: gpd.GeoDataFrame) -> list[str]:
     reasons = []
     total = geom.area
 
-    landuse = geo.read_vector("landuse", geom.bounds)
-    if not landuse.empty:
+    uses = alkis_landuse.composition(geom)
+    landuse = geo.read_vector("landuse", geom.bounds) if uses is None else gpd.GeoDataFrame()
+    if uses:
+        suitable_share = sum(share for label, share in uses if label in _SUITABLE_LABELS)
+        if suitable_share < 0.5:
+            listing = ", ".join(f"{label} {share * 100:.0f} %" for label, share in uses)
+            reasons.append(f"Laut Liegenschaftskataster (ALKIS) wird die Fläche überwiegend anders "
+                           f"genutzt: {listing}.")
+    elif not landuse.empty:
         ok = landuse[landuse["class_code"].astype(str).isin(SUITABLE_LANDUSE_CODES)]
         share = ok.geometry.intersection(geom).area.sum() / total if not ok.empty else 0.0
         if share < 0.5:

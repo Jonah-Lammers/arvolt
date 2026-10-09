@@ -30,7 +30,7 @@ def test_normalise_inspire():
 
 
 def test_normalise_saxony_keeps_gemarkung_name():
-    out = _normalise(_gdf(flstkennz=["142970___00184____00"], gemarkung=["Steina"], flaeche=[2500]), "SN", "sn")
+    out = _normalise(_gdf(flstkennz=["142970___00184____00"], gemarkung=["Steina"], flaeche=[2500]), "SN", "ave")
     assert out.iloc[0]["gemarkung"] == "Steina"
     assert out.iloc[0]["area_ha"] == 0.25
 

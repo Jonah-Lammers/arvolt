@@ -6,7 +6,9 @@ Pipeline (all vector operations in EPSG:3035 — metric CRS)
   0. Build search area from (lat, lng) + radius_km; read only the
      features inside its bounding box
   Hard exclusions:
-  1. Keep suitable land-use classes inside the search area
+  1. Keep suitable land-use classes inside the search area — from ALKIS
+     "tatsächliche Nutzung" where the state publishes it (field-exact,
+     ≤ 10 km radius), from CORINE elsewhere
   2. Subtract strictly protected areas (NSG, FFH, SPA, Nationalpark, …)
   3. Cut the land along roads and railways (OSM) — CORINE has no field
      boundaries, so without this whole landscapes merge into one parcel
@@ -40,6 +42,7 @@ import pandas as pd
 import shapely
 from shapely.geometry import Point
 
+from services.alkis_landuse import MAX_RADIUS_KM as ALKIS_MAX_RADIUS_KM, alkis_landuse, state_names
 from services.external_apis import specific_yield
 from services.lease import estimate_lease
 from services.terrain import STEEP_DEG, terrain
@@ -367,6 +370,42 @@ def _exclude_landuse(landuse: gpd.GeoDataFrame, search_geom) -> tuple[gpd.GeoDat
     ))
 
 
+def _landuse_candidate(
+    corine: gpd.GeoDataFrame, search_geom, radius_km: float,
+) -> tuple[gpd.GeoDataFrame, dict, list[str]]:
+    """
+    E1 with the best available source: ALKIS actual land use where the
+    state publishes it, CORINE for the rest of the search area.
+    Returns (candidate, factor, attribution).
+    """
+    alkis = alkis_landuse.candidate_land(search_geom) if radius_km <= ALKIS_MAX_RADIUS_KM else None
+    if alkis is None:
+        candidate, factor = _exclude_landuse(corine, search_geom)
+        factor["comment"] += " — Quelle: CORINE Land Cover"
+        return candidate, factor, []
+
+    rest = search_geom.difference(alkis.covered)
+    parts = [alkis.candidate]
+    if not rest.is_empty and rest.area > 1:
+        corine_part, _ = _exclude_landuse(corine, rest)
+        parts.append(corine_part)
+    parts = [p for p in parts if not p.empty]
+    candidate = (gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), geometry="geometry", crs=METRIC_CRS)
+                 if parts else _empty())
+
+    search_km2 = search_geom.area / 1e6
+    kept_km2 = candidate.area.sum() / 1e6
+    source = f"ALKIS tatsächliche Nutzung ({state_names(alkis.states)})"
+    if not rest.is_empty and rest.area > 1:
+        source += ", sonst CORINE"
+    factor = _exclusion("Landnutzung", (
+        f"{_de(kept_km2, 2)} km² Acker-, Grünland-, Brach- und Konversionsflächen, "
+        f"{_de(search_km2 - kept_km2, 2)} km² ausgeschlossen (Siedlung, Wald, Gewässer, Wege, …) "
+        f"— Quelle: {source}"
+    ))
+    return candidate, factor, alkis.attribution
+
+
 def _exclude_protected(
     candidate: gpd.GeoDataFrame,
     protected: gpd.GeoDataFrame,
@@ -666,6 +705,7 @@ class ScoredArea:
     protected: gpd.GeoDataFrame
     infra: "Infrastructure"
     parcels: gpd.GeoDataFrame          # scored blocks (EPSG:3035)
+    attribution: list[str]             # data sources that need a credit on the map
     yield_kwh: float | None
     exclusion_factors: list[dict]      # landuse, protected, parcel size, terrain
     irradiation_factor: dict
@@ -680,7 +720,7 @@ def score_area(lat: float, lng: float, radius_km: float) -> ScoredArea:
     infra = Infrastructure(search_geom)
 
     # ── Hard exclusions + block building ─────────────────────────
-    candidate, f_landuse = _exclude_landuse(landuse, search_geom)
+    candidate, f_landuse, attribution = _landuse_candidate(landuse, search_geom, radius_km)
     candidate, f_protected = _exclude_protected(candidate, protected)
     candidate, split_note = _cut_by_infrastructure(candidate, infra)
     parcels, f_parcels = _build_parcels(candidate, split_note)
@@ -695,6 +735,7 @@ def score_area(lat: float, lng: float, radius_km: float) -> ScoredArea:
 
     return ScoredArea(
         search_geom=search_geom, protected=protected, infra=infra, parcels=parcels,
+        attribution=attribution,
         yield_kwh=yield_kwh, exclusion_factors=[f_landuse, f_protected, f_parcels, f_terrain],
         irradiation_factor=f_irr,
     )
@@ -759,6 +800,7 @@ def _run_pipeline(lat: float, lng: float, radius_km: float) -> dict:
         "substations_geojson": _to_wgs84_geojson(infra.substations, ["name", "voltage_kv"], tolerance_m=0)
             if infra.available else None,
         "eeg_corridor_geojson": _corridor_geojson(infra, search_geom, simplify_m),
+        "attribution": area.attribution,
     }
 
 
@@ -807,6 +849,7 @@ def _run_placeholder(lat: float, lng: float, radius_km: float) -> dict:
         "parcels_geojson": None,
         "substations_geojson": None,
         "eeg_corridor_geojson": None,
+        "attribution": [],
     }
 
 
