@@ -57,6 +57,11 @@ async def lifespan(_app: FastAPI):
     else:
         print("[GEO] No vector data found — using placeholder calculations")
 
+    unfinished = [p.name for p in (FRONTEND_DIR / "impressum.html", FRONTEND_DIR / "datenschutz.html")
+                  if p.is_file() and "[[" in p.read_text(encoding="utf-8")]
+    if unfinished:
+        print(f"[LEGAL] Placeholders left in {', '.join(unfinished)} — fill them in before going live")
+
     from services import mailer
     print(f"[MAIL] {mailer.describe()}")
     print("[ADMIN] /admin " + ("enabled" if os.getenv("ADMIN_PASSWORD")

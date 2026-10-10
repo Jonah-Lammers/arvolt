@@ -107,3 +107,12 @@ def test_old_database_is_migrated(client):
 # ── Geocode ──────────────────────────────────────────────────────
 def test_geocode_offline_returns_404(client):
     assert client.get("/api/geocode", params={"q": "Berlin"}).status_code == 404
+
+
+def test_legal_pages_are_served_and_linked(client):
+    for page in ("/impressum.html", "/datenschutz.html"):
+        res = client.get(page)
+        assert res.status_code == 200
+        assert "Impressum" in res.text and "Datenschutz" in res.text
+    start = client.get("/").text
+    assert 'href="impressum.html"' in start and 'href="datenschutz.html"' in start

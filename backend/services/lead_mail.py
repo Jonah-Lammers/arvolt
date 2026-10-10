@@ -128,6 +128,10 @@ def _html_page(title: str, body: str) -> str:
         <span style="color:#E9B949;">&#9728;</span> {BRAND}
       </td></tr>
       <tr><td style="padding:28px;font-size:15px;line-height:1.55;">{body}</td></tr>
+      <tr><td style="padding:14px 28px;background:#F4EEDF;font-size:12px;color:#6B6F63;">
+        <a href="{_public_url()}/impressum.html" style="color:#6B6F63;">Impressum</a> &middot;
+        <a href="{_public_url()}/datenschutz.html" style="color:#6B6F63;">Datenschutz</a>
+      </td></tr>
     </table>
   </td></tr></table>
 </body></html>"""
@@ -175,6 +179,10 @@ Daten und kein Gutachten.
 
 Viele Grüße
 Ihr {BRAND}-Team
+
+--
+Impressum: {_public_url()}/impressum.html
+Datenschutz: {_public_url()}/datenschutz.html
 """
 
     steps = "".join(

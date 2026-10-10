@@ -2113,3 +2113,78 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   }
   html { scroll-behavior: auto; }
 }
+
+/* ── Legal pages (Impressum, Datenschutz) ──────────────────────── */
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.8rem;
+}
+.footer-links a {
+  color: var(--sand);
+  font-weight: 600;
+}
+
+.panel-legal {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+}
+.panel-legal a { color: var(--muted); }
+
+.legal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 4rem) clamp(1rem, 4vw, 2rem) 4rem;
+}
+.legal h1 {
+  font-size: clamp(1.7rem, 6vw, 2.8rem);
+  hyphens: auto;
+  overflow-wrap: break-word;
+  margin-bottom: 1.2rem;
+}
+.legal h2 {
+  font-size: 1.3rem;
+  margin: 2.2rem 0 0.6rem;
+}
+.legal p,
+.legal li {
+  color: var(--ink-2);
+}
+.legal ul { padding-left: 1.2rem; }
+.legal li { margin-bottom: 0.3rem; }
+
+.legal-lead {
+  padding: 1rem 1.2rem;
+  font-size: 1.05rem;
+  background: var(--sand);
+  border-left: 4px solid var(--gold);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.legal-toc ol {
+  margin: 1.2rem 0 0;
+  padding-left: 1.3rem;
+  columns: 2;
+  font-weight: 600;
+}
+
+.legal-date,
+.legal-back {
+  margin-top: 2.5rem;
+  font-size: 0.9rem;
+}
+
+/* Placeholders still to be filled in — impossible to overlook */
+mark.todo {
+  padding: 0 0.25em;
+  color: var(--low);
+  background: var(--low-bg);
+  border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+  .legal-toc ol { columns: 1; }
+}
