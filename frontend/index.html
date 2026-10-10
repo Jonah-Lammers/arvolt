@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SolarCheck — Was bringt Ihre Fläche als Solarpark?</title>
   <meta name="description" content="Kostenloser Flächencheck für Freiflächen-Photovoltaik: Eignung, Netzanschluss, EEG-Förderfähigkeit und geschätzte Pacht für Ihre Fläche — in Sekunden." />
-  <meta name="theme-color" content="#1F3D2B" />
+  <meta name="theme-color" content="#F6F5F0" />
   <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=25" />
+  <link rel="stylesheet" href="css/style.css?v=30" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -46,7 +46,7 @@
                    aria-controls="hero-suggestions" />
             <ul id="hero-suggestions" class="suggestions hidden" role="listbox" aria-label="Adressvorschl&auml;ge"></ul>
           </div>
-          <button type="submit" class="btn btn-gold btn-lg">Fl&auml;che pr&uuml;fen</button>
+          <button type="submit" class="btn btn-gold btn-lg">Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></button>
         </form>
         <p class="hero-alt">oder <a href="#" id="hero-map-link">direkt auf der Karte ausw&auml;hlen</a></p>
 
@@ -57,93 +57,20 @@
         </ul>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 560 440" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#2D5A3D" />
-              <stop offset="1" stop-color="#1F3D2B" />
-            </linearGradient>
-            <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-              <stop offset="0" stop-color="#F2C94C" stop-opacity="0.55" />
-              <stop offset="1" stop-color="#F2C94C" stop-opacity="0" />
-            </radialGradient>
-            <linearGradient id="glint" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#fff" stop-opacity="0" />
-              <stop offset="0.5" stop-color="#fff" stop-opacity="0.55" />
-              <stop offset="1" stop-color="#fff" stop-opacity="0" />
-            </linearGradient>
-            <clipPath id="frame"><rect x="0" y="0" width="560" height="440" rx="28" /></clipPath>
-            <clipPath id="panels-clip">
-              <path d="M70 395 l60 -26 l46 0 l-60 26 z" />
-              <path d="M150 395 l60 -26 l46 0 l-60 26 z" />
-              <path d="M230 395 l60 -26 l46 0 l-60 26 z" />
-              <path d="M310 395 l60 -26 l46 0 l-60 26 z" />
-              <path d="M110 428 l60 -26 l46 0 l-60 26 z" />
-              <path d="M190 428 l60 -26 l46 0 l-60 26 z" />
-              <path d="M270 428 l60 -26 l46 0 l-60 26 z" />
-              <path d="M350 428 l60 -26 l46 0 l-60 26 z" />
-            </clipPath>
-          </defs>
-          <g clip-path="url(#frame)">
-            <rect width="560" height="440" fill="url(#sky)" />
-            <circle class="sun-glow" cx="400" cy="120" r="150" fill="url(#glow)" />
-            <g class="sun-rays" stroke="#E9B949" stroke-width="5" stroke-linecap="round" opacity="0.7">
-              <path d="M400 34v18M400 188v18M314 120h18M468 120h18M339 59l13 13M448 168l13 13M339 181l13 -13M448 72l13 -13" />
-            </g>
-            <circle cx="400" cy="120" r="54" fill="#E9B949" />
-            <!-- drifting clouds -->
-            <g class="cloud cloud-1" fill="#F4EEDF" opacity="0.85">
-              <ellipse cx="120" cy="90" rx="46" ry="16" />
-              <ellipse cx="146" cy="78" rx="28" ry="18" />
-              <ellipse cx="98" cy="82" rx="22" ry="13" />
-            </g>
-            <g class="cloud cloud-2" fill="#F4EEDF" opacity="0.6">
-              <ellipse cx="250" cy="160" rx="34" ry="11" />
-              <ellipse cx="268" cy="151" rx="20" ry="13" />
-            </g>
-            <!-- rolling fields -->
-            <path d="M0 250 C 120 215 240 230 330 250 S 500 270 560 245 L560 440 L0 440 Z" fill="#6E8B3D" />
-            <path d="M0 290 C 140 260 260 280 380 300 S 520 300 560 290 L560 440 L0 440 Z" fill="#C9A227" />
-            <path d="M0 335 C 160 305 300 330 420 345 S 540 345 560 340 L560 440 L0 440 Z" fill="#4F7A4A" />
-            <!-- furrows -->
-            <g stroke="#B08E22" stroke-width="2" opacity="0.6" fill="none">
-              <path d="M20 300 C 150 275 270 293 380 312" />
-              <path d="M30 318 C 160 292 280 310 400 328" />
-            </g>
-            <!-- solar rows: built one after another -->
-            <g fill="#22324A" stroke="#E8DFC8" stroke-width="1.5">
-              <path class="panel" style="--i:0" d="M70 395 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:1" d="M150 395 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:2" d="M230 395 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:3" d="M310 395 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:4" d="M110 428 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:5" d="M190 428 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:6" d="M270 428 l60 -26 l46 0 l-60 26 z" />
-              <path class="panel" style="--i:7" d="M350 428 l60 -26 l46 0 l-60 26 z" />
-            </g>
-            <!-- sun glint sweeping over the modules -->
-            <g clip-path="url(#panels-clip)">
-              <rect class="glint" x="-120" y="360" width="90" height="80" fill="url(#glint)" />
-            </g>
-            <!-- result badge -->
-            <g class="hero-badge" transform="translate(36 40)">
-              <rect width="196" height="96" rx="16" fill="#FFFDF8" />
-              <text x="18" y="32" font-family="Source Sans 3, sans-serif" font-size="13" font-weight="700" fill="#6B6F63" letter-spacing="1">GESCH&#xC4;TZTE PACHT</text>
-              <text x="18" y="66" font-family="Fraunces, serif" font-size="27" font-weight="700" fill="#1F3D2B"><tspan data-count="2400" data-delay="900">2.400</tspan> &#x20AC;</text>
-              <text x="132" y="66" font-family="Source Sans 3, sans-serif" font-size="13" fill="#6B6F63">/ha&#xB7;Jahr</text>
-              <text x="18" y="84" font-family="Source Sans 3, sans-serif" font-size="12" fill="#2F8F4E">&#x2713; EEG-f&#xF6;rderf&#xE4;hig</text>
-            </g>
-            <!-- grid chip -->
-            <g class="hero-chip" transform="translate(372 212)">
-              <rect width="160" height="40" rx="20" fill="#FFFDF8" />
-              <circle cx="20" cy="20" r="12" fill="#FBF0D9" stroke="#C9A227" stroke-width="2" />
-              <path d="M21 12 15 21h5l-1 7 6-9h-5z" fill="#9C7B14" />
-              <text x="40" y="25" font-family="Source Sans 3, sans-serif" font-size="13" font-weight="700" fill="#1F3D2B">1,8 km zum Netz</text>
-            </g>
-          </g>
-        </svg>
-      </div>
+      <figure class="hero-art hero-photo">
+        <img src="img/fotos/hero-erftstadt-a1.webp" width="1200" height="1600" fetchpriority="high"
+             alt="Luftbild: Solarpark direkt an der Autobahn A1 bei Erftstadt, daneben Ackerflächen" />
+        <div class="hero-badge-card" aria-hidden="true">
+          <span class="hb-label">Beispiel &middot; gesch&auml;tzte Pacht</span>
+          <span class="hb-value"><span data-count="2400" data-delay="900">2.400</span>&nbsp;&euro;<small>/ha&middot;Jahr</small></span>
+          <span class="hb-ok">&#x2713; EEG-f&ouml;rderf&auml;hig</span>
+        </div>
+        <div class="hero-chip-card" aria-hidden="true">
+          <span class="hc-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+          1,8 km zum Netz
+        </div>
+        <figcaption class="photo-credit">Solarpark an der A1 bei Erftstadt &middot; Luftbild &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
+      </figure>
     </section>
 
     <!-- Facts band -->
@@ -240,7 +167,7 @@
           </div>
           <div class="calc-tiles" id="calc-tiles" aria-hidden="true"></div>
           <p class="calc-tiles-legend" aria-hidden="true"><i></i> 1 Feld = 1 Hektar mit Solarmodulen</p>
-          <a href="#top" class="btn btn-gold btn-block" id="calc-cta">Jetzt echte Fl&auml;che pr&uuml;fen</a>
+          <a href="#top" class="btn btn-gold btn-block" id="calc-cta">Jetzt echte Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
           <p class="calc-note">Faustformel aus &uuml;blichen Angeboten &mdash; die genaue Sch&auml;tzung f&uuml;r Ihre Fl&auml;che liefert der Fl&auml;chencheck.</p>
         </div>
       </div>
@@ -289,73 +216,74 @@
       <p class="section-eyebrow reveal">Vorher &middot; Nachher</p>
       <h2 class="reveal">Aus Acker wird Solarpark &mdash; und danach wieder Acker</h2>
       <div class="ba-layout">
-        <div class="ba reveal" id="ba" style="--pos:50%">
+        <figure class="reveal" style="margin:0">
+        <div class="ba" id="ba" style="--pos:50%">
           <div class="ba-pane ba-before">
-          <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="b-sky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#BFD8E6" />
-                <stop offset="1" stop-color="#F4EEDF" />
-              </linearGradient>
-            </defs>
-            <rect width="800" height="380" fill="url(#b-sky)" />
-            <circle cx="660" cy="70" r="34" fill="#E9B949" />
-            <path d="M0 200 C 140 160 260 175 380 190 S 620 165 800 185 L800 380 L0 380 Z" fill="#7C9A5A" />
-            <path d="M0 215 C 160 195 330 205 470 212 S 690 200 800 208 L800 380 L0 380 Z" fill="#5E7F45" />
-            <g fill="#3E5F35">
-              <circle cx="90" cy="196" r="14" /><circle cx="108" cy="192" r="18" /><circle cx="128" cy="198" r="12" />
-              <circle cx="700" cy="200" r="13" /><circle cx="716" cy="195" r="16" />
-            </g>
-            <path d="M0 222 L800 222 L800 380 L0 380 Z" fill="#D4AE3A" />
-            <path d="M220 222 L-600 380 M233 222 L-530 380 M245 222 L-460 380 M258 222 L-390 380 M270 222 L-320 380 M283 222 L-250 380 M296 222 L-180 380 M308 222 L-110 380 M321 222 L-40 380 M333 222 L30 380 M346 222 L100 380 M359 222 L170 380 M371 222 L240 380 M384 222 L310 380 M396 222 L380 380 M409 222 L450 380 M422 222 L520 380 M434 222 L590 380 M447 222 L660 380 M459 222 L730 380 M472 222 L800 380 M485 222 L870 380 M497 222 L940 380 M510 222 L1010 380 M522 222 L1080 380 M535 222 L1150 380 M548 222 L1220 380 M560 222 L1290 380 M573 222 L1360 380 M585 222 L1430 380" stroke="#A8841F" stroke-width="3" opacity="0.55" fill="none" />
-            <!-- tractor -->
-            <g class="tractor" transform="translate(470 238)">
-              <rect x="0" y="10" width="46" height="20" rx="4" fill="#B83A2E" />
-              <rect x="22" y="-8" width="22" height="20" rx="3" fill="#B83A2E" />
-              <rect x="26" y="-4" width="14" height="10" fill="#DCEBF3" />
-              <circle cx="36" cy="32" r="13" fill="#2A2A2A" /><circle cx="36" cy="32" r="5" fill="#9AA0A6" />
-              <circle cx="8" cy="34" r="8" fill="#2A2A2A" /><circle cx="8" cy="34" r="3" fill="#9AA0A6" />
-              <rect x="-4" y="2" width="4" height="10" fill="#555" />
-            </g>
-          </svg>
+            <img src="img/fotos/wueschheim-2021.webp" width="1600" height="760" loading="lazy"
+                 alt="Luftbild 2021: Grünland zwischen Landstraße und Bahnstrecke bei Wüschheim" />
           </div>
           <div class="ba-pane ba-after">
-          <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="a-sky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#BFD8E6" />
-                <stop offset="1" stop-color="#F4EEDF" />
-              </linearGradient>
-            </defs>
-            <rect width="800" height="380" fill="url(#a-sky)" />
-            <circle cx="660" cy="70" r="34" fill="#E9B949" />
-            <path d="M0 200 C 140 160 260 175 380 190 S 620 165 800 185 L800 380 L0 380 Z" fill="#7C9A5A" />
-            <path d="M0 215 C 160 195 330 205 470 212 S 690 200 800 208 L800 380 L0 380 Z" fill="#5E7F45" />
-            <g fill="#3E5F35">
-              <circle cx="90" cy="196" r="14" /><circle cx="108" cy="192" r="18" /><circle cx="128" cy="198" r="12" />
-              <circle cx="700" cy="200" r="13" /><circle cx="716" cy="195" r="16" />
-            </g>
-            <path d="M0 222 L800 222 L800 380 L0 380 Z" fill="#6E8B3D" />
-            <path d="M220 222 L-600 380 M233 222 L-530 380 M245 222 L-460 380 M258 222 L-390 380 M270 222 L-320 380 M283 222 L-250 380 M296 222 L-180 380 M308 222 L-110 380 M321 222 L-40 380 M333 222 L30 380 M346 222 L100 380 M359 222 L170 380 M371 222 L240 380 M384 222 L310 380 M396 222 L380 380 M409 222 L450 380 M422 222 L520 380 M434 222 L590 380 M447 222 L660 380 M459 222 L730 380 M472 222 L800 380 M485 222 L870 380 M497 222 L940 380 M510 222 L1010 380 M522 222 L1080 380 M535 222 L1150 380 M548 222 L1220 380 M560 222 L1290 380 M573 222 L1360 380 M585 222 L1430 380" stroke="#5E7F45" stroke-width="3" opacity="0.35" fill="none" />
-            <g><circle cx="241" cy="305" r="2" fill="#F2C94C" /><circle cx="490" cy="267" r="2" fill="#F2C94C" /><circle cx="20" cy="330" r="3" fill="#C084FC" /><circle cx="783" cy="243" r="2" fill="#C084FC" /><circle cx="283" cy="272" r="2" fill="#C084FC" /><circle cx="219" cy="234" r="3" fill="#C084FC" /><circle cx="278" cy="277" r="2" fill="#C084FC" /><circle cx="296" cy="323" r="2" fill="#C084FC" /><circle cx="687" cy="327" r="3" fill="#F7F4EA" /><circle cx="182" cy="291" r="2.5" fill="#C084FC" /><circle cx="91" cy="368" r="2.5" fill="#F2C94C" /><circle cx="298" cy="374" r="3" fill="#C084FC" /><circle cx="783" cy="358" r="2" fill="#F2C94C" /><circle cx="433" cy="301" r="2.5" fill="#F2C94C" /><circle cx="165" cy="287" r="2.5" fill="#C084FC" /><circle cx="44" cy="248" r="2" fill="#F2C94C" /><circle cx="641" cy="299" r="3" fill="#F2C94C" /><circle cx="717" cy="315" r="2" fill="#F7F4EA" /><circle cx="68" cy="333" r="2" fill="#F2C94C" /><circle cx="282" cy="275" r="2.5" fill="#F2C94C" /><circle cx="764" cy="378" r="2.5" fill="#F7F4EA" /><circle cx="331" cy="253" r="2" fill="#F7F4EA" /><circle cx="284" cy="377" r="3" fill="#F7F4EA" /><circle cx="125" cy="312" r="2" fill="#C084FC" /><circle cx="470" cy="234" r="2" fill="#C084FC" /><circle cx="714" cy="249" r="2.5" fill="#C084FC" /><circle cx="18" cy="310" r="2.5" fill="#C084FC" /><circle cx="156" cy="333" r="3" fill="#F2C94C" /><circle cx="300" cy="277" r="2.5" fill="#C084FC" /><circle cx="139" cy="292" r="2.5" fill="#F7F4EA" /><circle cx="339" cy="374" r="2" fill="#C084FC" /><circle cx="45" cy="344" r="2" fill="#C084FC" /><circle cx="371" cy="302" r="3" fill="#F2C94C" /><circle cx="449" cy="281" r="2.5" fill="#F7F4EA" /><circle cx="116" cy="243" r="2" fill="#F2C94C" /><circle cx="754" cy="271" r="3" fill="#F7F4EA" /><circle cx="621" cy="238" r="3" fill="#F2C94C" /><circle cx="596" cy="291" r="2.5" fill="#F2C94C" /><circle cx="125" cy="363" r="2.5" fill="#F2C94C" /><circle cx="667" cy="279" r="2.5" fill="#F7F4EA" /><circle cx="247" cy="340" r="2.5" fill="#F2C94C" /><circle cx="37" cy="284" r="2.5" fill="#F2C94C" /><circle cx="254" cy="337" r="2" fill="#F2C94C" /><circle cx="192" cy="236" r="2" fill="#C084FC" /><circle cx="259" cy="290" r="3" fill="#F7F4EA" /><circle cx="790" cy="287" r="2.5" fill="#C084FC" /><circle cx="145" cy="311" r="2" fill="#C084FC" /><circle cx="578" cy="257" r="3" fill="#F2C94C" /><circle cx="668" cy="238" r="2.5" fill="#F2C94C" /><circle cx="95" cy="338" r="2" fill="#F7F4EA" /><circle cx="344" cy="303" r="3" fill="#F2C94C" /><circle cx="657" cy="308" r="2.5" fill="#F7F4EA" /><circle cx="670" cy="296" r="2.5" fill="#F2C94C" /><circle cx="508" cy="247" r="2.5" fill="#F7F4EA" /><circle cx="45" cy="329" r="3" fill="#F7F4EA" /><circle cx="785" cy="296" r="3" fill="#F2C94C" /><circle cx="171" cy="346" r="3" fill="#F2C94C" /><circle cx="764" cy="331" r="2.5" fill="#F7F4EA" /><circle cx="3" cy="282" r="2" fill="#F2C94C" /><circle cx="624" cy="293" r="2" fill="#F2C94C" /><circle cx="788" cy="325" r="2" fill="#F2C94C" /><circle cx="206" cy="269" r="3" fill="#C084FC" /><circle cx="575" cy="348" r="3" fill="#F2C94C" /><circle cx="27" cy="248" r="2" fill="#F2C94C" /><circle cx="500" cy="371" r="2.5" fill="#F7F4EA" /><circle cx="42" cy="320" r="2" fill="#F2C94C" /><circle cx="304" cy="316" r="2" fill="#F2C94C" /><circle cx="556" cy="344" r="2.5" fill="#F7F4EA" /><circle cx="318" cy="327" r="2" fill="#F2C94C" /><circle cx="409" cy="252" r="2" fill="#F2C94C" /></g>
-            <g class="ba-row" style="--i:0"><polygon points="150,242 159.0,232 659.0,232 650,242" fill="#22324A" stroke="#E8DFC8" stroke-width="1.2" /><path d="M173 242 l9 -10 M195 242 l9 -10 M218 242 l9 -10 M241 242 l9 -10 M264 242 l9 -10 M286 242 l9 -10 M309 242 l9 -10 M332 242 l9 -10 M355 242 l9 -10 M377 242 l9 -10 M400 242 l9 -10 M423 242 l9 -10 M445 242 l9 -10 M468 242 l9 -10 M491 242 l9 -10 M514 242 l9 -10 M536 242 l9 -10 M559 242 l9 -10 M582 242 l9 -10 M605 242 l9 -10 M627 242 l9 -10" stroke="#41587A" stroke-width="1" /></g><g class="ba-row" style="--i:1"><polygon points="110,264 122.6,250 702.6,250 690,264" fill="#22324A" stroke="#E8DFC8" stroke-width="1.2" /><path d="M142 264 l13 -14 M174 264 l13 -14 M207 264 l13 -14 M239 264 l13 -14 M271 264 l13 -14 M303 264 l13 -14 M336 264 l13 -14 M368 264 l13 -14 M400 264 l13 -14 M432 264 l13 -14 M464 264 l13 -14 M497 264 l13 -14 M529 264 l13 -14 M561 264 l13 -14 M593 264 l13 -14 M626 264 l13 -14 M658 264 l13 -14" stroke="#41587A" stroke-width="1" /></g><g class="ba-row" style="--i:2"><path d="M118 284 v18 M215 284 v18 M312 284 v18 M409 284 v18 M506 284 v18 M603 284 v18 M700 284 v18" stroke="#4A4F55" stroke-width="2.0" /><polygon points="60,294 78.0,274 758.0,274 740,294" fill="#22324A" stroke="#E8DFC8" stroke-width="1.2" /><path d="M105 294 l18 -20 M151 294 l18 -20 M196 294 l18 -20 M241 294 l18 -20 M287 294 l18 -20 M332 294 l18 -20 M377 294 l18 -20 M423 294 l18 -20 M468 294 l18 -20 M513 294 l18 -20 M559 294 l18 -20 M604 294 l18 -20 M649 294 l18 -20 M695 294 l18 -20" stroke="#41587A" stroke-width="1" /></g>
-            <g class="sheep" transform="translate(300 300)"><ellipse cx="0" cy="0" rx="16" ry="11" fill="#F7F4EA" /><circle cx="15" cy="-4" r="6" fill="#2A2A2A" /><path d="M-8 9v8M8 9v8" stroke="#2A2A2A" stroke-width="3" /></g>
-            <g class="sheep sheep-2" transform="translate(560 342)"><ellipse cx="0" cy="0" rx="20" ry="13" fill="#F7F4EA" /><circle cx="-18" cy="-5" r="7" fill="#2A2A2A" /><path d="M-9 11v9M9 11v9" stroke="#2A2A2A" stroke-width="3.4" /></g>
-            <g class="ba-row" style="--i:3"><path d="M71 322 v25 M208 322 v25 M344 322 v25 M481 322 v25 M618 322 v25 M754 322 v25" stroke="#4A4F55" stroke-width="2.8" /><polygon points="-10,336 15.2,308 835.2,308 810,336" fill="#22324A" stroke="#E8DFC8" stroke-width="1.2" /><path d="M53 336 l25 -28 M116 336 l25 -28 M179 336 l25 -28 M242 336 l25 -28 M305 336 l25 -28 M368 336 l25 -28 M432 336 l25 -28 M495 336 l25 -28 M558 336 l25 -28 M621 336 l25 -28 M684 336 l25 -28 M747 336 l25 -28" stroke="#41587A" stroke-width="1" /></g><g class="ba-row" style="--i:4"><path d="M49 371 v34 M233 371 v34 M417 371 v34 M601 371 v34 M785 371 v34" stroke="#4A4F55" stroke-width="3.8" /><polygon points="-60,390 -25.799999999999997,352 894.2,352 860,390" fill="#22324A" stroke="#E8DFC8" stroke-width="1.2" /><path d="M24 390 l34 -38 M107 390 l34 -38 M191 390 l34 -38 M275 390 l34 -38 M358 390 l34 -38 M442 390 l34 -38 M525 390 l34 -38 M609 390 l34 -38 M693 390 l34 -38 M776 390 l34 -38" stroke="#41587A" stroke-width="1" /></g>
-          </svg>
+            <img src="img/fotos/wueschheim-2025.webp" width="1600" height="760" loading="lazy"
+                 alt="Luftbild 2025: dieselbe Fläche, jetzt ein Solarpark" />
           </div>
-          <span class="ba-tag ba-tag-before">Heute</span>
-          <span class="ba-tag ba-tag-after">Mit Solarpark</span>
+          <span class="ba-tag ba-tag-before">2021 &middot; Gr&uuml;nland</span>
+          <span class="ba-tag ba-tag-after">2025 &middot; Solarpark</span>
           <div class="ba-handle" aria-hidden="true"><span>&#x2039;&#x203A;</span></div>
           <input type="range" class="ba-range" id="ba-range" min="0" max="100" value="50"
-                 aria-label="Vergleich verschieben: links heute, rechts mit Solarpark" />
+                 aria-label="Vergleich verschieben: links 2021, rechts 2025" />
         </div>
+        <figcaption class="ba-caption">Echte Luftbilder derselben Fl&auml;che: Solarpark W&uuml;schheim (Euskirchen) zwischen Landstra&szlig;e und
+          Bahnstrecke &mdash; Bildflug 2021 und M&auml;rz 2025. &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
+        </figure>
         <ul class="ba-points reveal-stagger">
           <li><strong>Feste Pacht statt Ernterisiko</strong><span>Planbare Einnahmen, unabh&auml;ngig von Wetter und Getreidepreisen.</span></li>
           <li><strong>Mehr Natur unter den Modulen</strong><span>Blühwiesen und Schafbeweidung &mdash; Solarparks f&ouml;rdern oft die Artenvielfalt.</span></li>
           <li><strong>R&uuml;ckbau garantiert</strong><span>Nach 20&ndash;30 Jahren wird der Park abgebaut. Die Fl&auml;che steht Ihnen wieder als Acker zur Verf&uuml;gung.</span></li>
         </ul>
       </div>
+    </section>
+
+    <!-- Photo gallery -->
+    <section class="section" id="galerie">
+      <p class="section-eyebrow reveal">So sehen Solarparks heute aus</p>
+      <h2 class="reveal">Strom ernten &mdash; und die Fl&auml;che bleibt Landwirtschaft</h2>
+      <ul class="gallery reveal-stagger">
+        <li>
+          <figure>
+            <img src="img/fotos/solarpark-bromskirchen.webp" width="1600" height="1065" loading="lazy" alt="Solarpark Sauerland-Ost bei Bromskirchen" />
+            <span class="gallery-label">Solarparks f&uuml;gen sich in die Landschaft ein</span>
+            <figcaption class="photo-credit">Foto: Michael Kramer, <a href="https://commons.wikimedia.org/wiki/File:Bromskirchen_Solarpark_Sauerland-Ost_079.jpg" target="_blank" rel="noopener">CC BY-SA 3.0</a></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="img/fotos/agri-pv-heggelbach.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Heggelbach am Bodensee" />
+            <span class="gallery-label">Getreide w&auml;chst unter den Modulen</span>
+            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Agrivoltaics_pilot_plant_at_Heggelbach_Farm_in_Germany_5.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="img/fotos/schafe-solarpark.webp" width="1600" height="900" loading="lazy" alt="Schafbeweidung im Solarpark Kass&oslash;" />
+            <span class="gallery-label">Schafe pflegen die Fl&auml;che</span>
+            <figcaption class="photo-credit">Foto: Hjart, <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Kass%C3%B8_2025_f%C3%A5r.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="img/fotos/senkrechte-module-aasen.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Aasen bei Donaueschingen" />
+            <span class="gallery-label">Senkrechte Module &mdash; Bewirtschaftung dazwischen</span>
+            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_4.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="img/fotos/solarpark-autobahn-aasen.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage bei Donaueschingen, im Hintergrund eine Autobahn" />
+            <span class="gallery-label">Ideal: Fl&auml;chen an Autobahn und Bahn</span>
+            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_7.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+          </figure>
+        </li>
+      </ul>
     </section>
 
     <!-- FAQ -->
@@ -394,7 +322,7 @@
     <section class="cta-band">
       <h2>Wie viel ist Ihre Fl&auml;che wert?</h2>
       <p>Der Check dauert weniger als eine Minute.</p>
-      <a href="#top" class="btn btn-gold btn-lg" id="bottom-cta">Jetzt Fl&auml;che pr&uuml;fen</a>
+      <a href="#top" class="btn btn-gold btn-lg" id="bottom-cta">Jetzt Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
     </section>
 
     <footer class="site-footer">
@@ -556,6 +484,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=25"></script>
+  <script src="js/land.js?v=30"></script>
 </body>
 </html>

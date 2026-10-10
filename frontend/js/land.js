@@ -1327,7 +1327,7 @@ function reveal(el) {
   el.classList.add("is-visible");
   animateCounts(el);
   setTimeout(() => el.classList.add("is-done"), 1300);   // hover without stagger delay
-  if (el.id === "ba") hintBeforeAfter();
+  if (el.id === "ba" || el.querySelector("#ba")) hintBeforeAfter();
 }
 
 if ("IntersectionObserver" in window && !REDUCED_MOTION) {
