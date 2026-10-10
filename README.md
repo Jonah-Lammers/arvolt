@@ -24,7 +24,13 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 - **Leads** — landowners request offers for a parcel or the whole area,
   with role (owner/tenant) and explicit consent to share the request with
   developers; stored in SQLite (`backend/data/leads.db`) incl. the parcel's
-  key figures and geometry.
+  key figures and geometry.  After each request the landowner gets a
+  confirmation e-mail and the operator a notification (contact, figures,
+  map links, GeoJSON attachment; Reply-To = landowner).  A honeypot field
+  filters simple bots.
+- **Admin page** (`/admin`, HTTP Basic auth) — all requests with status
+  (neu → kontaktiert → weitergeleitet → abgeschlossen/abgelehnt), notes,
+  mail status with "resend", map links and GeoJSON download.
 
 The user interface is German (target audience: landowners in Germany):
 a landing page (hero search, how it works, FAQ) that switches to a
@@ -100,8 +106,16 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 
 ## Configuration
 
+Settings with passwords go into `backend/.env` (not committed; template:
+`backend/.env.example`), loaded at startup:
+
 | Env var                  | Purpose                                          |
 |--------------------------|--------------------------------------------------|
+| `SMTP_HOST`, `SMTP_PORT` | Mail server (iCloud: `smtp.mail.me.com`, 587). Empty → mails go to `data/outbox/*.eml` |
+| `SMTP_USER`, `SMTP_PASSWORD` | Login — for iCloud/Gmail an app-specific password |
+| `MAIL_FROM`, `MAIL_ADMIN` | Sender, and recipient of new-lead notifications (default: `SMTP_USER`) |
+| `PUBLIC_BASE_URL`        | Used for links in e-mails                        |
+| `ADMIN_USER`, `ADMIN_PASSWORD` | Login for `/admin` (disabled without password) |
 | `SOLARCHECK_OFFLINE=1`   | Skip Nominatim/PVGIS calls (use placeholders)    |
 | `SOLARCHECK_DB`          | Path of the SQLite lead database                 |
 | `SOLARCHECK_USER_AGENT`  | User-Agent sent to Nominatim/Photon (set a contact!) |
@@ -131,8 +145,9 @@ pipeline tests on real geodata are skipped if the GeoPackages are missing.
 - Solar yield is sampled once at the search centre, not per parcel.
 - The lease estimate is a transparent rule of thumb (base + EEG + grid
   bonus, Landschaftsschutz discount), not a valuation.
-- Leads are stored but not yet routed to developers; an Impressum and a
-  Datenschutzerklärung are required before going live in Germany.
+- Leads are e-mailed to the operator only; passing them on to developers
+  is manual.  An Impressum and a Datenschutzerklärung are required before
+  going live in Germany.
 - Satellite tiles come from Esri World Imagery — check Esri's terms
   (an ArcGIS account/licence may be required) before a commercial launch.
 - Nominatim's public instance allows ~1 request/s and Photon's public

@@ -7,9 +7,10 @@ Handles requests from landowners who want offers from Freiflächen-PV developers
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from services.lead_mail import notify_new_lead
 from services.lead_service import save_lead
 
 router = APIRouter(prefix="/api/leads", tags=["leads"])
@@ -51,6 +52,8 @@ class LeadRequest(BaseModel):
     role: Literal["owner", "tenant", "other"] | None = None
     parcel: ParcelRef | None = None
     consent: bool = Field(..., description="User agreed to share the request with developers")
+    # Honeypot: a field hidden from people — bots that fill every input set it
+    website: str | None = Field(default=None, max_length=500)
 
     @field_validator("consent")
     @classmethod
@@ -70,20 +73,25 @@ class LeadResponse(BaseModel):
 # Endpoints
 # ---------------------------------------------------------------------------
 @router.post("/submit", response_model=LeadResponse)
-def submit_lead(req: LeadRequest):
+def submit_lead(req: LeadRequest, background: BackgroundTasks):
     """
-    Accept a contact form submission and store it in SQLite.
-    TODO: notify matching PV developers (email / CRM).
+    Store an offer request in SQLite, then — after the response — e-mail a
+    confirmation to the landowner and a notification to the operator.
     """
-    data = req.model_dump()
+    response = LeadResponse(
+        status="received",
+        message=(
+            f"Danke, {req.name}! Ihre Anfrage ist eingegangen. Wir haben Ihnen eine "
+            f"Bestätigung an {req.email} geschickt und melden uns in Kürze bei Ihnen."
+        ),
+    )
+    if req.website:                       # honeypot filled → bot; look normal, store nothing
+        print("[LEAD] honeypot filled — request ignored")
+        return response
+
+    data = req.model_dump(exclude={"website"})
     lead_id = save_lead(**data)
     print(f"[LEAD] #{lead_id} stored — {req.interest_type}, role={req.role}, "
           f"parcel={'yes' if req.parcel else 'no'}")
-
-    return LeadResponse(
-        status="received",
-        message=(
-            f"Danke, {req.name}! Ihre Anfrage ist eingegangen — "
-            f"wir melden uns in Kürze bei Ihnen."
-        ),
-    )
+    background.add_task(notify_new_lead, lead_id)
+    return response

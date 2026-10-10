@@ -1237,6 +1237,7 @@ leadForm.addEventListener("submit", async (e) => {
     lng: leadCentre ? leadCentre.lng : lastAnalysis?.lng ?? null,
     interest_type: "solar_farm",
     parcel: leadFlst ? flstPayload(leadFlst) : leadParcel ? parcelPayload(leadParcel) : null,
+    website: $("lead-website").value || null,
   };
 
   leadSubmit.disabled    = true;

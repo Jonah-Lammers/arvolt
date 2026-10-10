@@ -2,15 +2,21 @@
 SolarCheck — Freiflächen-PV Suitability Platform (MVP entry point)
 """
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Local settings (mail server, admin password) — before any service reads them
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import analysis, cadastre, lead, geocode
+from routers import admin, analysis, cadastre, lead, geocode
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -50,6 +56,11 @@ async def lifespan(_app: FastAPI):
                   "(slope/aspect use placeholder scores)")
     else:
         print("[GEO] No vector data found — using placeholder calculations")
+
+    from services import mailer
+    print(f"[MAIL] {mailer.describe()}")
+    print("[ADMIN] /admin " + ("enabled" if os.getenv("ADMIN_PASSWORD")
+                                else "disabled — set ADMIN_PASSWORD in backend/.env"))
     yield
 
 
@@ -77,6 +88,7 @@ app.include_router(analysis.router)
 app.include_router(lead.router)
 app.include_router(geocode.router)
 app.include_router(cadastre.router)
+app.include_router(admin.router)
 
 
 # ---------------------------------------------------------------------------

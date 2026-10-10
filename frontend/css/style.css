@@ -970,6 +970,15 @@ a {
   accent-color: var(--forest);
 }
 
+/* Honeypot field — off-screen rather than display:none, which bots skip */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .lead-success {
   text-align: center;
   padding: 0.5rem 0;

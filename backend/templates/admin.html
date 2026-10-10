@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Anfragen — SolarCheck Admin</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
+  <style>
+    @font-face { font-family: "Fraunces"; src: url("/fonts/fraunces-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+    @font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+
+    :root {
+      --forest: #1F3D2B; --forest-2: #2D5A3D; --sand: #F4EEDF; --sand-2: #E8DFC8;
+      --paper: #FFFDF8; --gold: #E9B949; --ink: #1C2421; --ink-2: #3F4A44; --muted: #6B6F63;
+      --border: #E3D9C2; --high: #2F8F4E; --low: #B83A2E;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 400 15px/1.5 "Source Sans 3", -apple-system, sans-serif; color: var(--ink); background: var(--sand); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 clamp(1rem, 4vw, 2.5rem);
+             height: 60px; background: var(--forest); color: var(--sand); }
+    header a { color: var(--sand); font: 700 1.2rem "Fraunces", Georgia, serif; text-decoration: none; }
+    header span { font-size: 0.9rem; color: var(--sand-2); }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 3rem; }
+    h1 { margin: 0 0 1rem; font: 700 1.8rem "Fraunces", Georgia, serif; color: var(--forest); }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1.2rem; }
+    .chip { padding: 0.35rem 0.8rem; font: 700 0.85rem inherit; font-family: inherit; color: var(--forest); background: var(--paper);
+            border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+    .chip[aria-pressed="true"] { color: #fff; background: var(--forest); border-color: var(--forest); }
+    .chip b { margin-left: 0.3rem; opacity: 0.7; }
+    .search { margin-left: auto; min-width: 220px; height: 36px; padding: 0 0.8rem; font: inherit; border: 1px solid var(--border);
+              border-radius: 999px; background: var(--paper); }
+
+    .lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 260px; gap: 1.2rem; margin-bottom: 1rem;
+            padding: 1.2rem 1.3rem; background: var(--paper); border: 1px solid var(--border); border-radius: 14px;
+            border-left: 5px solid var(--gold); }
+    .lead[data-status="weitergeleitet"] { border-left-color: var(--forest-2); }
+    .lead[data-status="abgeschlossen"] { border-left-color: var(--high); }
+    .lead[data-status="abgelehnt"] { border-left-color: var(--muted); opacity: 0.8; }
+    .lead h2 { margin: 0 0 0.2rem; font: 700 1.1rem "Fraunces", Georgia, serif; color: var(--forest); }
+    .meta { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
+    .contact a { color: var(--forest-2); }
+    .contact div, .facts div { margin-bottom: 0.15rem; }
+    .facts { font-size: 0.92rem; color: var(--ink-2); }
+    .facts strong { color: var(--forest); }
+    .links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-top: 0.5rem; font-size: 0.88rem; }
+    .links a { color: var(--forest-2); }
+    label { display: block; margin-bottom: 0.25rem; font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+    select, textarea { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+    select { height: 36px; padding: 0 0.5rem; margin-bottom: 0.7rem; }
+    textarea { min-height: 76px; padding: 0.5rem; resize: vertical; }
+    .saved { font-size: 0.78rem; color: var(--high); min-height: 1.1em; }
+    .mail { margin-top: 0.4rem; font-size: 0.82rem; color: var(--muted); }
+    .mail.error { color: var(--low); }
+    .mail button { margin-left: 0.3rem; padding: 0.1rem 0.6rem; font: 700 0.8rem inherit; font-family: inherit; color: var(--forest);
+                   background: var(--sand); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+    .empty { padding: 3rem 1rem; text-align: center; color: var(--muted); background: var(--paper); border-radius: 14px; }
+
+    @media (max-width: 860px) {
+      .lead { grid-template-columns: 1fr; }
+      .search { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">&#9728; SolarCheck</a>
+    <span>Anfragen-&Uuml;bersicht</span>
+  </header>
+  <main>
+    <h1>Anfragen</h1>
+    <div class="toolbar" id="toolbar"></div>
+    <div id="list"><p class="empty">Wird geladen &hellip;</p></div>
+  </main>
+
+  <script>
+    const ROLE = { owner: "Eigentümer/in", tenant: "Pächter/in", other: "Sonstiges" };
+    let statuses = {};
+    let leads = [];
+    let filter = "alle";
+    let query = "";
+
+    const fmt = (n, d = 0) => Number(n).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+    // Timestamps are stored in UTC ("2026-10-10 08:15:00")
+    const when = (ts) => ts ? new Date(ts.replace(" ", "T") + "Z").toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "–";
+
+    async function api(path, options = {}) {
+      // Absolute URL: a page opened as http://user:pw@host/admin can't fetch relative paths
+      const res = await fetch(new URL(path, location.origin), { headers: { "Content-Type": "application/json" }, ...options });
+      if (!res.ok) throw new Error(`${res.status}`);
+      return res.json();
+    }
+
+    function title(l) {
+      const p = l.parcel;
+      if (p?.kind === "flurstueck") return p.title || `Flurstück ${p.fsk}`;
+      if (p) return `Fläche ${(p.parcel_id ?? 0) + 1}`;
+      return l.address ? `Gebiet um ${l.address}` : "Gebiet";
+    }
+
+    function factsHtml(l) {
+      const p = l.parcel;
+      const rows = [];
+      if (l.address) rows.push(`Suche: ${esc(l.address)}`);
+      if (p) {
+        const ha = p.suitable_ha ?? p.area_ha;
+        rows.push(p.kind === "flurstueck"
+          ? `<strong>${fmt(ha, 2)} ha geeignet</strong> von ${fmt(p.area_ha, 2)} ha`
+          : `<strong>${fmt(p.area_ha, 1)} ha</strong>`);
+        if (p.lease_low_eur_ha) {
+          rows.push(`Pacht <strong>${fmt(p.lease_low_eur_ha)}–${fmt(p.lease_high_eur_ha)} €/ha</strong> ` +
+                    `≈ ${fmt(p.lease_low_eur_ha * ha / 1000)}–${fmt(p.lease_high_eur_ha * ha / 1000)} T€/Jahr`);
+        }
+        const bits = [];
+        if (p.parcel_score != null) bits.push(`Eignung ${Math.round(p.parcel_score * 100)}/100`);
+        if (p.grid_km != null) bits.push(`Netz ${fmt(p.grid_km, 1)} km${p.substation_name ? ` (${esc(p.substation_name)})` : ""}`);
+        if (p.eeg_pct != null) bits.push(`EEG ${fmt(p.eeg_pct)} %`);
+        if (p.landuse_label) bits.push(esc(p.landuse_label));
+        if (bits.length) rows.push(bits.join(" · "));
+        if (p.fsk) rows.push(`FSK ${esc(p.fsk)}`);
+      }
+      return rows.map((r) => `<div>${r}</div>`).join("");
+    }
+
+    function linksHtml(l) {
+      const links = [];
+      if (l.lat != null) {
+        links.push(`<a href="https://www.google.com/maps/@?api=1&map_action=map&center=${l.lat},${l.lng}&zoom=16&basemap=satellite" target="_blank" rel="noopener">Luftbild</a>`);
+        links.push(`<a href="https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lng}#map=16/${l.lat}/${l.lng}" target="_blank" rel="noopener">OSM</a>`);
+      }
+      if (l.parcel?.has_geometry) links.push(`<a href="/api/admin/leads/${l.id}/geojson">GeoJSON</a>`);
+      return links.join("");
+    }
+
+    function mailHtml(l) {
+      if (l.mail_error) return `<div class="mail error">Mail fehlgeschlagen: ${esc(l.mail_error)} <button data-resend="${l.id}">Erneut senden</button></div>`;
+      if (l.notified_at) return `<div class="mail">Mails verschickt ${when(l.notified_at)} <button data-resend="${l.id}">Erneut</button></div>`;
+      return `<div class="mail">Mails noch nicht verschickt <button data-resend="${l.id}">Senden</button></div>`;
+    }
+
+    function render() {
+      const counts = { alle: leads.length };
+      for (const l of leads) counts[l.status] = (counts[l.status] || 0) + 1;
+      const chips = [["alle", "Alle"], ...Object.entries(statuses)];
+      document.getElementById("toolbar").innerHTML =
+        chips.map(([key, label]) =>
+          `<button class="chip" data-filter="${key}" aria-pressed="${filter === key}">${esc(label)}<b>${counts[key] || 0}</b></button>`).join("") +
+        `<input class="search" type="search" placeholder="Suchen: Name, Ort, Flurstück …" value="${esc(query)}" aria-label="Anfragen durchsuchen" />`;
+
+      const q = query.toLowerCase();
+      const shown = leads.filter((l) => (filter === "alle" || l.status === filter) &&
+        (!q || JSON.stringify([l.name, l.email, l.address, title(l), l.parcel?.fsk, l.notes]).toLowerCase().includes(q)));
+
+      const list = document.getElementById("list");
+      if (!shown.length) {
+        list.innerHTML = `<p class="empty">${leads.length ? "Keine Anfragen für diesen Filter." : "Noch keine Anfragen eingegangen."}</p>`;
+        return;
+      }
+      list.innerHTML = shown.map((l) => `
+        <article class="lead" data-status="${esc(l.status)}">
+          <div class="contact">
+            <h2>${esc(l.name)}</h2>
+            <p class="meta">#${l.id} · ${when(l.created_at)} · ${esc(ROLE[l.role] || l.role || "–")}</p>
+            <div><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></div>
+            ${l.phone ? `<div><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div>` : ""}
+            ${mailHtml(l)}
+          </div>
+          <div class="facts">
+            <h2>${esc(title(l))}</h2>
+            ${factsHtml(l)}
+            <div class="links">${linksHtml(l)}</div>
+          </div>
+          <div>
+            <label for="status-${l.id}">Status</label>
+            <select id="status-${l.id}" data-status-for="${l.id}">
+              ${Object.entries(statuses).map(([k, v]) => `<option value="${k}" ${k === l.status ? "selected" : ""}>${esc(v)}</option>`).join("")}
+            </select>
+            <label for="notes-${l.id}">Notizen</label>
+            <textarea id="notes-${l.id}" data-notes-for="${l.id}" placeholder="z. B. angerufen am …">${esc(l.notes || "")}</textarea>
+            <div class="saved" id="saved-${l.id}"></div>
+          </div>
+        </article>`).join("");
+    }
+
+    function flash(id, text) {
+      const el = document.getElementById(`saved-${id}`);
+      if (el) { el.textContent = text; setTimeout(() => { el.textContent = ""; }, 2000); }
+    }
+
+    async function save(id, patch) {
+      try {
+        const res = await api(`/api/admin/leads/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+        Object.assign(leads.find((l) => l.id === id), res);
+        flash(id, "Gespeichert ✓");
+        if ("status" in patch) render();
+      } catch (err) {
+        flash(id, "Speichern fehlgeschlagen");
+      }
+    }
+
+    document.addEventListener("click", async (e) => {
+      const chip = e.target.closest("[data-filter]");
+      if (chip) { filter = chip.dataset.filter; render(); return; }
+      const resend = e.target.closest("[data-resend]");
+      if (resend) {
+        resend.disabled = true;
+        resend.textContent = "Wird gesendet …";
+        await api(`/api/admin/leads/${resend.dataset.resend}/resend`, { method: "POST" }).catch(() => {});
+        setTimeout(load, 4000);       // sending runs in the background
+      }
+    });
+    document.addEventListener("change", (e) => {
+      if (e.target.dataset.statusFor) save(Number(e.target.dataset.statusFor), { status: e.target.value });
+    });
+    document.addEventListener("focusout", (e) => {
+      const id = Number(e.target.dataset?.notesFor);
+      if (!id) return;
+      const lead = leads.find((l) => l.id === id);
+      if ((lead.notes || "") !== e.target.value) save(id, { notes: e.target.value });
+    });
+    document.addEventListener("input", (e) => {
+      if (!e.target.classList.contains("search")) return;
+      query = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const input = document.querySelector(".search");
+      input.focus();
+      input.setSelectionRange(pos, pos);
+    });
+
+    async function load() {
+      try {
+        const data = await api("/api/admin/leads");
+        statuses = data.statuses;
+        leads = data.leads;
+        render();
+      } catch (err) {
+        document.getElementById("list").innerHTML = `<p class="empty">Anfragen konnten nicht geladen werden (${esc(err.message)}).</p>`;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

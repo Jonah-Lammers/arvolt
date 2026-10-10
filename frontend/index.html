@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1F3D2B" />
   <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=17" />
+  <link rel="stylesheet" href="css/style.css?v=18" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -484,6 +484,11 @@
                 <option value="other">Sonstiges</option>
               </select>
             </div>
+            <!-- Honeypot: invisible to people, bots fill it in -->
+            <div class="hp" aria-hidden="true">
+              <label for="lead-website">Website</label>
+              <input type="text" id="lead-website" name="website" tabindex="-1" autocomplete="off" />
+            </div>
             <label class="consent">
               <input type="checkbox" id="lead-consent" aria-labelledby="lead-consent-text" required />
               <span id="lead-consent-text">Ich bin einverstanden, dass SolarCheck meine Angaben und die Fl&auml;chendaten an gepr&uuml;fte Projektierer f&uuml;r Freifl&auml;chen-PV weitergibt, die mich zu einem unverbindlichen Angebot kontaktieren d&uuml;rfen. Die Einwilligung kann ich jederzeit widerrufen.</span>
@@ -543,6 +548,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=17"></script>
+  <script src="js/land.js?v=18"></script>
 </body>
 </html>

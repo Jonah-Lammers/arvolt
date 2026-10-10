@@ -13,3 +13,9 @@ backend/data/*.db
 
 # Raw OpenStreetMap extracts (prepare_osm.py input)
 backend/data/osm/
+
+# Local settings with passwords — copy backend/.env.example
+backend/.env
+
+# Mails written instead of sent (no SMTP configured)
+backend/data/outbox/
