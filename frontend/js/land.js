@@ -19,6 +19,9 @@ const GERMANY_CENTER = [51.16, 10.45];
 const HOUSEHOLD_KWH = 3_500;            // average German household consumption
 const APP_HASH = "#karte";
 const FLST_MIN_ZOOM = 15;               // Flurstück outlines appear from this zoom on
+const AERIAL_MIN_ZOOM = 12;             // below: basemap.de map (some state services render nothing)
+const BASEMAP_URL = "https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/" +
+                    "de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png";
 
 const RATING_LABEL = { high: "hoch", medium: "mittel", low: "gering" };
 
@@ -230,20 +233,22 @@ function ensureMap() {
   map = L.map("map", { doubleClickZoom: false, zoomControl: false }).setView(GERMANY_CENTER, 6);
   L.control.zoom({ position: "topright" }).addTo(map);
 
-  // Satellite image + labels/roads for orientation (Esri; check licence
-  // terms before commercial launch)
-  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services";
-  L.tileLayer(`${esri}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, {
+  // Base map: official basemap.de map (BKG) — shown when zoomed out and
+  // wherever no aerial image exists (outside Germany).
+  L.tileLayer(BASEMAP_URL, {
     maxZoom: 19,
     maxNativeZoom: 18,
-    attribution: "Luftbild &copy; Esri, Maxar, Earthstar Geographics",
+    attribution: "Karte &copy; basemap.de / BKG, CC BY 4.0",
   }).addTo(map);
-  L.tileLayer(`${esri}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`, {
-    maxZoom: 19, maxNativeZoom: 18, opacity: 0.55,
+
+  // Aerial image: the states' open orthophotos, composited by our server
+  L.tileLayer(`${API_BASE}/api/tiles/luftbild/{z}/{x}/{y}.webp`, {
+    minZoom: AERIAL_MIN_ZOOM,
+    maxZoom: 19,
+    attribution: "Luftbild &copy; Vermessungsverwaltungen der Länder",
   }).addTo(map);
-  L.tileLayer(`${esri}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, {
-    maxZoom: 19, maxNativeZoom: 18,
-  }).addTo(map);
+
+  addLabels();
 
   map.on("click", (e) => {
     clearResults();
@@ -258,6 +263,42 @@ function ensureMap() {
   flstStatus.onAdd = () => L.DomUtil.create("div", "map-status hidden");
   flstStatus.addTo(map);
   map.on("moveend", scheduleFlurstuecke);
+}
+
+/** Load a script/stylesheet once (MapLibre is large — only needed in the map view). */
+function loadAsset(url) {
+  return new Promise((resolve, reject) => {
+    const el = url.endsWith(".css")
+      ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: url })
+      : Object.assign(document.createElement("script"), { src: url });
+    el.onload = resolve;
+    el.onerror = reject;
+    document.head.appendChild(el);
+  });
+}
+
+/**
+ * Street and place names over the aerial image, from the basemap.de vector
+ * map (labels only, see backend/services/map_labels.py).  Drawn above the
+ * parcels but never catches clicks.  Without WebGL the map simply has no labels.
+ */
+async function addLabels() {
+  try {
+    await loadAsset("vendor/maplibre/maplibre-gl.css");
+    await loadAsset("vendor/maplibre/maplibre-gl.js");
+    await loadAsset("vendor/maplibre/leaflet-maplibre-gl.js");
+    const pane = map.createPane("labels");
+    pane.style.zIndex = 450;
+    pane.style.pointerEvents = "none";
+    L.maplibreGL({
+      style: `${API_BASE}/api/tiles/beschriftung.json`,
+      pane: "labels",
+      interactive: false,
+      attribution: "Beschriftung &copy; basemap.de / BKG",
+    }).addTo(map);
+  } catch (err) {
+    console.warn("Map labels unavailable", err);
+  }
 }
 
 /** Set the analysis centre: updates inputs, marker and radius preview. */

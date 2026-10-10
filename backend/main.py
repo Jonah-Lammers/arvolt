@@ -16,7 +16,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import admin, analysis, cadastre, lead, geocode
+from routers import admin, analysis, cadastre, lead, geocode, tiles
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -94,6 +94,7 @@ app.include_router(lead.router)
 app.include_router(geocode.router)
 app.include_router(cadastre.router)
 app.include_router(admin.router)
+app.include_router(tiles.router)
 
 
 # ---------------------------------------------------------------------------

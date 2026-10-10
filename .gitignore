@@ -19,3 +19,6 @@ backend/.env
 
 # Mails written instead of sent (no SMTP configured)
 backend/data/outbox/
+
+# Aerial imagery tile cache (rebuilt on demand)
+backend/data/tiles/

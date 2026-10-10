@@ -35,9 +35,22 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 The user interface is German (target audience: landowners in Germany):
 a landing page (hero search, how it works, FAQ) that switches to a
 full-screen satellite map with a side panel once an address is chosen.
-Fonts (Fraunces, Source Sans 3 — OFL) and Leaflet are self-hosted in
-`frontend/fonts` and `frontend/vendor` so the page makes no requests to
-Google or CDNs (DSGVO); the only third-party requests are Esri map tiles.
+Fonts (Fraunces, Source Sans 3 — OFL), Leaflet and MapLibre are
+self-hosted in `frontend/fonts` and `frontend/vendor` so the page makes no
+requests to Google or CDNs (DSGVO).
+
+**Map imagery** — no commercial imagery provider is needed:
+- aerial images are the states' open orthophotos (DOP, mostly 20 cm),
+  composited per tile by `backend/services/aerial.py`
+  (`/api/tiles/luftbild/{z}/{x}/{y}.webp`, cached in `data/tiles/`);
+  from zoom 12, since some state services render nothing when zoomed out
+- below that, and outside Germany, the basemap.de raster map (BKG, CC BY 4.0)
+- street/place labels on top: the basemap.de vector map filtered to its
+  labels (`backend/services/map_labels.py`, rendered with MapLibre, loaded
+  only in the map view)
+
+The browser talks to basemap.de (BKG) directly; orthophotos go through
+our server, so the states never see users' IP addresses.
 
 See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
 the original three-feature MVP; the rooftop calculator has since been removed.
@@ -148,8 +161,10 @@ Settings with passwords go into `backend/.env` (not committed; template:
 - Leads are e-mailed to the operator only; passing them on to developers
   is manual.  An Impressum and a Datenschutzerklärung are required before
   going live in Germany.
-- Satellite tiles come from Esri World Imagery — check Esri's terms
-  (an ArcGIS account/licence may be required) before a commercial launch.
+- Orthophotos come from 16 state services: the first view of a place
+  takes ≈ 1 s per tile, and if a state service is down its area shows the
+  basemap.de map instead.  Neighbouring states were flown in different
+  seasons, so colours can jump at state borders.
 - Nominatim's public instance allows ~1 request/s and Photon's public
   instance is fair-use only — fine for an MVP; self-host both (or use a
   paid geocoder) for production traffic.

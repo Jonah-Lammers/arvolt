@@ -116,3 +116,11 @@ def test_legal_pages_are_served_and_linked(client):
         assert "Impressum" in res.text and "Datenschutz" in res.text
     start = client.get("/").text
     assert 'href="impressum.html"' in start and 'href="datenschutz.html"' in start
+
+
+def test_aerial_tile_routes_validate_input(client):
+    # Out of range or below the aerial zoom → 404 without calling any state service
+    assert client.get("/api/tiles/luftbild/5/1/1.webp").status_code == 404
+    assert client.get("/api/tiles/luftbild/14/99999/1.webp").status_code == 404
+    # Tests run offline: the composited layer reports itself unavailable
+    assert client.get("/api/tiles/luftbild/14/8553/5397.webp").status_code == 503
