@@ -84,8 +84,48 @@ def test_label_style_keeps_only_names():
         ],
     }
     out = filter_style(style)
-    assert [l["id"] for l in out["layers"]] == ["Name_Stadtgemeinde_bis_50000", "Nummer_Bundesstr"]
-    town, shield = out["layers"]
-    assert town["paint"]["text-color"] == "#FFFFFF" and town["minzoom"] == 12
+    ids = [l["id"] for l in out["layers"]]
+    assert ids[0] == "Nachbar_Grenzen" and ids[-2:] == ["Name_Stadtgemeinde_bis_50000", "Nummer_Bundesstr"]
+    town, shield = out["layers"][-2:]
+    assert town["paint"]["text-color"] == "#FFFFFF" and town["minzoom"] == 8
     assert shield["paint"]["text-color"] == "black"           # road shields keep their colours
-    assert list(out["sources"]) == ["smarttiles_de"]
+    assert list(out["sources"]) == ["smarttiles_de", "nachbarn"]
+
+
+def test_label_style_keeps_and_restyles_borders():
+    style = {"glyphs": "g", "sprite": "s", "sources": {"smarttiles_de": {}},
+             "layers": [{"id": "Grenzen_Landesgrenze", "type": "line", "source": "smarttiles_de",
+                         "source-layer": "Grenze_Linie", "minzoom": 5, "paint": {"line-color": "grey"}},
+                        {"id": "Grenzen_Gemeindegrenze", "type": "line", "source": "smarttiles_de",
+                         "source-layer": "Grenze_Linie"}]}
+    layers = {l["id"]: l for l in filter_style(style)["layers"]}
+    assert "Grenzen_Gemeindegrenze" not in layers
+    assert layers["Grenzen_Landesgrenze"]["paint"]["line-dasharray"] == [4, 2]
+
+
+
+def test_empty_tile_is_remembered(two_states, monkeypatch):
+    tiles, _ = two_states
+    monkeypatch.setattr(tiles, "states_for_tile", lambda bounds: [])
+    assert tiles.tile(14, 1, 1) is None
+    assert (aerial_mod.CACHE_DIR / "14" / "1" / "1.empty").exists()
+    monkeypatch.setattr(tiles, "states_for_tile", lambda bounds: pytest.fail("must use the marker"))
+    assert tiles.tile(14, 1, 1) is None
+
+
+def test_sentinel_tiles_are_cached(monkeypatch, tmp_path):
+    from services.aerial import SentinelTiles
+
+    class Resp:
+        content = b"\xff\xd8jpeg"
+        headers = {"content-type": "image/jpeg"}
+        def raise_for_status(self):
+            pass
+
+    st = SentinelTiles()
+    monkeypatch.setattr(SentinelTiles, "CACHE", tmp_path)
+    urls = []
+    monkeypatch.setattr(st._client, "get", lambda url: urls.append(url) or Resp())
+    assert st.tile(6, 33, 21) == b"\xff\xd8jpeg"
+    assert st.tile(6, 33, 21) == b"\xff\xd8jpeg"
+    assert urls == ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/6/21/33.jpg"]

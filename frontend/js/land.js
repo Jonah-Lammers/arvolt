@@ -19,9 +19,9 @@ const GERMANY_CENTER = [51.16, 10.45];
 const HOUSEHOLD_KWH = 3_500;            // average German household consumption
 const APP_HASH = "#karte";
 const FLST_MIN_ZOOM = 15;               // Flurstück outlines appear from this zoom on
-const AERIAL_MIN_ZOOM = 12;             // below: basemap.de map (some state services render nothing)
-const BASEMAP_URL = "https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/" +
-                    "de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png";
+const MAP_MIN_ZOOM = 5;
+const AERIAL_MIN_ZOOM = 12;
+const LABELS_VERSION = 4;               // bump when the label style changes (browsers cache it a day)             // states' orthophotos from here; zoomed out: Sentinel-2 mosaic
 
 const RATING_LABEL = { high: "hoch", medium: "mittel", low: "gering" };
 
@@ -230,18 +230,22 @@ function ensureMap() {
 
   // Double-click zoom is disabled: its first click would move the search
   // centre and wipe the results.  Zoom with the wheel or +/− instead.
-  map = L.map("map", { doubleClickZoom: false, zoomControl: false }).setView(GERMANY_CENTER, 6);
+  map = L.map("map", { doubleClickZoom: false, zoomControl: false, minZoom: MAP_MIN_ZOOM })
+    .setView(GERMANY_CENTER, 6);
   L.control.zoom({ position: "topright" }).addTo(map);
 
-  // Base map: official basemap.de map (BKG) — shown when zoomed out and
-  // wherever no aerial image exists (outside Germany).
-  L.tileLayer(BASEMAP_URL, {
+  // Satellite mosaic (Sentinel-2 cloudless 2016, via our server): the
+  // overview when zoomed out, and the background wherever the states'
+  // orthophotos have no image (outside Germany, a state service down).
+  L.tileLayer(`${API_BASE}/api/tiles/sentinel/{z}/{x}/{y}.jpg`, {
     maxZoom: 19,
-    maxNativeZoom: 18,
-    attribution: "Karte &copy; basemap.de / BKG, CC BY 4.0",
+    maxNativeZoom: 14,
+    attribution: "Satellitenbild: Sentinel-2 cloudless 2016 by EOX IT Services GmbH " +
+                 "(Contains modified Copernicus Sentinel data 2016), CC BY 4.0",
   }).addTo(map);
 
-  // Aerial image: the states' open orthophotos, composited by our server
+  // Aerial image when zoomed in: the states' open orthophotos (mostly
+  // 20 cm), composited by our server
   L.tileLayer(`${API_BASE}/api/tiles/luftbild/{z}/{x}/{y}.webp`, {
     minZoom: AERIAL_MIN_ZOOM,
     maxZoom: 19,
@@ -291,7 +295,7 @@ async function addLabels() {
     pane.style.zIndex = 450;
     pane.style.pointerEvents = "none";
     L.maplibreGL({
-      style: `${API_BASE}/api/tiles/beschriftung.json`,
+      style: `${API_BASE}/api/tiles/beschriftung.json?v=${LABELS_VERSION}`,
       pane: "labels",
       interactive: false,
       attribution: "Beschriftung &copy; basemap.de / BKG",

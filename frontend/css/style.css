@@ -564,7 +564,7 @@ a {
 #map {
   position: absolute;
   inset: 0;
-  background: #2b3a2f;
+  background: #17241C;      /* while tiles load */
 }
 
 .panel-search {

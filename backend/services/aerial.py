@@ -17,8 +17,13 @@ has — services paint areas outside their territory white or black.
 Pixels no service covers stay transparent (the base map shows through).
 
 Tiles are cached on disk (data/tiles/luftbild) — orthophotos change
-once every 1–3 years.  Below MIN_ZOOM the frontend shows the basemap.de
-map instead: several services render nothing at small scales.
+once every 1–3 years.
+
+Zoomed out (below MIN_ZOOM) the orthophotos are not used: several
+services render nothing at small scales, and the flight blocks of
+different years and seasons make a visible patchwork.  The overview is
+the colour-balanced Sentinel-2 cloudless mosaic instead (SentinelTiles),
+which also fills in behind the orthophotos outside Germany.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ from shapely.geometry import box
 from services.cadastre import cadastre
 from services.external_apis import OFFLINE, USER_AGENT
 
-MIN_ZOOM = 12
+MIN_ZOOM = 12                         # zoomed out: Sentinel-2 overview (see SentinelTiles)
 MAX_ZOOM = 20
 TILE_PX = 256
 TIMEOUT_S = 30
@@ -186,28 +191,67 @@ class AerialTiles:
         out[filled, 3] = 255
         return Image.fromarray(out, "RGBA")
 
+    @staticmethod
+    def _path(z: int, x: int, y: int) -> Path:
+        return CACHE_DIR / str(z) / str(x) / f"{y}.webp"
+
     def tile(self, z: int, x: int, y: int) -> bytes | None:
-        """WebP bytes of tile z/x/y, or None if no state covers it."""
-        path = CACHE_DIR / str(z) / str(x) / f"{y}.webp"
+        """WebP bytes of tile z/x/y, or None if no state has imagery there."""
+        path = self._path(z, x, y)
         if path.exists():
             return path.read_bytes()
+        empty = path.with_suffix(".empty")
+        if empty.exists():
+            return None
 
         bounds = tile_bounds(z, x, y)
         states = self.states_for_tile(bounds)
-        if not states:
-            return None
-        image = self._compose(states, bounds)
-        if image is None:
+        image = self._compose(states, bounds) if states else None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if image is None:                      # outside Germany or open sea: remember, don't ask again
+            empty.touch()
             return None
 
         buf = io.BytesIO()
         image.save(buf, "WEBP", quality=82, method=4)
         data = buf.getvalue()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
+        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
         tmp.write_bytes(data)
         tmp.replace(path)                      # atomic: parallel requests never see half a file
         return data
+
+
+class SentinelTiles:
+    """
+    Background imagery: EOX "Sentinel-2 cloudless" 2016 (CC BY 4.0, 10 m,
+    cloud-free, colour-balanced across Europe).  Used for the overview
+    zooms, where the states' orthophotos are a patchwork of flight blocks
+    from different seasons, and behind them wherever they have no image.
+    Proxied and cached so users' browsers never contact EOX.
+    """
+
+    URL = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"
+    MAX_ZOOM = 14                      # 10 m pixels — the frontend upsamples beyond
+    CACHE = CACHE_DIR.parent / "sentinel"
+    ATTRIBUTION = ("Sentinel-2 cloudless 2016 by EOX IT Services GmbH "
+                   "(Contains modified Copernicus Sentinel data 2016), CC BY 4.0")
+
+    def __init__(self) -> None:
+        self._client = httpx.Client(timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT})
+
+    def tile(self, z: int, x: int, y: int) -> bytes:
+        path = self.CACHE / str(z) / str(x) / f"{y}.jpg"
+        if path.exists():
+            return path.read_bytes()
+        resp = self._client.get(self.URL.format(z=z, x=x, y=y))
+        resp.raise_for_status()
+        if not resp.headers.get("content-type", "").startswith("image/jpeg"):
+            raise RuntimeError(f"Sentinel tile {z}/{x}/{y}: unexpected {resp.headers.get('content-type')}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+        tmp.write_bytes(resp.content)
+        tmp.replace(path)
+        return resp.content
 
 
 def attribution(states) -> list[str]:
@@ -215,3 +259,4 @@ def attribution(states) -> list[str]:
 
 
 aerial = AerialTiles()
+sentinel = SentinelTiles()

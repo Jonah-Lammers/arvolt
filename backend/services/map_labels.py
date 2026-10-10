@@ -22,10 +22,44 @@ from services.external_apis import USER_AGENT
 
 STYLE_URL = "https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json"
 SOURCE = "smarttiles_de"
-MIN_ZOOM = 12                     # below that the frontend shows the basemap.de raster map, labels included
+MIN_ZOOM = 5                      # Germany view; layers keep their own, higher minzoom
 
 _SOURCE_LAYERS = {"Name_Punkt", "Verkehrslinie", "Gewaesserlinie", "Gewaesserflaeche"}
-_SKIP = ("Hoehen", "Wald", "Gebaeude", "Fusswege", "Hauptwirtschaftsweg", "Stationierung", "Durchlass", "Landschaft", "Staat")
+_SKIP = ("Hoehen", "Wald", "Gebaeude", "Fusswege", "Hauptwirtschaftsweg", "Stationierung", "Durchlass",
+         "Landschaft", "Staat", "Insel_unter_1", "Insel_1_bis",
+         # zoomed out the borders are enough — state and country names crowd the map
+         "Bundesland", "Landeshauptstadt")
+
+# Boundary lines kept from basemap.de, restyled for the photo
+BORDER_PAINT = {
+    "Grenzen_Staatsgrenze": {              # same weight as the neighbours' borders
+        "line-color": "rgba(255, 255, 255, 0.8)",
+        "line-width": {"stops": [[5, 0.8], [10, 1.4], [16, 2]]},
+    },
+    "Grenzen_Landesgrenze": {
+        "line-color": "rgba(255, 255, 255, 0.75)",
+        "line-width": {"stops": [[5, 0.8], [10, 1.4], [16, 2]]},
+        "line-dasharray": [4, 2],
+    },
+}
+
+# Neighbouring countries (Natural Earth, public domain — scripts/download_naturalearth.py)
+NEIGHBOURS_URL = "/data/europe-labels.geojson"
+_CITY_LAYOUT = {"text-field": "{name}", "text-font": ["Roboto Bold"],
+                "text-size": {"stops": [[4, 11], [8, 14], [12, 16]]}, "text-max-width": 8}
+NEIGHBOUR_LAYERS = [
+    {"id": "Nachbar_Grenzen", "type": "line", "source": "nachbarn",
+     "filter": ["==", ["get", "kind"], "border"],
+     "paint": BORDER_PAINT["Grenzen_Staatsgrenze"]},
+    # capitals and the biggest cities first, smaller ones when zooming in (GL zoom)
+    {"id": "Nachbar_Staedte_gross", "type": "symbol", "source": "nachbarn", "minzoom": 4.5,
+     "filter": ["all", ["==", ["get", "kind"], "city"],
+                ["any", ["==", ["get", "capital"], 1], ["<=", ["get", "rank"], 3]]],
+     "layout": _CITY_LAYOUT, "paint": {}},
+    {"id": "Nachbar_Staedte", "type": "symbol", "source": "nachbarn", "minzoom": 5.5,
+     "filter": ["all", ["==", ["get", "kind"], "city"], ["!=", ["get", "capital"], 1], [">", ["get", "rank"], 3]],
+     "layout": _CITY_LAYOUT, "paint": {}},
+]
 
 TEXT_PAINT = {
     "text-color": "#FFFFFF",
@@ -48,9 +82,12 @@ def _keep(layer: dict) -> bool:
 
 
 def filter_style(style: dict) -> dict:
-    """Labels-only copy of a basemap.de style."""
+    """Labels-only copy of a basemap.de style, plus borders and neighbouring countries."""
     layers = []
     for layer in style["layers"]:
+        if layer.get("id") in BORDER_PAINT:
+            layers.append({**copy.deepcopy(layer), "paint": BORDER_PAINT[layer["id"]], "minzoom": 0})
+            continue
         if not _keep(layer):
             continue
         layer = copy.deepcopy(layer)
@@ -59,13 +96,24 @@ def filter_style(style: dict) -> dict:
         if "icon-image" not in layer.get("layout", {}):
             layer["paint"] = {**layer.get("paint", {}), **TEXT_PAINT}
         layers.append(layer)
+
+    neighbours = copy.deepcopy(NEIGHBOUR_LAYERS)
+    for layer in neighbours[1:]:
+        layer["paint"] = dict(TEXT_PAINT)
+    # Borders first (under all text), neighbour cities with the other names
+    borders = [l for l in layers if l["type"] == "line"]
+    texts = [l for l in layers if l["type"] != "line"]
     return {
         "version": 8,
         "name": "SolarCheck Beschriftung (basemap.de)",
         "glyphs": style["glyphs"],
         "sprite": style["sprite"],
-        "sources": {SOURCE: {**style["sources"][SOURCE], "attribution": ATTRIBUTION}},
-        "layers": layers,
+        "sources": {
+            SOURCE: {**style["sources"][SOURCE], "attribution": ATTRIBUTION},
+            "nachbarn": {"type": "geojson", "data": NEIGHBOURS_URL,
+                         "attribution": "Grenzen/Orte Ausland: Natural Earth"},
+        },
+        "layers": [neighbours[0], *borders, *neighbours[1:], *texts],
     }
 
 

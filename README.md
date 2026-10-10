@@ -42,15 +42,22 @@ requests to Google or CDNs (DSGVO).
 **Map imagery** — no commercial imagery provider is needed:
 - aerial images are the states' open orthophotos (DOP, mostly 20 cm),
   composited per tile by `backend/services/aerial.py`
-  (`/api/tiles/luftbild/{z}/{x}/{y}.webp`, cached in `data/tiles/`);
-  from zoom 12, since some state services render nothing when zoomed out
-- below that, and outside Germany, the basemap.de raster map (BKG, CC BY 4.0)
-- street/place labels on top: the basemap.de vector map filtered to its
-  labels (`backend/services/map_labels.py`, rendered with MapLibre, loaded
-  only in the map view)
+  (`/api/tiles/luftbild/{z}/{x}/{y}.webp`, cached in `data/tiles/`),
+  from zoom 12
+- zoomed out, and behind the orthophotos: Sentinel-2 cloudless 2016 by
+  EOX (CC BY 4.0 — the later years are non-commercial), proxied and cached
+  (`/api/tiles/sentinel/…`).  The orthophotos are a patchwork of flight
+  blocks from different seasons when zoomed out; the Sentinel mosaic is
+  colour-balanced
+- street/place labels and state/country borders on top: the basemap.de
+  vector map filtered to its names and borders
+  (`backend/services/map_labels.py`, rendered with MapLibre, loaded only
+  in the map view); neighbouring countries' borders and cities from
+  Natural Earth (`frontend/data/europe-labels.geojson`, built by
+  `scripts/download_naturalearth.py`)
 
-The browser talks to basemap.de (BKG) directly; orthophotos go through
-our server, so the states never see users' IP addresses.
+The browser talks to basemap.de (BKG, labels) directly; imagery goes
+through our server, so neither the states nor EOX see users' IP addresses.
 
 See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
 the original three-feature MVP; the rooftop calculator has since been removed.
@@ -163,7 +170,7 @@ Settings with passwords go into `backend/.env` (not committed; template:
   going live in Germany.
 - Orthophotos come from 16 state services: the first view of a place
   takes ≈ 1 s per tile, and if a state service is down its area shows the
-  basemap.de map instead.  Neighbouring states were flown in different
+  Sentinel-2 mosaic instead.  Neighbouring states were flown in different
   seasons, so colours can jump at state borders.
 - Nominatim's public instance allows ~1 request/s and Photon's public
   instance is fair-use only — fine for an MVP; self-host both (or use a
