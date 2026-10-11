@@ -51,8 +51,8 @@ def config() -> MailConfig:
         port=int(os.getenv("SMTP_PORT") or 587),
         user=user,
         password=os.getenv("SMTP_PASSWORD") or None,
-        sender=os.getenv("MAIL_FROM") or user or "solarcheck@localhost",
-        admin=os.getenv("MAIL_ADMIN") or os.getenv("MAIL_FROM") or user or "solarcheck@localhost",
+        sender=os.getenv("MAIL_FROM") or user or "arvolt@localhost",
+        admin=os.getenv("MAIL_ADMIN") or os.getenv("MAIL_FROM") or user or "arvolt@localhost",
         outbox=Path(os.getenv("MAIL_OUTBOX") or DEFAULT_OUTBOX),
     )
 

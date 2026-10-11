@@ -23,7 +23,7 @@ from email.utils import formataddr, make_msgid
 from services import mailer
 from services.lead_service import get_lead, record_notification
 
-BRAND = "SolarCheck"
+BRAND = "Arvolt"
 ROLE_LABELS = {
     "owner": "Eigentümer/in",
     "tenant": "Pächter/in bzw. Bewirtschafter/in",

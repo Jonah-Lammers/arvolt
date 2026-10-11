@@ -1,5 +1,5 @@
 /* ================================================================
-   SolarCheck — Flächencheck für Freiflächen-PV
+   Arvolt — Flächencheck für Freiflächen-PV
    Look: Clean-Tech, "Soft UI" — tiefes Naturgrün, helle Mint- und
    Off-White-Flächen, Anthrazit wie Solarmodule, Solar-Gelb nur für
    Handlungsaufforderungen (CTAs).  Große Rundungen, feine Rahmen,
@@ -611,6 +611,8 @@ a {
 .site-footer p { margin: 0.8rem 0 0; }
 .site-footer .sources { font-size: 0.78rem; opacity: 0.7; }
 .brand-footer { font-size: 1.1rem; }
+.brand-meaning { color: #E4EBE6; }
+.brand-meaning em { font-style: normal; font-weight: 700; color: var(--gold-2); }
 
 /* ── App mode: full-screen map + side panel ────────────────────── */
 .app {

@@ -1,6 +1,6 @@
 {
-  "name": "SolarCheck – Flächencheck für Solarparks",
-  "short_name": "SolarCheck",
+  "name": "Arvolt – Flächencheck für Solarparks",
+  "short_name": "Arvolt",
   "description": "Eignung, Netzanschluss und geschätzte Pacht für Ihre Fläche als Solarpark.",
   "lang": "de",
   "start_url": "/",

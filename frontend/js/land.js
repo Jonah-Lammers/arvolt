@@ -1,5 +1,5 @@
 /**
- * SolarCheck — Flächencheck für Freiflächen-PV
+ * Arvolt — Flächencheck für Freiflächen-PV
  *
  * Two views on one page:
  *   Landing  — hero with address search, marketing sections

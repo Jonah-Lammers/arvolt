@@ -1,5 +1,5 @@
 """
-SolarCheck — Freiflächen-PV Suitability Platform (MVP entry point)
+Arvolt — Freiflächen-PV Suitability Platform (MVP entry point)
 """
 
 import os
@@ -70,7 +70,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="SolarCheck — Freiflächen-PV",
+    title="Arvolt — Freiflächen-PV",
     version="0.3.0",
     description="MVP: ground-mounted PV land suitability analysis and lead generation",
     lifespan=lifespan,
@@ -108,7 +108,7 @@ def legacy_land_page():
 
 @app.get("/api/health")
 def root():
-    return {"status": "ok", "message": "SolarCheck Freiflächen-PV API"}
+    return {"status": "ok", "message": "Arvolt Freiflächen-PV API"}
 
 
 # ---------------------------------------------------------------------------

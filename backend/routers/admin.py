@@ -25,7 +25,7 @@ from services.lead_service import STATUSES, get_lead, list_leads, update_lead
 ADMIN_PAGE = Path(__file__).resolve().parent.parent / "templates" / "admin.html"
 
 router = APIRouter(tags=["admin"], include_in_schema=False)
-_basic = HTTPBasic(realm="SolarCheck Admin")
+_basic = HTTPBasic(realm="Arvolt Admin")
 
 
 def require_admin(credentials: Annotated[HTTPBasicCredentials, Depends(_basic)]) -> None:
@@ -37,7 +37,7 @@ def require_admin(credentials: Annotated[HTTPBasicCredentials, Depends(_basic)])
     password_ok = secrets.compare_digest(credentials.password.encode(), password.encode())
     if not (user_ok and password_ok):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong user or password",
-                            headers={"WWW-Authenticate": 'Basic realm="SolarCheck Admin"'})
+                            headers={"WWW-Authenticate": 'Basic realm="Arvolt Admin"'})
 
 
 Admin = Depends(require_admin)

@@ -105,7 +105,7 @@ def filter_style(style: dict) -> dict:
     texts = [l for l in layers if l["type"] != "line"]
     return {
         "version": 8,
-        "name": "SolarCheck Beschriftung (basemap.de)",
+        "name": "Arvolt Beschriftung (basemap.de)",
         "glyphs": style["glyphs"],
         "sprite": style["sprite"],
         "sources": {

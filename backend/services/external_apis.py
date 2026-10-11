@@ -29,7 +29,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-USER_AGENT = os.getenv("SOLARCHECK_USER_AGENT", "SolarCheck-MVP/0.2")
+USER_AGENT = os.getenv("SOLARCHECK_USER_AGENT", "Arvolt/0.3")
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 PHOTON_URL = os.getenv("SOLARCHECK_PHOTON_URL", "https://photon.komoot.io/api/")
 GERMANY_BBOX = "5.8,47.2,15.1,55.1"     # lon/lat — Photon's bbox filter

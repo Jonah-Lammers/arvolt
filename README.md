@@ -1,4 +1,6 @@
-# SolarCheck — Freiflächen-PV Suitability (MVP)
+# Arvolt — Freiflächen-PV Suitability (MVP)
+
+*Arvolt*: Latin *arvum* (arable land) + volt.  Formerly "SolarCheck".
 
 Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 
