@@ -3,17 +3,17 @@
     <clipPath id="tile"><rect width="64" height="64" rx="15"/></clipPath>
   </defs>
   <g clip-path="url(#tile)">
-    <rect width="64" height="64" fill="#1F3D2B"/>
+    <rect width="64" height="64" fill="#16402A"/>
     <!-- sun -->
-    <circle cx="32" cy="27" r="10" fill="#E9B949"/>
-    <g stroke="#E9B949" stroke-width="3" stroke-linecap="round">
+    <circle cx="32" cy="27" r="10" fill="#F7BE16"/>
+    <g stroke="#F7BE16" stroke-width="3" stroke-linecap="round">
       <path d="M32 9v4M17 15l3 3M47 15l-3 3M12 28h4M48 28h4"/>
     </g>
     <!-- field with furrows converging to the horizon -->
-    <rect y="40" width="64" height="24" fill="#4F7A4A"/>
-    <g stroke="#C9A227" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <rect y="40" width="64" height="24" fill="#2E8B4A"/>
+    <g stroke="#E5A800" stroke-width="2.6" stroke-linecap="round" fill="none">
       <path d="M24 40 12 64M32 40v24M40 40l12 24"/>
     </g>
-    <path d="M0 40h64" stroke="#E8DFC8" stroke-width="2.5"/>
+    <path d="M0 40h64" stroke="#DDF1DA" stroke-width="2.5"/>
   </g>
 </svg>

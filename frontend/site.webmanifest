@@ -1,0 +1,16 @@
+{
+  "name": "SolarCheck – Flächencheck für Solarparks",
+  "short_name": "SolarCheck",
+  "description": "Eignung, Netzanschluss und geschätzte Pacht für Ihre Fläche als Solarpark.",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F0",
+  "theme_color": "#16402A",
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
