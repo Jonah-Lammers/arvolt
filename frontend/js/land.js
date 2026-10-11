@@ -1406,10 +1406,35 @@ updateCalc();
 const ba = $("ba");
 const baRange = $("ba-range");
 
-baRange.addEventListener("input", () => {
-  ba.style.setProperty("--pos", `${baRange.value}%`);
+function setBeforeAfter(pct) {
+  pct = Math.min(100, Math.max(0, pct));
+  ba.style.setProperty("--pos", `${pct}%`);
+  baRange.value = Math.round(pct);
   ba.classList.remove("is-hinting");
+}
+
+// Keyboard (arrow keys) and screen readers
+baRange.addEventListener("input", () => setBeforeAfter(Number(baRange.value)));
+
+// Grab anywhere in the image and drag — mouse, pen and touch
+function pointerToPct(e) {
+  const rect = ba.getBoundingClientRect();
+  return ((e.clientX - rect.left) / rect.width) * 100;
+}
+
+ba.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  ba.setPointerCapture(e.pointerId);
+  ba.classList.add("is-dragging");
+  setBeforeAfter(pointerToPct(e));
+  e.preventDefault();                // no text/image selection while dragging
 });
+ba.addEventListener("pointermove", (e) => {
+  if (ba.classList.contains("is-dragging")) setBeforeAfter(pointerToPct(e));
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  ba.addEventListener(type, () => ba.classList.remove("is-dragging"));
+}
 
 /** Nudge the handle once so people notice they can drag it. */
 function hintBeforeAfter() {
