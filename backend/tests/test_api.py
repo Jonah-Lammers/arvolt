@@ -126,3 +126,21 @@ def test_aerial_tile_routes_validate_input(client):
     assert client.get("/api/tiles/luftbild/14/8553/5397.webp").status_code == 503
     assert client.get("/api/tiles/sentinel/15/1/1.jpg").status_code == 404
     assert client.get("/api/tiles/sentinel/6/33/21.jpg").status_code == 503
+
+
+def test_start_page_has_share_preview_and_structured_data(client):
+    import json
+    import re
+
+    page = client.get("/").text
+    for tag in ('property="og:title"', 'property="og:image"', 'name="twitter:card"', 'rel="canonical"'):
+        assert tag in page
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    data = json.loads(blocks[0])
+    faq = next(item for item in data if item["@type"] == "FAQPage")
+    # structured FAQ must match the visible FAQ (Google requires it)
+    faq_section = page[page.index('<div class="faq'):page.index('<!-- Closing CTA -->')]
+    assert len(faq["mainEntity"]) == faq_section.count("<summary>")
+    assert client.get("/robots.txt").status_code == 200
+    assert client.get("/sitemap.xml").status_code == 200
+    assert client.get("/img/og-image.jpg").status_code == 200

@@ -64,6 +64,16 @@ through our server, so neither the states nor EOX see users' IP addresses.
 See `freiflächen_pv_design.md` for the analysis design. `architecture.md` describes
 the original three-feature MVP; the rooftop calculator has since been removed.
 
+## Sharing & search engines
+
+`index.html` carries Open Graph/Twitter tags (preview image
+`frontend/img/og-image.jpg`, 1200 × 630), a canonical URL and JSON-LD
+(WebSite, WebApplication, FAQPage — generated from the visible FAQ; a
+test checks they match).  `robots.txt` and `sitemap.xml` sit in
+`frontend/`.  All of them use **https://arvolt.de** — change it there if
+the site goes live under another domain.  Previews only appear once the
+site is publicly reachable (WhatsApp & co. fetch the image themselves).
+
 ## Setup
 
 ```bash
