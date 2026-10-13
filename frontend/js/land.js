@@ -818,6 +818,7 @@ let flstSelected = null;       // highlight of the assessed Flurstück(e)
 const flstSelection = new Map();  // fsk → clicked point; neighbouring plots are assessed together
 let flstLastData = null;       // last successful assessment (restored if an addition fails)
 let flstRequest = 0;           // ignore answers to outdated requests
+let fitAfterLoad = false;      // zoom to the selection once (opened from a shared link)
 const FLST_MAX = 20;
 let flstTimer = null;
 let flstController = null;
@@ -923,6 +924,7 @@ function toggleFlurstueck(fsk, latlng) {
 function clearFlstSelection() {
   flstSelection.clear();
   flstLastData = null;
+  updateShareUrl();
   flstRequest++;
   if (flstSelected && map) map.removeLayer(flstSelected);
   flstSelected = null;
@@ -969,16 +971,79 @@ async function assessSelection(added = null) {
       return;
     }
 
-    // Keep the map selection in sync with what the server found
-    const found = new Set(data.fsks);
-    for (const fsk of [...flstSelection.keys()]) if (!found.has(fsk)) flstSelection.delete(fsk);
+    // Rebuild the selection from what the server found: Flurstückskennzeichen
+    // as keys and a stable point inside each plot (used in shareable links)
+    flstSelection.clear();
+    for (const p of data.parcels) flstSelection.set(p.fsk, { lat: p.point[0], lng: p.point[1] });
     flstLastData = data;
     renderFlstSelection(data);
+    updateShareUrl();
+    if (fitAfterLoad) {
+      fitAfterLoad = false;
+      const bounds = flstSelected.getBounds();
+      const zoom = Math.max(FLST_MIN_ZOOM, Math.min(17, map.getBoundsZoom(bounds.pad(0.15))));
+      map.setView(bounds.getCenter(), zoom, { animate: false });   // ≥ 15 so the Flurstück outlines show
+    }
     setFlstStatus("Weitere Flurstücke anklicken, um sie hinzuzufügen");
   } catch (err) {
     if (request !== flstRequest) return;
     parcelCard.innerHTML = `<p class="panel-loading">Die Flurstücke konnten nicht geprüft werden. Bitte versuchen Sie es erneut.</p>`;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Shareable link: ?f=lat,lng_lat,lng — one point inside each selected Flurstück
+// ---------------------------------------------------------------------------
+const SHARE_PARAM = "f";
+
+function updateShareUrl() {
+  // Written by hand: URLSearchParams would encode the commas (%2C) — links stay readable
+  const value = [...flstSelection.values()]
+    .map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join("_");
+  const query = flstSelection.size ? `?${SHARE_PARAM}=${value}` : "";
+  history.replaceState(history.state, "", `${location.pathname}${query}${location.hash}`);
+}
+
+/** Points from a shared link, or [] (malformed entries are ignored). */
+function sharedPoints() {
+  const raw = new URL(location.href).searchParams.get(SHARE_PARAM);
+  if (!raw) return [];
+  return raw.split(/[_|]/).map((pair) => pair.split(",").map(Number))
+    .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) &&
+                            Math.abs(lat) <= 90 && Math.abs(lng) <= 180)
+    .slice(0, FLST_MAX)
+    .map(([lat, lng]) => ({ lat, lng }));
+}
+
+function openSharedSelection() {
+  const points = sharedPoints();
+  if (!points.length) return false;
+  enterApp();
+  points.forEach((p, i) => flstSelection.set(`link-${i}`, p));
+  fitAfterLoad = true;
+  map.setView([points[0].lat, points[0].lng], 16);
+  assessSelection();
+  return true;
+}
+
+function wireShareButton(root, data) {
+  const button = root.querySelector(".share-btn");
+  if (!button) return;
+  button.addEventListener("click", async () => {
+    const url = location.href;
+    const title = `${data.title} — Arvolt Flächencheck`;
+    if (navigator.share) {                      // phones: native share sheet (WhatsApp, Mail …)
+      try { await navigator.share({ title, text: `${data.title}: Eignung und geschätzte Pacht`, url }); } catch (e) {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      button.querySelector("span").textContent = "Link kopiert ✓";
+      setTimeout(() => { button.querySelector("span").textContent = "Link teilen"; }, 2500);
+    } catch (err) {
+      window.prompt("Link zum Kopieren:", url);
+    }
+  });
 }
 
 function renderFlstSelection(data) {
@@ -995,6 +1060,7 @@ function renderFlstSelection(data) {
   parcelCard.innerHTML = flstCardHtml(data);
   if (data.suitable) wireLeaseBox(parcelCard, data);
   wireReportBox(parcelCard);
+  wireShareButton(parcelCard, data);
   parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data));
   parcelCard.querySelectorAll("[data-remove-fsk]").forEach((btn) =>
     btn.addEventListener("click", () => toggleFlurstueck(btn.dataset.removeFsk)));
@@ -1059,6 +1125,7 @@ function flstCardHtml(d) {
       <ul class="fact-list">${reasons}</ul>
       ${list}
       <p class="parcel-energy">Tipp: Die farbigen Flächen auf der Karte sind geeignet — vielleicht gehört Ihnen auch ein Nachbarflurstück.</p>
+      <div class="share-row">${SHARE_BUTTON}</div>
       ${meta}`;
   }
 
@@ -1087,10 +1154,16 @@ function flstCardHtml(d) {
 
     <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für ${many ? "diese Flurstücke" : "dieses Flurstück"} anfragen</button>
     ${reportBoxHtml()}
+    <div class="share-row">${SHARE_BUTTON}</div>
     ${meta}
     ${DISCLAIMER}
   `;
 }
+
+const SHARE_BUTTON = `<button type="button" class="btn btn-outline btn-block share-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+        <span>Link teilen</span>
+      </button>`;
 
 /** "Bericht als PDF per E-Mail" — lead magnet next to the offer request. */
 function reportBoxHtml() {
@@ -1634,4 +1707,4 @@ function hintBeforeAfter() {
 // ---------------------------------------------------------------------------
 // Start: deep link to the map view (#karte) opens the app directly
 // ---------------------------------------------------------------------------
-if (location.hash === APP_HASH) enterApp();
+if (!openSharedSelection() && location.hash === APP_HASH) enterApp();

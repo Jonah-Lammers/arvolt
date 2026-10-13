@@ -1376,6 +1376,18 @@ a {
 }
 .flst-clear:hover { color: var(--low); }
 
+/* Share link */
+.share-row { margin-top: 0.6rem; }
+.share-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* PDF report by e-mail */
 .report-box { margin-top: 0.6rem; }
 .report-toggle svg {

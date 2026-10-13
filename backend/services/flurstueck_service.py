@@ -109,8 +109,11 @@ def _parcel_summary(parcel: dict, pieces: gpd.GeoDataFrame) -> dict:
     geom = parcel["geometry"]
     inside = pieces.geometry.intersection(geom).area.sum() if not pieces.empty else 0.0
     share = min(1.0, inside / geom.area) if geom.area else 0.0
+    # a point guaranteed inside the Flurstück — used for shareable links
+    point = gpd.GeoSeries([geom.representative_point()], crs=METRIC_CRS).to_crs("EPSG:4326").iloc[0]
     return {
         "fsk": parcel["fsk"],
+        "point": [round(point.y, 6), round(point.x, 6)],
         "title": _title(parcel),
         "number": parcel.get("number"),
         "gemarkung": parcel.get("gemarkung"),
