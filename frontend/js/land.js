@@ -348,8 +348,7 @@ function clearResults() {
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
   setSelectedLayer(null);
-  if (flstSelected && map) map.removeLayer(flstSelected);
-  flstSelected = null;
+  clearFlstSelection();
   parcelCard.classList.add("hidden");
   leadCard.classList.add("hidden");
   resultsCard.classList.add("hidden");
@@ -815,7 +814,11 @@ function addLegend() {
 // Flurstücke — cadastral parcels for the visible map, when zoomed in
 // ---------------------------------------------------------------------------
 let flstLayer = null;
-let flstSelected = null;       // highlight of the assessed Flurstück
+let flstSelected = null;       // highlight of the assessed Flurstück(e)
+const flstSelection = new Map();  // fsk → clicked point; neighbouring plots are assessed together
+let flstLastData = null;       // last successful assessment (restored if an addition fails)
+let flstRequest = 0;           // ignore answers to outdated requests
+const FLST_MAX = 20;
 let flstTimer = null;
 let flstController = null;
 let flstStatus = null;         // Leaflet control with hints ("Klicken Sie …")
@@ -876,7 +879,7 @@ async function loadFlurstuecke() {
         layer.bindTooltip(flstLabel(feature.properties), { sticky: true });
         layer.on("click", (e) => {
           L.DomEvent.stopPropagation(e);   // don't move the search centre
-          assessFlurstueck(e.latlng);
+          toggleFlurstueck(feature.properties.fsk, e.latlng);
         });
         layer.on("mouseover", () => layer.setStyle({ weight: 3, fillOpacity: 0.12, fillColor: "#FFFFFF" }));
         layer.on("mouseout", () => flstLayer.resetStyle(layer));
@@ -888,20 +891,53 @@ async function loadFlurstuecke() {
     const missing = data.unavailable_states.length
       ? `Für ${data.unavailable_states.join(", ")} sind Flurstücke noch nicht frei verfügbar.`
       : "";
-    setFlstStatus(missing || (data.features.length ? "Klicken Sie auf Ihr Flurstück" : ""));
+    setFlstStatus(missing || (!data.features.length ? "" : flstSelection.size
+      ? "Weitere Flurstücke anklicken, um sie hinzuzufügen"
+      : "Klicken Sie auf Ihr Flurstück"));
   } catch (err) {
     if (err.name !== "AbortError") setFlstStatus("");
   }
 }
 
-async function assessFlurstueck(latlng) {
+/** Click on a Flurstück: add it to the selection, or remove it if already selected. */
+function toggleFlurstueck(fsk, latlng) {
   hideError();
+  if (flstSelection.has(fsk)) {
+    flstSelection.delete(fsk);
+  } else {
+    if (flstSelection.size >= FLST_MAX) {
+      showError(`Maximal ${FLST_MAX} Flurstücke auf einmal — für größere Flächen nutzen Sie bitte die farbigen Flächen.`);
+      return;
+    }
+    flstSelection.set(fsk, latlng);
+  }
+  if (flstSelection.size === 0) {
+    clearFlstSelection();
+    parcelCard.classList.add("hidden");
+    leadCard.classList.add("hidden");
+    return;
+  }
+  assessSelection(flstSelection.has(fsk) ? fsk : null);
+}
+
+function clearFlstSelection() {
+  flstSelection.clear();
+  flstLastData = null;
+  flstRequest++;
+  if (flstSelected && map) map.removeLayer(flstSelected);
+  flstSelected = null;
+}
+
+/** Assess all selected Flurstücke together; `added` = fsk of the one just added. */
+async function assessSelection(added = null) {
   leadCard.classList.add("hidden");
   setSelectedLayer(null);
+  const request = ++flstRequest;
+  const n = flstSelection.size;
 
   parcelCard.innerHTML =
     `<div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>` +
-    `<p class="panel-loading">Flurstück wird geprüft …</p>`;
+    `<p class="panel-loading">${n === 1 ? "Flurstück wird" : `${n} Flurstücke werden`} geprüft …</p>`;
   parcelCard.classList.remove("hidden");
   parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -909,28 +945,85 @@ async function assessFlurstueck(latlng) {
     const res = await fetch(`${API_BASE}/api/cadastre/assess`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lat: latlng.lat, lng: latlng.lng }),
+      body: JSON.stringify({ points: [...flstSelection.values()].map((p) => ({ lat: p.lat, lng: p.lng })) }),
     });
     const data = await res.json();
+    if (request !== flstRequest) return;        // the selection changed meanwhile
 
+    if (data.status === "too_far" && added) {
+      flstSelection.delete(added);
+      showError(`Dieses Flurstück liegt zu weit von Ihrer Auswahl entfernt (max. ${fmt(data.max_km)} km). ` +
+                "Prüfen Sie entfernte Flächen bitte einzeln.");
+      if (flstLastData) renderFlstSelection(flstLastData);
+      else parcelCard.classList.add("hidden");
+      return;
+    }
     if (data.status !== "ok") {
-      parcelCard.innerHTML = flstUnavailableHtml(data);
+      if (added) flstSelection.delete(added);
+      if (flstLastData) {
+        renderFlstSelection(flstLastData);
+        showError("An dieser Stelle wurde kein Flurstück gefunden.");
+      } else {
+        parcelCard.innerHTML = flstUnavailableHtml(data);
+      }
       return;
     }
 
-    if (flstSelected) map.removeLayer(flstSelected);
-    flstSelected = L.geoJSON(data.geometry, {
-      style: { color: "#E9B949", weight: 4, opacity: 1, fillColor: "#E9B949", fillOpacity: 0.18 },
+    // Keep the map selection in sync with what the server found
+    const found = new Set(data.fsks);
+    for (const fsk of [...flstSelection.keys()]) if (!found.has(fsk)) flstSelection.delete(fsk);
+    flstLastData = data;
+    renderFlstSelection(data);
+    setFlstStatus("Weitere Flurstücke anklicken, um sie hinzuzufügen");
+  } catch (err) {
+    if (request !== flstRequest) return;
+    parcelCard.innerHTML = `<p class="panel-loading">Die Flurstücke konnten nicht geprüft werden. Bitte versuchen Sie es erneut.</p>`;
+  }
+}
+
+function renderFlstSelection(data) {
+  if (flstSelected) map.removeLayer(flstSelected);
+  flstSelected = L.geoJSON(
+    { type: "FeatureCollection", features: data.parcels.map((p) => ({ type: "Feature", geometry: p.geometry, properties: {} })) },
+    {
+      style: { color: "#F7BE16", weight: 4, opacity: 1, fillColor: "#F7BE16", fillOpacity: 0.2 },
       className: "flst-selected",
       interactive: false,
-    }).addTo(map);
+    },
+  ).addTo(map);
 
-    parcelCard.innerHTML = flstCardHtml(data);
-    if (data.suitable) wireLeaseBox(parcelCard, data);
-    parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data, latlng));
-  } catch (err) {
-    parcelCard.innerHTML = `<p class="panel-loading">Das Flurstück konnte nicht geprüft werden. Bitte versuchen Sie es erneut.</p>`;
-  }
+  parcelCard.innerHTML = flstCardHtml(data);
+  if (data.suitable) wireLeaseBox(parcelCard, data);
+  parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data));
+  parcelCard.querySelectorAll("[data-remove-fsk]").forEach((btn) =>
+    btn.addEventListener("click", () => toggleFlurstueck(btn.dataset.removeFsk)));
+  parcelCard.querySelector(".flst-clear")?.addEventListener("click", () => {
+    clearFlstSelection();
+    parcelCard.classList.add("hidden");
+    leadCard.classList.add("hidden");
+    setFlstStatus("Klicken Sie auf Ihr Flurstück");
+  });
+}
+
+/** Selected Flurstücke with their suitable share and a remove button. */
+function flstListHtml(d) {
+  const rows = d.parcels.map((p) => `
+      <li>
+        <div>
+          <strong>Flurstück ${esc(p.number)}</strong>
+          <span>${p.flur != null ? `Flur ${p.flur} · ` : ""}${fmt(p.area_ha, 2)} ha</span>
+        </div>
+        <span class="flst-pct ${p.suitable_pct >= 50 ? "ok" : "no"}">${fmt(p.suitable_pct)} % geeignet</span>
+        <button type="button" class="flst-remove" data-remove-fsk="${esc(p.fsk)}"
+                aria-label="Flurstück ${esc(p.number)} aus der Auswahl entfernen">&times;</button>
+      </li>`).join("");
+  return `
+    <ul class="flst-list">${rows}</ul>
+    <p class="flst-add">
+      <span class="flst-add-icon" aria-hidden="true">+</span>
+      Gehören Ihnen Nachbarflurstücke? Einfach auf der Karte anklicken &mdash; sie werden gemeinsam bewertet.
+    </p>
+    ${d.count > 1 ? `<button type="button" class="flst-clear">Auswahl leeren</button>` : ""}`;
 }
 
 function flstUnavailableHtml(d) {
@@ -943,19 +1036,27 @@ function flstUnavailableHtml(d) {
 }
 
 function flstCardHtml(d) {
-  const sub = [d.gemarkung ? `Gemarkung ${esc(d.gemarkung)}` : null,
-               d.flur != null ? `Flur ${d.flur}` : null,
-               `${fmt(d.area_ha, 2)} ha`].filter(Boolean).join(" · ");
-  const meta = `<p class="flst-meta">Flurstückskennzeichen ${esc(d.fsk)} · ${esc(d.attribution.join(", "))}</p>`;
+  const many = d.count > 1;
+  const gemarkungen = [...new Set(d.parcels.map((p) => p.gemarkung).filter(Boolean))];
+  const sub = many
+    ? [gemarkungen.length === 1 ? `Gemarkung ${esc(gemarkungen[0])}` : null, `${fmt(d.area_ha, 2)} ha zusammen`].filter(Boolean).join(" · ")
+    : [d.gemarkung ? `Gemarkung ${esc(d.gemarkung)}` : null,
+       d.flur != null ? `Flur ${d.flur}` : null,
+       `${fmt(d.area_ha, 2)} ha`].filter(Boolean).join(" · ");
+  const heading = many ? `${d.count} Flurstücke` : `Flurstück ${esc(d.number)}`;
+  const these = many ? "dieser Flurstücke" : "dieses Flurstücks";
+  const meta = `<p class="flst-meta">Flurstückskennzeichen ${d.fsks.map(esc).join(", ")} · ${esc(d.attribution.join(", "))}</p>`;
+  const list = flstListHtml(d);
 
   if (!d.suitable) {
     const reasons = d.reasons.map((r) => fact("warn", "Nicht geeignet", esc(r))).join("");
     return `
       <div class="parcel-header">
-        <div><h2>Flurstück ${esc(d.number)}</h2><p class="parcel-sub">${sub}</p></div>
+        <div><h2>${heading}</h2><p class="parcel-sub">${sub}</p></div>
         <span class="suitability-badge low">Nicht geeignet</span>
       </div>
       <ul class="fact-list">${reasons}</ul>
+      ${list}
       <p class="parcel-energy">Tipp: Die farbigen Flächen auf der Karte sind geeignet — vielleicht gehört Ihnen auch ein Nachbarflurstück.</p>
       ${meta}`;
   }
@@ -966,12 +1067,16 @@ function flstCardHtml(d) {
     facts.push(fact("warn", "Größe", `Die zusammenhängende geeignete Fläche ist nur ${fmt(d.block_ha, 1)} ha groß — unter 5 ha schwer vermarktbar.`));
   } else if (d.suitable_ha < 5) {
     facts.push(fact("good", "Größe", `Teil einer zusammenhängenden Fläche von ${fmt(d.block_ha)} ha — gemeinsam mit Nachbarflurstücken gut vermarktbar.`));
+  } else if (many) {
+    facts.push(fact("good", "Größe", `Zusammen ${fmt(d.suitable_ha, 1)} ha geeignete Fläche — eine gut vermarktbare Größe.`));
   }
 
   return `
-    ${cardHeaderHtml(`Flurstück ${esc(d.number)}`, sub, d.parcel_score, rating)}
+    ${cardHeaderHtml(heading, sub, d.parcel_score, rating)}
 
-    <p class="flst-share"><strong><span data-count="${d.suitable_pct}">${fmt(d.suitable_pct)}</span> %</strong> (${fmt(d.suitable_ha, 2)} ha) dieses Flurstücks
+    ${list}
+
+    <p class="flst-share"><strong><span data-count="${d.suitable_pct}">${fmt(d.suitable_pct)}</span> %</strong> (${fmt(d.suitable_ha, 2)} ha) ${these}
       sind für einen Solarpark geeignet.</p>
 
     ${leaseBoxHtml(d, `für die geeignete Fläche (${fmt(d.suitable_ha, 2)} ha)`)}
@@ -979,19 +1084,19 @@ function flstCardHtml(d) {
 
     <ul class="fact-list">${facts.join("")}</ul>
 
-    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für dieses Flurstück anfragen</button>
+    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für ${many ? "diese Flurstücke" : "dieses Flurstück"} anfragen</button>
     ${meta}
     ${DISCLAIMER}
   `;
 }
 
-function openFlstLeadForm(d, latlng) {
+function openFlstLeadForm(d) {
   leadFlst = d;
   leadParcel = null;
-  leadCentre = latlng;
+  leadCentre = [...flstSelection.values()][0] || null;
   leadContext.textContent =
     `Anfrage für ${d.title} (${fmt(d.area_ha, 2)} ha, davon ${fmt(d.suitable_ha, 2)} ha geeignet). ` +
-    `Wir leiten Ihre Anfrage mit dem Flurstückskennzeichen an passende Projektierer weiter.`;
+    `Wir leiten Ihre Anfrage mit ${d.count > 1 ? "den Flurstückskennzeichen" : "dem Flurstückskennzeichen"} an passende Projektierer weiter.`;
   leadSection.classList.remove("hidden");
   leadSuccess.classList.add("hidden");
   leadCard.classList.remove("hidden");
@@ -1002,6 +1107,7 @@ function flstPayload(d) {
   return {
     kind: "flurstueck",
     fsk: d.fsk,
+    fsks: d.fsks,
     title: d.title,
     area_ha: d.area_ha,
     suitable_ha: d.suitable_ha,
@@ -1035,6 +1141,7 @@ function setSelectedLayer(layer) {
 }
 
 function selectParcel(feature, layer, clickLatLng = null) {
+  clearFlstSelection();
   setSelectedLayer(layer);
 
   leadCard.classList.add("hidden");

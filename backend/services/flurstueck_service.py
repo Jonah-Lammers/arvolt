@@ -1,5 +1,9 @@
 """
-Service: Assess one Flurstück (cadastral parcel)
+Service: Assess one or several Flurstücke (cadastral parcels)
+
+Landowners usually own neighbouring plots, so a selection of up to
+MAX_PARCELS Flurstücke is assessed together (combined geometry, one
+pipeline run); a single Flurstück is the special case of one.
 
 1. Find the Flurstück at the clicked point (state WFS, services/cadastre.py)
 2. Run the normal suitability pipeline for a small circle around it
@@ -19,6 +23,7 @@ import math
 
 import geopandas as gpd
 import pandas as pd
+from shapely import unary_union
 
 from services import analysis_service as svc
 from services.alkis_landuse import alkis_landuse
@@ -29,6 +34,8 @@ from services.lease import estimate_lease
 MARGIN_KM = 1.0          # pipeline circle = Flurstück extent + margin
 MIN_RADIUS_KM = 1.5
 MIN_SUITABLE_M2 = 500    # below this the Flurstück counts as "not suitable"
+MAX_PARCELS = 20         # Flurstücke in one selection
+MAX_SELECTION_KM = 3.0   # selection must fit in this radius (neighbouring plots, fast analysis)
 
 # ALKIS labels (bez, or nutzart without bez) that count as suitable land
 _SUITABLE_LABELS = {"Ackerland", "Grünland", "Brachland", "Landwirtschaft",
@@ -97,43 +104,93 @@ def _unsuitable_reasons(geom, protected: gpd.GeoDataFrame) -> list[str]:
     return reasons
 
 
+def _parcel_summary(parcel: dict, pieces: gpd.GeoDataFrame) -> dict:
+    """Per-Flurstück figures inside a multi-selection."""
+    geom = parcel["geometry"]
+    inside = pieces.geometry.intersection(geom).area.sum() if not pieces.empty else 0.0
+    share = min(1.0, inside / geom.area) if geom.area else 0.0
+    return {
+        "fsk": parcel["fsk"],
+        "title": _title(parcel),
+        "number": parcel.get("number"),
+        "gemarkung": parcel.get("gemarkung"),
+        "flur": parcel.get("flur"),
+        "area_ha": parcel["area_ha"],
+        "suitable_ha": round(parcel["area_ha"] * share, 2),
+        "suitable_pct": round(share * 100),
+        "geometry": _wgs84_geometry(geom),
+    }
+
+
+def _selection_title(parcels: list[dict]) -> str:
+    if len(parcels) == 1:
+        return _title(parcels[0])
+    gemarkungen = {p.get("gemarkung") for p in parcels if p.get("gemarkung")}
+    where = f" in der Gemarkung {gemarkungen.pop()}" if len(gemarkungen) == 1 else ""
+    return f"{len(parcels)} Flurstücke{where}"
+
+
 def assess_flurstueck(lat: float, lng: float) -> dict:
     """Assessment of the Flurstück at (lat, lng) — see module docstring."""
-    parcel, state = cadastre.parcel_at(lat, lng)
-    state_name = STATE_NAMES.get(state, state)
+    return assess_flurstuecke([(lat, lng)])
 
-    if parcel is None:
-        if state is None:
-            status = "outside"          # not in Germany
-        elif state not in SOURCES or not cadastre.available:
-            status = "unavailable"      # state has no open parcel service
-        else:
-            status = "not_found"        # e.g. clicked on a road gap
-        return {"status": status, "state": state, "state_name": state_name}
 
-    geom = parcel["geometry"]
-    centroid = gpd.GeoSeries([geom.centroid], crs=METRIC_CRS).to_crs("EPSG:4326").iloc[0]
-    extent_km = max(
-        math.dist((geom.centroid.x, geom.centroid.y), corner) for corner in geom.envelope.exterior.coords
-    ) / 1000
+def assess_flurstuecke(points: list[tuple[float, float]]) -> dict:
+    """
+    Joint assessment of the Flurstücke at `points` (lat, lng) — a landowner's
+    neighbouring plots: one pipeline run around all of them, combined
+    suitable area and lease, plus the figures per Flurstück.
+    """
+    parcels, states, first_status = [], [], None
+    for lat, lng in points[:MAX_PARCELS]:
+        parcel, state = cadastre.parcel_at(lat, lng)
+        if parcel is None:
+            if first_status is None:
+                if state is None:
+                    first_status = ("outside", state)          # not in Germany
+                elif state not in SOURCES or not cadastre.available:
+                    first_status = ("unavailable", state)      # state has no open parcel service
+                else:
+                    first_status = ("not_found", state)        # e.g. clicked on a road gap
+            continue
+        if all(p["fsk"] != parcel["fsk"] for p in parcels):    # same Flurstück clicked twice
+            parcels.append(parcel)
+            states.append(state)
+
+    if not parcels:
+        status, state = first_status
+        return {"status": status, "state": state, "state_name": STATE_NAMES.get(state, state)}
+
+    geom = unary_union([p["geometry"] for p in parcels])
+    centre = geom.centroid
+    extent_km = max(math.dist((centre.x, centre.y), corner) for corner in geom.envelope.exterior.coords) / 1000
+    if extent_km > MAX_SELECTION_KM:
+        return {"status": "too_far", "state": states[0], "state_name": STATE_NAMES.get(states[0], states[0]),
+                "max_km": MAX_SELECTION_KM}
     radius_km = max(MIN_RADIUS_KM, extent_km + MARGIN_KM)
 
+    centroid = gpd.GeoSeries([centre], crs=METRIC_CRS).to_crs("EPSG:4326").iloc[0]
     area = svc.score_area(centroid.y, centroid.x, radius_km)
     blocks = area.parcels
 
+    first = parcels[0]
+    official_ha = sum(p["area_ha"] for p in parcels)
+    used_states = list(dict.fromkeys(states))
     result = {
         "status": "ok",
-        "state": state,
-        "state_name": state_name,
-        "fsk": parcel["fsk"],
-        "title": _title(parcel),
-        "gemarkung": parcel.get("gemarkung"),
-        "gemarkung_nr": parcel.get("gemarkung_nr"),
-        "flur": parcel.get("flur"),
-        "number": parcel.get("number"),
-        "area_ha": parcel["area_ha"],
+        "state": states[0],
+        "state_name": STATE_NAMES.get(states[0], states[0]),
+        "count": len(parcels),
+        "fsk": first["fsk"],
+        "fsks": [p["fsk"] for p in parcels],
+        "title": _selection_title(parcels),
+        "gemarkung": first.get("gemarkung"),
+        "gemarkung_nr": first.get("gemarkung_nr"),
+        "flur": first.get("flur"),
+        "number": first.get("number") if len(parcels) == 1 else ", ".join(str(p.get("number")) for p in parcels),
+        "area_ha": round(official_ha, 4),
         "geometry": _wgs84_geometry(geom),
-        "attribution": attributions([state]),
+        "attribution": attributions(used_states),
         "specific_yield_kwh_per_kwp": round(area.yield_kwh) if area.yield_kwh else None,
     }
 
@@ -145,6 +202,8 @@ def assess_flurstueck(lat: float, lng: float) -> dict:
             how="intersection", keep_geom_type=True,
         )
         pieces = pieces[pieces.area >= 1]
+
+    result["parcels"] = [_parcel_summary(p, pieces) for p in parcels]
 
     suitable_m2 = pieces.area.sum() if not pieces.empty else 0.0
     if suitable_m2 < MIN_SUITABLE_M2:
@@ -162,9 +221,9 @@ def assess_flurstueck(lat: float, lng: float) -> dict:
     def weighted(col):
         return svc._area_weighted(pieces[col], w)
 
-    # Official (ALKIS) area × geometric share — never more than the parcel itself
-    suitable_share = min(1.0, suitable_m2 / geom.area)
-    suitable_ha = round(parcel["area_ha"] * suitable_share, 2)
+    # Official (ALKIS) areas × geometric shares — never more than the parcels themselves
+    suitable_ha = round(sum(p["suitable_ha"] for p in result["parcels"]), 2)
+    suitable_share = min(1.0, suitable_ha / official_ha) if official_ha else 0.0
     score = round(weighted("parcel_score"), 2)
     eeg_share = weighted("eeg_share")
     restricted_share = weighted("restricted_share")
@@ -176,7 +235,7 @@ def assess_flurstueck(lat: float, lng: float) -> dict:
         restricted_share=restricted_share, terrain_score=terrain_score,
     )
 
-    # The block the Flurstück mostly belongs to — decides whether a park is realistic
+    # The block the selection mostly belongs to — decides whether a park is realistic
     main = pieces.loc[w.idxmax()]
     block = blocks[blocks["parcel_id"] == main["parcel_id"]].iloc[0]
     grid = pieces.dropna(subset=["grid_km"])

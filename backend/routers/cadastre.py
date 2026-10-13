@@ -3,7 +3,7 @@ Router: Cadastral parcels (Flurstücke)
 Prefix: /api/cadastre
 
 - GET  /parcels  Flurstück outlines for the current map view (zoomed in)
-- POST /assess   suitability + lease estimate for the Flurstück at a point
+- POST /assess   suitability + lease estimate for the Flurstück(e) at one or more points
 """
 
 import json
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from shapely.geometry import box
 
 from services.cadastre import MAX_BBOX_KM2, STATE_NAMES, attributions, cadastre
-from services.flurstueck_service import assess_flurstueck
+from services.flurstueck_service import MAX_PARCELS, assess_flurstuecke
 from services.geo_data import METRIC_CRS
 
 router = APIRouter(prefix="/api/cadastre", tags=["cadastre"])
@@ -49,12 +49,24 @@ def parcels(
     }
 
 
-class AssessRequest(BaseModel):
+class Point(BaseModel):
     lat: float = Field(..., ge=-90, le=90)
     lng: float = Field(..., ge=-180, le=180)
 
 
+class AssessRequest(BaseModel):
+    """One point (lat/lng) or several (points) — one per selected Flurstück."""
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    points: list[Point] | None = Field(default=None, max_length=MAX_PARCELS)
+
+
 @router.post("/assess")
 def assess(req: AssessRequest):
-    """Suitability, lease estimate and facts for the Flurstück at (lat, lng)."""
-    return assess_flurstueck(req.lat, req.lng)
+    """Suitability, lease estimate and facts for the selected Flurstück(e)."""
+    points = [(p.lat, p.lng) for p in req.points or []]
+    if req.lat is not None and req.lng is not None:
+        points.insert(0, (req.lat, req.lng))
+    if not points:
+        raise HTTPException(status_code=422, detail="Bitte ein Flurstück wählen.")
+    return assess_flurstuecke(points)

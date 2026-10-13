@@ -26,7 +26,8 @@ class ParcelRef(BaseModel):
     """
     kind: Literal["block", "flurstueck"] = "block"
     parcel_id: int | None = None
-    fsk: str | None = Field(default=None, max_length=30)        # Flurstückskennzeichen
+    fsk: str | None = Field(default=None, max_length=30)        # Flurstückskennzeichen (first one)
+    fsks: list[str] | None = Field(default=None, max_length=20)  # all selected Flurstücke
     title: str | None = Field(default=None, max_length=200)     # "Gemarkung X, Flur 3, Flurstück 12/1"
     suitable_ha: float | None = Field(default=None, ge=0)
     area_ha: float = Field(..., gt=0, le=100_000)

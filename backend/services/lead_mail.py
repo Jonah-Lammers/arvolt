@@ -79,8 +79,10 @@ def _area_facts(lead: dict) -> list[tuple[str, str]]:
     ha = p.get("suitable_ha") if p.get("suitable_ha") is not None else p["area_ha"]
     if p.get("kind") == "flurstueck":
         rows.append(("Größe", f"{_de(p['area_ha'], 2)} ha, davon {_de(ha, 2)} ha geeignet"))
-        if p.get("fsk"):
-            rows.append(("Flurstückskennzeichen", p["fsk"]))
+        fsks = p.get("fsks") or ([p["fsk"]] if p.get("fsk") else [])
+        if fsks:
+            rows.append(("Flurstückskennzeichen" if len(fsks) == 1 else f"{len(fsks)} Flurstücke",
+                         ", ".join(fsks)))
     else:
         rows.append(("Größe", f"{_de(p['area_ha'], 1)} ha"))
 

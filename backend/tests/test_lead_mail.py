@@ -198,3 +198,13 @@ def test_admin_resend(admin_client, tmp_path):
     assert len(_outbox(tmp_path)) == 2
     assert admin_client.post("/api/admin/leads/1/resend", headers=_auth()).status_code == 200
     assert len(_outbox(tmp_path)) == 4
+
+
+def test_several_flurstuecke_are_listed(client, tmp_path):
+    parcel = FLURSTUECK | {"title": "3 Flurstücke in der Gemarkung Nauen",
+                           "fsks": ["120000000000510000", "120000000000500000", "120000000000430000"]}
+    assert client.post("/api/leads/submit", json=_lead(parcel=parcel)).status_code == 200
+    admin, owner = _outbox(tmp_path)
+    assert "3 Flurstücke in der Gemarkung Nauen" in admin["Subject"]
+    body = _text(admin)
+    assert "3 Flurstücke:" in body and "120000000000430000" in body

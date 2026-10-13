@@ -121,7 +121,8 @@
         if (p.eeg_pct != null) bits.push(`EEG ${fmt(p.eeg_pct)} %`);
         if (p.landuse_label) bits.push(esc(p.landuse_label));
         if (bits.length) rows.push(bits.join(" · "));
-        if (p.fsk) rows.push(`FSK ${esc(p.fsk)}`);
+        const fsks = p.fsks || (p.fsk ? [p.fsk] : []);
+        if (fsks.length) rows.push(`${fsks.length > 1 ? `${fsks.length} Flurstücke · ` : ""}FSK ${fsks.map(esc).join(", ")}`);
       }
       return rows.map((r) => `<div>${r}</div>`).join("");
     }
