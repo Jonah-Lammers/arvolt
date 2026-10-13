@@ -1376,6 +1376,50 @@ a {
 }
 .flst-clear:hover { color: var(--low); }
 
+/* PDF report by e-mail */
+.report-box { margin-top: 0.6rem; }
+.report-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.report-form {
+  padding: 0.9rem;
+  background: var(--mint-soft);
+  border: 1px solid var(--mint-2);
+  border-radius: var(--radius-sm);
+  animation: rise 0.25s ease both;
+}
+.report-intro { margin: 0 0 0.6rem; font-size: 0.88rem; font-weight: 600; color: var(--forest); }
+.report-row { display: flex; gap: 0.5rem; }
+.report-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0.8rem;
+  font: 500 0.95rem var(--font-body);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  outline: none;
+}
+.report-row input:focus { border-color: var(--forest-2); box-shadow: 0 0 0 3px rgba(46, 139, 74, 0.15); }
+.report-row .btn { padding: 0 1.1rem; }
+.report-note { margin: 0.55rem 0 0; font-size: 0.75rem; color: var(--muted); }
+.report-done {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--high);
+  background: var(--high-bg);
+  border-radius: var(--radius-sm);
+}
+
 .flst-meta {
   margin: 0.8rem 0 0;
   font-size: 0.75rem;

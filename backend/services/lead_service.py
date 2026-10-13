@@ -54,6 +54,18 @@ STATUSES = {
 }
 
 
+_REPORTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS report_requests (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    email       TEXT NOT NULL,
+    fsks        TEXT,                     -- JSON list of Flurstückskennzeichen
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at     TIMESTAMP,
+    error       TEXT
+);
+"""
+
+
 def _db_path() -> Path:
     return Path(os.getenv("SOLARCHECK_DB", DEFAULT_DB_PATH))
 
@@ -63,6 +75,7 @@ def _connect() -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.execute(_SCHEMA)
+    conn.execute(_REPORTS_SCHEMA)
     existing = {row[1] for row in conn.execute("PRAGMA table_info(leads)")}
     for column, sql_type in _ADDED_COLUMNS.items():
         if column not in existing:
@@ -140,3 +153,40 @@ def record_notification(lead_id: int, error: str | None = None) -> None:
         else:
             conn.execute("UPDATE leads SET notified_at = CURRENT_TIMESTAMP, mail_error = NULL "
                          "WHERE id = ?", (lead_id,))
+
+
+# ---------------------------------------------------------------------------
+# PDF report requests ("Bericht per E-Mail") — kept to document delivery
+# ---------------------------------------------------------------------------
+def save_report_request(email: str) -> int:
+    with closing(_connect()) as conn, conn:
+        return conn.execute("INSERT INTO report_requests (email) VALUES (?)", (email,)).lastrowid
+
+
+def record_report(request_id: int, *, fsks: list[str] | None = None, error: str | None = None) -> None:
+    with closing(_connect()) as conn, conn:
+        if error:
+            conn.execute("UPDATE report_requests SET error = ? WHERE id = ?", (error[:500], request_id))
+        else:
+            conn.execute("UPDATE report_requests SET sent_at = CURRENT_TIMESTAMP, fsks = ?, error = NULL "
+                         "WHERE id = ?", (json.dumps(fsks or []), request_id))
+
+
+def list_report_requests(limit: int = 200) -> list[dict]:
+    with closing(_connect()) as conn:
+        rows = conn.execute("SELECT id, email, fsks, created_at, sent_at, error FROM report_requests "
+                            "ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(zip(("id", "email", "fsks", "created_at", "sent_at", "error"), r))
+            | {"fsks": json.loads(r[2]) if r[2] else []} for r in rows]
+
+
+REPORT_RETENTION_DAYS = 180       # promised in the Datenschutzerklärung (section "Flächenbericht")
+
+
+def purge_old_report_requests(days: int = REPORT_RETENTION_DAYS) -> int:
+    """Delete report requests older than `days`; returns how many were removed."""
+    if not _db_path().exists():              # nothing stored yet — don't create the database
+        return 0
+    with closing(_connect()) as conn, conn:
+        return conn.execute("DELETE FROM report_requests WHERE created_at < datetime('now', ?)",
+                            (f"-{days} days",)).rowcount

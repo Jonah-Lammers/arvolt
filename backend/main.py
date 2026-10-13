@@ -16,7 +16,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routers import admin, analysis, cadastre, lead, geocode, tiles
+from routers import admin, analysis, cadastre, lead, geocode, report, tiles
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -63,7 +63,11 @@ async def lifespan(_app: FastAPI):
         print(f"[LEGAL] Placeholders left in {', '.join(unfinished)} — fill them in before going live")
 
     from services import mailer
+    from services.lead_service import purge_old_report_requests
     print(f"[MAIL] {mailer.describe()}")
+    removed = purge_old_report_requests()
+    if removed:
+        print(f"[REPORT] removed {removed} report requests older than 180 days")
     print("[ADMIN] /admin " + ("enabled" if os.getenv("ADMIN_PASSWORD")
                                 else "disabled — set ADMIN_PASSWORD in backend/.env"))
     yield
@@ -95,6 +99,7 @@ app.include_router(geocode.router)
 app.include_router(cadastre.router)
 app.include_router(admin.router)
 app.include_router(tiles.router)
+app.include_router(report.router)
 
 
 # ---------------------------------------------------------------------------

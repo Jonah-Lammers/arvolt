@@ -42,7 +42,7 @@ def _solid(rgb, white_right=False):
 def test_border_tile_takes_each_side_from_its_state(two_states, monkeypatch):
     tiles, bounds = two_states
     images = {"AA": _solid((10, 120, 10), white_right=True), "BB": _solid((120, 10, 10))}
-    monkeypatch.setattr(tiles, "_fetch", lambda state, b: images[state])
+    monkeypatch.setattr(tiles, "_fetch", lambda state, b, size=None: images[state])
 
     out = np.asarray(tiles._compose(["AA", "BB"], bounds))
     assert tuple(out[128, 20]) == (10, 120, 10, 255)       # west from AA
@@ -53,7 +53,7 @@ def test_gap_is_filled_by_neighbour_and_nodata_is_transparent(two_states, monkey
     tiles, bounds = two_states
     blank = Image.fromarray(np.full((256, 256, 3), 255, dtype=np.uint8))
     images = {"AA": _solid((10, 120, 10), white_right=True), "BB": blank}
-    monkeypatch.setattr(tiles, "_fetch", lambda state, b: images[state])
+    monkeypatch.setattr(tiles, "_fetch", lambda state, b, size=None: images[state])
 
     out = np.asarray(tiles._compose(["AA", "BB"], bounds))
     assert out[128, 20, 3] == 255 and out[128, 240, 3] == 0   # nothing for the east half
@@ -63,7 +63,7 @@ def test_white_roofs_are_kept(two_states, monkeypatch):
     tiles, bounds = two_states
     arr = np.full((256, 256, 3), (90, 110, 80), dtype=np.uint8)
     arr[10:20, 10:20] = 255                                   # 0.15 % white: a roof, not "no data"
-    monkeypatch.setattr(tiles, "_fetch", lambda state, b: Image.fromarray(arr))
+    monkeypatch.setattr(tiles, "_fetch", lambda state, b, size=None: Image.fromarray(arr))
 
     out = np.asarray(tiles._compose(["AA", "BB"], bounds))
     assert out[15, 15, 3] == 255

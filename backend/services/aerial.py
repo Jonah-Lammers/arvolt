@@ -138,27 +138,29 @@ class AerialTiles:
         hits = sorted(hits, key=lambda i: -geoms[i].intersection(tile).area)
         return [names[i] for i in hits if names[i] in SOURCES]
 
-    def _fetch(self, state: str, bounds) -> Image.Image:
+    def _fetch(self, state: str, bounds, size: tuple[int, int] = (TILE_PX, TILE_PX)) -> Image.Image:
         src = SOURCES[state]
         resp = self._client.get(src.url, params={
             "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap",
             "LAYERS": src.layer, "STYLES": "", "CRS": "EPSG:3857",
             "BBOX": ",".join(f"{v:.3f}" for v in bounds),
-            "WIDTH": TILE_PX, "HEIGHT": TILE_PX, "FORMAT": "image/jpeg",
+            "WIDTH": size[0], "HEIGHT": size[1], "FORMAT": "image/jpeg",
         })
         resp.raise_for_status()
         if not resp.headers.get("content-type", "").startswith("image"):
             raise RuntimeError(f"{state}: {resp.text[:200]}")
         return Image.open(io.BytesIO(resp.content)).convert("RGB")
 
-    def _compose(self, states: list[str], bounds) -> Image.Image | None:
-        images = dict(zip(states, self._pool.map(lambda s: self._fetch(s, bounds), states)))
+    def _compose(self, states: list[str], bounds,
+                 size: tuple[int, int] = (TILE_PX, TILE_PX)) -> Image.Image | None:
+        width, height = size
+        images = dict(zip(states, self._pool.map(lambda s: self._fetch(s, bounds, size), states)))
         tree, names, geoms = self._states()
-        transform = from_bounds(*bounds, TILE_PX, TILE_PX)
+        transform = from_bounds(*bounds, width, height)
         tile = box(*bounds)
 
-        out = np.zeros((TILE_PX, TILE_PX, 4), dtype=np.uint8)
-        filled = np.zeros((TILE_PX, TILE_PX), dtype=bool)
+        out = np.zeros((height, width, 4), dtype=np.uint8)
+        filled = np.zeros((height, width), dtype=bool)
         valid = {}
         for state, img in images.items():
             rgb = np.asarray(img)
@@ -174,7 +176,7 @@ class AerialTiles:
             geom = geoms[names.index(state)].intersection(tile)
             if geom.is_empty:
                 continue
-            inside = geometry_mask([geom], out_shape=(TILE_PX, TILE_PX), transform=transform, invert=True)
+            inside = geometry_mask([geom], out_shape=(height, width), transform=transform, invert=True)
             rgb, ok = valid[state]
             take = inside & ok & ~filled
             out[take, :3] = rgb[take]
@@ -190,6 +192,11 @@ class AerialTiles:
             return None
         out[filled, 3] = 255
         return Image.fromarray(out, "RGBA")
+
+    def image(self, bounds, size: tuple[int, int]) -> Image.Image | None:
+        """Orthophoto of any Web-Mercator extent (e.g. for the PDF report), not cached."""
+        states = self.states_for_tile(bounds)
+        return self._compose(states, bounds, size) if states else None
 
     @staticmethod
     def _path(z: int, x: int, y: int) -> Path:

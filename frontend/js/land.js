@@ -994,6 +994,7 @@ function renderFlstSelection(data) {
 
   parcelCard.innerHTML = flstCardHtml(data);
   if (data.suitable) wireLeaseBox(parcelCard, data);
+  wireReportBox(parcelCard);
   parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data));
   parcelCard.querySelectorAll("[data-remove-fsk]").forEach((btn) =>
     btn.addEventListener("click", () => toggleFlurstueck(btn.dataset.removeFsk)));
@@ -1085,9 +1086,89 @@ function flstCardHtml(d) {
     <ul class="fact-list">${facts.join("")}</ul>
 
     <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für ${many ? "diese Flurstücke" : "dieses Flurstück"} anfragen</button>
+    ${reportBoxHtml()}
     ${meta}
     ${DISCLAIMER}
   `;
+}
+
+/** "Bericht als PDF per E-Mail" — lead magnet next to the offer request. */
+function reportBoxHtml() {
+  return `
+    <div class="report-box">
+      <button type="button" class="btn btn-outline btn-block report-toggle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        Bericht als PDF per E-Mail
+      </button>
+      <form class="report-form hidden" novalidate>
+        <p class="report-intro">Luftbild, Eignung, Pachtschätzung und nächste Schritte — kostenlos als PDF.</p>
+        <label class="visually-hidden" for="report-email">E-Mail-Adresse</label>
+        <div class="report-row">
+          <input type="email" id="report-email" autocomplete="email" placeholder="name@beispiel.de" required />
+          <button type="submit" class="btn btn-primary">Senden</button>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="report-website">Website</label>
+          <input type="text" id="report-website" tabindex="-1" autocomplete="off" />
+        </div>
+        <p class="report-note">Wir senden den Bericht nur an diese Adresse — keine Werbung, keine Weitergabe.
+          <a href="datenschutz.html#bericht" target="_blank" rel="noopener">Datenschutz</a></p>
+      </form>
+      <p class="report-done hidden" role="status"></p>
+    </div>`;
+}
+
+function wireReportBox(root) {
+  const box = root.querySelector(".report-box");
+  if (!box) return;
+  const form = box.querySelector(".report-form");
+  const done = box.querySelector(".report-done");
+  const input = box.querySelector("#report-email");
+
+  box.querySelector(".report-toggle").addEventListener("click", (e) => {
+    e.currentTarget.classList.add("hidden");
+    form.classList.remove("hidden");
+    input.focus();
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    hideError();
+    const email = input.value.trim();
+    if (!input.checkValidity() || !email) {
+      showError("Bitte geben Sie eine gültige E-Mail-Adresse ein.");
+      input.focus();
+      return;
+    }
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = "Wird gesendet …";
+    try {
+      const res = await fetch(`${API_BASE}/api/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          points: [...flstSelection.values()].map((p) => ({ lat: p.lat, lng: p.lng })),
+          email,
+          website: box.querySelector("#report-website").value || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showError(typeof data.detail === "string" ? data.detail
+                  : "Bitte prüfen Sie Ihre E-Mail-Adresse.");
+        return;
+      }
+      form.classList.add("hidden");
+      done.textContent = `✓ ${data.message}`;
+      done.classList.remove("hidden");
+    } catch (err) {
+      showError("Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Senden";
+    }
+  });
 }
 
 function openFlstLeadForm(d) {

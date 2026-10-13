@@ -300,3 +300,52 @@ def notify_new_lead(lead_id: int) -> None:
             print(f"[MAIL] lead #{lead_id}: {build.__name__} failed — {exc}")
             errors.append(f"{build.__name__}: {exc}")
     record_notification(lead_id, "; ".join(errors) or None)
+
+
+# ---------------------------------------------------------------------------
+# PDF report ("Flächenbericht") for the requester
+# ---------------------------------------------------------------------------
+def report_mail(email: str, assessment: dict, pdf: bytes, cfg: mailer.MailConfig) -> EmailMessage:
+    title = assessment["title"]
+    text = f"""Guten Tag,
+
+im Anhang finden Sie Ihren Flächenbericht für {title}.
+
+Er zeigt Ihre Fläche im Luftbild, die Eignung für einen Solarpark, die
+geschätzte Pacht und was dafür bzw. dagegen spricht.
+
+Möchten Sie unverbindliche Angebote von Projektierern? Wählen Sie Ihre
+Fläche auf {_public_url()} und klicken Sie auf „Angebote anfragen“.
+
+Sie erhalten diese E-Mail, weil der Bericht auf unserer Website für diese
+Adresse angefordert wurde. Wir senden Ihnen darüber hinaus keine Werbung.
+
+Viele Grüße
+Ihr {BRAND}-Team
+
+--
+Impressum: {_public_url()}/impressum.html
+Datenschutz: {_public_url()}/datenschutz.html
+"""
+    body = f"""
+      <h1 style="margin:0 0 12px;font-family:Helvetica,Arial,sans-serif;font-size:24px;color:#16402A;">Ihr Flächenbericht</h1>
+      <p style="margin:0 0 12px;">Guten Tag,</p>
+      <p style="margin:0 0 12px;">im Anhang finden Sie Ihren Bericht für <strong>{html.escape(title)}</strong>:
+        Luftbild, Eignung für einen Solarpark, geschätzte Pacht und was dafür bzw. dagegen spricht.</p>
+      <p style="margin:0 0 20px;">Möchten Sie unverbindliche Angebote von Projektierern? Wählen Sie Ihre Fläche auf
+        <a href="{_public_url()}" style="color:#2E8B4A;">{html.escape(_public_url())}</a> und klicken Sie auf
+        &bdquo;Angebote anfragen&ldquo;.</p>
+      <p style="margin:0 0 20px;font-size:12px;color:#6A766F;">Sie erhalten diese E-Mail, weil der Bericht auf unserer
+        Website f&uuml;r diese Adresse angefordert wurde. Wir senden Ihnen dar&uuml;ber hinaus keine Werbung.</p>
+      <p style="margin:0;">Viele Gr&uuml;&szlig;e<br>Ihr {BRAND}-Team</p>"""
+
+    msg = EmailMessage()
+    msg["Subject"] = _header_safe(f"Ihr Flächenbericht – {title}")
+    msg["From"] = formataddr((BRAND, cfg.sender))
+    msg["To"] = email
+    msg["Reply-To"] = cfg.admin
+    msg["Message-ID"] = make_msgid(domain=cfg.sender.split("@")[-1])
+    msg.set_content(text)
+    msg.add_alternative(_html_page("Ihr Flächenbericht", body), subtype="html")
+    msg.add_attachment(pdf, maintype="application", subtype="pdf", filename="Arvolt-Flaechenbericht.pdf")
+    return msg
