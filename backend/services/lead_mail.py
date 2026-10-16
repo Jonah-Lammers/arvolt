@@ -96,7 +96,9 @@ def _area_facts(lead: dict) -> list[tuple[str, str]]:
         target = f" bis {p['substation_name']}" if p.get("substation_name") else " bis zum Umspannwerk"
         rows.append(("Netzanschluss", f"{_de(p['grid_km'], 1)} km{target}"))
     if p.get("eeg_pct") is not None:
-        rows.append(("EEG-Korridor", f"{_de(p['eeg_pct'])} % der Fläche"))
+        ba = p.get("ba_pct")
+        extra = "" if ba is None else f", davon benachteiligtes Gebiet {_de(ba)} %"
+        rows.append(("EEG-förderfähig", f"{_de(p['eeg_pct'])} % der Fläche{extra}"))
     if p.get("landuse_label"):
         rows.append(("Nutzung", p["landuse_label"]))
     if p.get("capacity_mwp"):

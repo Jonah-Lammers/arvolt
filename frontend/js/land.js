@@ -1271,6 +1271,7 @@ function flstPayload(d) {
     grid_km: d.grid_km,
     substation_name: d.substation_name,
     eeg_pct: d.eeg_pct,
+    ba_pct: d.ba_pct,
     lease_low_eur_ha: d.lease_low_eur_ha,
     lease_high_eur_ha: d.lease_high_eur_ha,
     geometry: d.geometry,
@@ -1334,13 +1335,20 @@ function factsHtml(p) {
     facts.push(fact(status, "Netzanschluss", `${fmt(p.grid_km, 1)} km bis ${name}${kv}`));
   }
 
-  // EEG corridor
+  // EEG eligibility: 500 m corridor or "benachteiligtes Gebiet" (nationwide since 2024)
+  const corridor = p.corridor_pct ?? p.eeg_pct;
+  const ba = p.ba_pct;                                  // null = not in our data for this state
+  const why = [];
+  if (corridor > 0) why.push(`${fmt(corridor)} % im 500-m-Korridor an Autobahn oder Bahn`);
+  if (ba > 0) why.push(`${fmt(ba)} % in einem landwirtschaftlich benachteiligten Gebiet`);
   if (p.eeg_pct >= 50) {
-    facts.push(fact("good", "EEG-Förderung", `${fmt(p.eeg_pct)} % liegen im 500-m-Korridor an Autobahn oder Bahn — Teilnahme an EEG-Ausschreibungen möglich.`));
+    facts.push(fact("good", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).`));
   } else if (p.eeg_pct > 0) {
-    facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % liegen im 500-m-Korridor an Autobahn oder Bahn.`));
+    facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).`));
+  } else if (ba == null) {
+    facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), können wir für dieses Bundesland noch nicht automatisch prüfen — Projektierer klären das."));
   } else {
-    facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des EEG-Korridors — Vermarktung über Direktliefervertrag (PPA) oder als benachteiligtes Gebiet, je nach Bundesland."));
+    facts.push(fact("neutral", "EEG-Förderung", "Weder im 500-m-Korridor noch in einem benachteiligten Gebiet — Vermarktung über einen Direktliefervertrag (PPA)."));
   }
 
   // BauGB privilege

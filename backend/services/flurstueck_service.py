@@ -254,6 +254,9 @@ def assess_flurstuecke(points: list[tuple[float, float]]) -> dict:
         "block_id": int(block["parcel_id"]),
         "capacity_mwp": round(suitable_ha * svc.MWP_PER_HA, 1),
         "eeg_pct": round(eeg_share * 100),
+        "corridor_pct": round(weighted("corridor_share") * 100),
+        # None = this state's disadvantaged areas are not in our data yet
+        "ba_pct": None if pieces["ba_share"].isna().all() else round(svc._area_weighted(pieces["ba_share"].fillna(0), w) * 100),
         "baugb_pct": round(weighted("baugb_share") * 100),
         "restricted_pct": round(restricted_share * 100),
         "grid_km": float(nearest["grid_km"]) if nearest is not None else None,

@@ -106,6 +106,13 @@ downloads in a few minutes):
 .venv/bin/python scripts/download_dem.py   # → data/raster/dem/
 ```
 
+"Benachteiligte Gebiete" — EEG-eligible beyond the 500 m corridors since
+Solarpaket I (2024); state data so far for BY, HE and NW (≈ 30 s, 27 MB):
+
+```bash
+.venv/bin/python scripts/download_disadvantaged.py   # → data/vector/benachteiligte_gebiete.gpkg
+```
+
 State boundaries for routing Flurstück requests (BKG VG2500, 3.6 MB):
 
 ```bash
@@ -167,8 +174,10 @@ Settings with passwords go into `backend/.env` (not committed; template:
 - Corridors are measured from the OSM centre line; the law measures from
   the edge of the carriageway (≈ 10–20 m difference).  BauGB §35 requires
   ≥ 2 main tracks — approximated by OSM `usage=main`.
-- "Benachteiligte Gebiete" (state opt-ins for EEG tenders) are not yet
-  included, so EEG eligibility outside corridors is understated.
+- "Benachteiligte Gebiete" (EEG-eligible nationwide since Solarpaket I,
+  § 3 Nr. 7 a + b EEG 2023) are included for BY, HE and NW; NW only has
+  the new 2019+ delimitation.  Elsewhere the UI says "not checked yet"
+  and EEG eligibility outside the corridors is understated.
 - Substations are OSM `power=substation` with ≥ 110 kV; free grid
   capacity is unknown.
 - The Copernicus DEM is a surface model (trees, hedges, buildings

@@ -49,6 +49,12 @@ async def lifespan(_app: FastAPI):
                   f"({', '.join(sorted(SOURCES))})")
         else:
             print("[GEO] State boundaries missing — run scripts/download_admin.py (no Flurstücke)")
+        from services.disadvantaged import disadvantaged
+        if disadvantaged.available:
+            print(f"[GEO] Benachteiligte Gebiete (EEG) — {len(disadvantaged.states)} states "
+                  f"({', '.join(disadvantaged.states)})")
+        else:
+            print("[GEO] Benachteiligte Gebiete missing — run scripts/download_disadvantaged.py")
         if terrain.available:
             print(f"[GEO] Copernicus DEM available — {terrain.tile_count()} tiles (slope/aspect)")
         else:

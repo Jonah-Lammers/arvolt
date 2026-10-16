@@ -24,6 +24,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -43,6 +44,8 @@ TILE_M = 2_500
 CACHE_MAX_TILES = 300
 MAX_WORKERS = 8
 TIMEOUT_S = 60.0
+RETRIES = 2              # per tile, before the state falls back to CORINE
+RETRY_PAUSE_S = 1.0
 
 
 @dataclass(frozen=True)
@@ -126,12 +129,23 @@ class AlkisLandUse:
         src = SOURCES[state]
         epsg = src.crs.split(":")[1]
         x0, y0 = tx * TILE_M, ty * TILE_M
-        resp = self._client.get(src.url, params={
+        params = {
             "SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature",
             "TYPENAMES": "ave:Nutzung",
             "BBOX": f"{x0},{y0},{x0 + TILE_M},{y0 + TILE_M},urn:ogc:def:crs:EPSG::{epsg}",
             "SRSNAME": f"urn:ogc:def:crs:EPSG::{epsg}",
-        })
+        }
+        # State servers drop connections now and then under parallel load;
+        # a short retry avoids falling back to the much coarser CORINE data.
+        for attempt in range(RETRIES + 1):
+            try:
+                resp = self._client.get(src.url, params=params)
+                if resp.status_code < 500:
+                    break
+            except httpx.TransportError:
+                if attempt == RETRIES:
+                    raise
+            time.sleep(RETRY_PAUSE_S * (attempt + 1))
         resp.raise_for_status()
         if b"ExceptionReport" in resp.content[:500]:
             raise RuntimeError(resp.text[:300])

@@ -77,3 +77,29 @@ def test_composition_lists_main_uses(monkeypatch):
     uses = alkis_landuse.composition(parcel)
     assert [label for label, _ in uses] == ["Laubholz", "Ackerland"]     # Weg (2 %) is below 5 %
     assert uses[0][1] == pytest.approx(0.70)
+
+
+def test_tile_request_is_retried_after_dropped_connection(monkeypatch):
+    import httpx
+    from services import alkis_landuse as mod
+
+    calls = []
+
+    class Resp:
+        status_code = 200
+        content = b"<wfs:FeatureCollection/>"
+        text = ""
+        def raise_for_status(self):
+            pass
+
+    def flaky_get(url, params):
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return Resp()
+
+    monkeypatch.setattr(mod, "RETRY_PAUSE_S", 0)
+    service = mod.AlkisLandUse()
+    monkeypatch.setattr(service._client, "get", flaky_get)
+    tile = service._fetch_tile("NW", 1, 1)
+    assert len(calls) == 2 and tile.empty

@@ -43,6 +43,12 @@ import shapely
 from shapely.geometry import Point
 
 from services.alkis_landuse import MAX_RADIUS_KM as ALKIS_MAX_RADIUS_KM, alkis_landuse, state_names
+from services.cadastre import cadastre
+from services.disadvantaged import disadvantaged
+
+
+def cadastre_states(geom) -> list[str]:
+    return cadastre.states_for(geom)
 from services.external_apis import specific_yield
 from services.lease import estimate_lease
 from services.terrain import STEEP_DEG, terrain
@@ -261,6 +267,7 @@ class Infrastructure:
 
     def __init__(self, search_geom) -> None:
         self.available = geo.has_infrastructure
+        self.search_geom = search_geom
         bounds = search_geom.bounds
         line_bounds = _expand(bounds, EEG_CORRIDOR_M)
 
@@ -583,6 +590,8 @@ def _enrich_with_infrastructure(parcels: gpd.GeoDataFrame, infra: Infrastructure
         parcels["substation_kv"] = None
         parcels["s_grid"] = PLACEHOLDER_INFRA
         parcels["eeg_share"] = 0.0
+        parcels["corridor_share"] = 0.0
+        parcels["ba_share"] = np.nan
         parcels["baugb_share"] = 0.0
         parcels["s_eeg"] = PLACEHOLDER_INFRA
         return parcels
@@ -591,8 +600,21 @@ def _enrich_with_infrastructure(parcels: gpd.GeoDataFrame, infra: Infrastructure
     parcels = parcels.join(nearest)
     parcels["s_grid"] = parcels["grid_km"].map(_grid_score)
 
-    parcels["eeg_share"] = _share_within(parcels, infra.eeg_buffers())
+    corridor = infra.eeg_buffers()
+    parcels["corridor_share"] = _share_within(parcels, corridor)
     parcels["baugb_share"] = _share_within(parcels, infra.baugb_buffers())
+
+    # EEG-eligible: inside the 500 m corridor OR in a "benachteiligtes Gebiet"
+    # (open nationwide since Solarpaket I).  Where no state data exists the
+    # share is unknown (NaN) — the UI says "not checked" instead of "no".
+    if disadvantaged.covered(infra.search_geom):
+        ba = disadvantaged.areas(parcels.total_bounds)
+        parcels["ba_share"] = _share_within(parcels, ba)
+        eligible = ba if corridor is None else pd.concat([corridor, ba], ignore_index=True)
+        parcels["eeg_share"] = _share_within(parcels, eligible)
+    else:
+        parcels["ba_share"] = np.nan
+        parcels["eeg_share"] = parcels["corridor_share"]
     parcels["s_eeg"] = EEG_OUTSIDE_SCORE + (1 - EEG_OUTSIDE_SCORE) * parcels["eeg_share"]
     return parcels
 
@@ -624,6 +646,8 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
     parcels["parcel_score"] = (base * penalty).round(2)
     parcels["restricted_pct"] = (parcels["restricted_share"] * 100).round(0)
     parcels["eeg_pct"] = (parcels["eeg_share"] * 100).round(0)
+    parcels["corridor_pct"] = (parcels["corridor_share"] * 100).round(0)
+    parcels["ba_pct"] = (parcels["ba_share"] * 100).round(0)        # NaN = not checked
     parcels["baugb_pct"] = (parcels["baugb_share"] * 100).round(0)
 
     lease = pd.DataFrame([
@@ -640,6 +664,17 @@ def _score_parcels(parcels: gpd.GeoDataFrame, s_irradiation: float) -> gpd.GeoDa
     return parcels.join(lease)
 
 
+def _eeg_comment(parcels: gpd.GeoDataFrame, areas: pd.Series, eeg_pct: float) -> str:
+    corridor_pct = _area_weighted(parcels["corridor_share"], areas) * 100 if not parcels.empty else 0.0
+    text = (f"{_de(eeg_pct)} % der Flächen können an EEG-Ausschreibungen teilnehmen — "
+            f"{_de(corridor_pct)} % liegen bis 500 m neben Autobahn oder Bahn")
+    if parcels.empty or parcels["ba_share"].isna().all():
+        return text + ("; benachteiligte Gebiete (seit 2024 bundesweit förderfähig) sind für dieses "
+                       f"Bundesland noch nicht erfasst (vorhanden: {', '.join(disadvantaged.states) or '–'})")
+    ba_pct = _area_weighted(parcels["ba_share"].fillna(0), areas) * 100
+    return text + f", {_de(ba_pct)} % in landwirtschaftlich benachteiligten Gebieten; übrige Flächen per PPA"
+
+
 def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) -> list[dict]:
     """Grid, EEG and BauGB entries for the factor breakdown."""
     if not infra.available:
@@ -647,7 +682,7 @@ def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) ->
         return [
             {"name": "Netzanschluss (≥ 110 kV)", "kind": "score",
              "score": PLACEHOLDER_INFRA, "comment": note},
-            {"name": "EEG-Korridor (500 m Autobahn / Bahn)", "kind": "score",
+            {"name": "EEG-Förderfähigkeit", "kind": "score",
              "score": PLACEHOLDER_INFRA, "comment": note},
         ]
 
@@ -672,11 +707,8 @@ def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) ->
     return [
         {"name": "Netzanschluss (≥ 110 kV)", "kind": "score", "score": s_grid,
          "comment": grid_comment},
-        {"name": "EEG-Korridor (500 m Autobahn / Bahn)", "kind": "score", "score": s_eeg,
-         "comment": (
-             f"{_de(eeg_pct)} % der Flächen liegen bis 500 m neben Autobahn oder Bahnstrecke "
-             f"— förderfähig in EEG-Ausschreibungen; außerhalb Vermarktung per PPA"
-         )},
+        {"name": "EEG-Förderfähigkeit", "kind": "score", "score": s_eeg,
+         "comment": _eeg_comment(parcels, areas, eeg_pct)},
         {"name": "BauGB-Privilegierung (200 m)", "kind": "info",
          "score": round(baugb_pct / 100, 2),
          "comment": (
@@ -692,7 +724,8 @@ def _infrastructure_factors(parcels: gpd.GeoDataFrame, infra: Infrastructure) ->
 
 _PARCEL_PROPS = [
     "parcel_id", "parcel_score", "area_ha", "capacity_mwp", "landuse_code", "landuse_label",
-    "restricted_pct", "eeg_pct", "baugb_pct", "grid_km", "substation_name", "substation_kv",
+    "restricted_pct", "eeg_pct", "corridor_pct", "ba_pct", "baugb_pct",
+    "grid_km", "substation_name", "substation_kv",
     "lease_low_eur_ha", "lease_high_eur_ha", "lease_low_total", "lease_high_total", "standalone",
     "slope_deg", "aspect_deg",
 ]
@@ -721,6 +754,8 @@ def score_area(lat: float, lng: float, radius_km: float) -> ScoredArea:
 
     # ── Hard exclusions + block building ─────────────────────────
     candidate, f_landuse, attribution = _landuse_candidate(landuse, search_geom, radius_km)
+    if disadvantaged.covered(search_geom):
+        attribution = attribution + disadvantaged.attribution(cadastre_states(search_geom))
     candidate, f_protected = _exclude_protected(candidate, protected)
     candidate, split_note = _cut_by_infrastructure(candidate, infra)
     parcels, f_parcels = _build_parcels(candidate, split_note)

@@ -37,6 +37,7 @@ class ParcelRef(BaseModel):
     grid_km: float | None = None
     substation_name: str | None = Field(default=None, max_length=200)
     eeg_pct: float | None = Field(default=None, ge=0, le=100)
+    ba_pct: float | None = Field(default=None, ge=0, le=100)     # share in "benachteiligte Gebiete"
     lease_low_eur_ha: int | None = None
     lease_high_eur_ha: int | None = None
     geometry: dict | None = None        # GeoJSON (WGS84)

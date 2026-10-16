@@ -84,14 +84,22 @@ def facts(d: dict) -> list[tuple[str, str, str]]:
         rows.append((status, "Netzanschluss", f"{_de(d['grid_km'], 1)} km bis {name}{kv}"))
 
     eeg = d.get("eeg_pct") or 0
-    if eeg >= 50:
-        rows.append(("good", "EEG-Förderung", f"{_de(eeg)} % liegen im 500-m-Korridor an Autobahn oder Bahn — "
-                                              "Teilnahme an EEG-Ausschreibungen möglich."))
-    elif eeg > 0:
-        rows.append(("ok", "EEG-Förderung", f"{_de(eeg)} % liegen im 500-m-Korridor an Autobahn oder Bahn."))
+    corridor = d.get("corridor_pct", eeg) or 0
+    ba = d.get("ba_pct")                                   # None = state not in our data yet
+    why = []
+    if corridor > 0:
+        why.append(f"{_de(corridor)} % im 500-m-Korridor an Autobahn oder Bahn")
+    if ba:
+        why.append(f"{_de(ba)} % in einem landwirtschaftlich benachteiligten Gebiet")
+    if eeg > 0:
+        rows.append(("good" if eeg >= 50 else "ok", "EEG-Förderung",
+                     f"{_de(eeg)} % können an EEG-Ausschreibungen teilnehmen ({', '.join(why)})."))
+    elif ba is None:
+        rows.append(("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem "
+                     "benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), klären Projektierer."))
     else:
-        rows.append(("neutral", "EEG-Förderung", "Außerhalb des EEG-Korridors — Vermarktung über Direktliefervertrag "
-                                                 "(PPA) oder als benachteiligtes Gebiet, je nach Bundesland."))
+        rows.append(("neutral", "EEG-Förderung", "Weder im 500-m-Korridor noch in einem benachteiligten Gebiet — "
+                     "Vermarktung über einen Direktliefervertrag (PPA)."))
 
     if d.get("baugb_pct"):
         rows.append(("good", "Baurecht", f"{_de(d['baugb_pct'])} % sind nach § 35 BauGB privilegiert — "
