@@ -20,7 +20,7 @@
   /* Grün — Vertrauen & Natur */
   --forest: #16402A;        /* Überschriften, Primär-Buttons, dunkle Flächen */
   --forest-2: #1E5636;      /* Hover von Primär */
-  --moss: #2E8B4A;          /* Akzentwörter, Häkchen, Links */
+  --moss: #22743B;          /* Akzentwörter, Häkchen, Links (≥ 4.5:1 auf Mint) */
   --mint: #DDF1DA;          /* Hero- und Highlight-Flächen */
   --mint-2: #C5E6C1;        /* Rahmen/Hover auf Mint */
   --mint-soft: #EEF7EC;     /* Abschnittsflächen */
@@ -31,7 +31,7 @@
   --paper: #FFFFFF;         /* Karten */
   --ink: #142019;           /* Fließtext */
   --ink-2: #3D4B43;         /* Sekundärtext */
-  --muted: #6A766F;         /* Hinweise, Labels */
+  --muted: #5F6B64;         /* Hinweise, Labels (≥ 4.5:1 auf Sand) */
   --border: #E2E7DD;        /* feine Rahmen */
 
   /* Anthrazit — wie Solarmodule */
@@ -43,8 +43,8 @@
   --gold-2: #F7BE16;
   --gold-dark: #8A6300;
 
-  --high: #2E8B4A;
-  --medium: #B7791F;
+  --high: #22743B;
+  --medium: #8A5B10;
   --low: #B83A2E;
   --high-bg: #E2F3E3;
   --medium-bg: #FCF1D6;
@@ -119,8 +119,16 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--gold-2);
+  outline: 3px solid var(--forest);
   outline-offset: 2px;
+}
+/* On dark surfaces the ring turns gold */
+.cta-band :focus-visible,
+.calc-result :focus-visible,
+.site-footer :focus-visible,
+.lease-box :focus-visible,
+.map-wrap :focus-visible {
+  outline-color: var(--gold-2);
 }
 
 /* ── Buttons ───────────────────────────────────────────────────── */
@@ -298,16 +306,6 @@ a {
   border-radius: var(--radius-lg);
 }
 
-.eyebrow,
-.section-eyebrow {
-  margin: 0 0 1rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--moss);
-}
-
 .hero h1 {
   color: var(--forest);
   font-size: clamp(2.5rem, 5.4vw, 4.4rem);
@@ -460,7 +458,7 @@ a {
   margin-right: auto;
 }
 
-/* The heading keeps the full row width so it aligns with the eyebrow */
+/* The heading keeps the full row width */
 .section-sand > h2 {
   max-width: 1180px;
 }
@@ -699,7 +697,8 @@ a {
 }
 
 .chip {
-  padding: 0.35rem 0.75rem;
+  min-height: 44px;
+  padding: 0.35rem 0.85rem;
   font: 600 0.88rem var(--font-body);
   color: var(--forest);
   background: var(--paper);
@@ -1570,7 +1569,7 @@ a {
   backdrop-filter: blur(8px);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
-  animation: pop-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.8s both;
+  animation: pop-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.8s both;
 }
 .hb-label {
   font-size: 0.68rem;
@@ -1611,7 +1610,7 @@ a {
   background: rgba(255, 255, 255, 0.94);
   border-radius: 999px;
   box-shadow: var(--shadow-lg);
-  animation: pop-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 1.3s both,
+  animation: pop-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1.3s both,
              bob 4s ease-in-out 2s infinite;
 }
 .hc-icon {
@@ -1758,7 +1757,7 @@ html:not(.js) .steps::before {
   box-shadow: var(--shadow-lg);
 }
 .check-icon {
-  transition: background 0.25s, stroke 0.25s, transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  transition: background 0.25s, stroke 0.25s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .check-card:hover .check-icon {
   background: var(--forest);
@@ -1962,7 +1961,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .calc-tiles i.on {
   background: linear-gradient(135deg, #7FA3D6 0%, #3B5A8A 55%, #2A4268 100%);
   box-shadow: inset 0 0 0 1px rgba(233, 185, 73, 0.9);
-  animation: tile-on 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+  animation: tile-on 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes tile-on {
@@ -2303,11 +2302,12 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
 .flst-selected {
   stroke-dasharray: 10 6;
+  filter: drop-shadow(0 0 3px rgba(20, 32, 25, 0.8));
   animation: march 0.9s linear infinite, shape-in 0.4s ease both;
 }
 
 .substation-icon {
-  animation: pop-scale 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) 0.4s both;
+  animation: pop-scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both;
 }
 
 @keyframes pop-scale {
@@ -2486,7 +2486,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .success-check circle {
   fill: var(--high);
   transform-origin: center;
-  animation: pop-scale 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+  animation: pop-scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .success-check path {
   fill: none;
@@ -2579,8 +2579,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   padding: 1rem 1.2rem;
   font-size: 1.05rem;
   background: var(--sand);
-  border-left: 4px solid var(--gold);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-sm);
 }
 
 .legal-toc ol {
@@ -2606,4 +2605,11 @@ mark.todo {
 
 @media (max-width: 600px) {
   .legal-toc ol { columns: 1; }
+}
+
+/* Map legend: sample of the selection outline */
+.map-legend .legend-selection {
+  background: #4B5A52;
+  border: 2px dashed #FFFFFF;
+  outline: 1px solid rgba(20, 32, 25, 0.6);
 }

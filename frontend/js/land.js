@@ -710,11 +710,10 @@ function renderResults(data, { background = false } = {}) {
 
   rHeading.textContent = `Gebiet · ${fmt(data.radius_km)} km Umkreis`;
   rPct.dataset.suffix  = " %";
-  rScore.dataset.dec   = "2";
   tweenNumber(rAreaHa, 0, data.suitable_area_ha);
   tweenNumber(rPct, 0, data.usable_land_pct);
   tweenNumber(rParcels, 0, data.n_parcels);
-  tweenNumber(rScore, 0, data.overall_score);
+  tweenNumber(rScore, 0, Math.round(data.overall_score * 100));
   rRating.textContent  = `Eignung ${RATING_LABEL[data.rating] || data.rating}`;
   rRating.className    = "suitability-badge " + data.rating;
   renderLayers(data);
@@ -730,7 +729,7 @@ function renderResults(data, { background = false } = {}) {
       li.innerHTML =
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
-          `<span class="suitability-badge exclusion">Ausschluss</span>` +
+          `<span class="suitability-badge exclusion">Filter</span>` +
         `</div>` +
         `<p class="factor-comment">${esc(f.comment)}</p>`;
     } else {
@@ -738,7 +737,7 @@ function renderResults(data, { background = false } = {}) {
         `<div class="factor-header">` +
           `<span class="factor-name">${esc(f.name)}</span>` +
           `<span class="suitability-badge ${cls}">` +
-            (kind === "info" ? `Info · ${fmt(f.score * 100)} %` : fmt(f.score, 2)) +
+            (kind === "info" ? `Info · ${fmt(f.score * 100)} %` : `${fmt(f.score * 100)} Punkte`) +
           `</span>` +
         `</div>` +
         `<div class="factor-bar-track">` +
@@ -881,7 +880,8 @@ function addLegend() {
       `<i style="background:${COLOR.medium}"></i> mittel<br>` +
       `<i style="background:${COLOR.low}"></i> gering<br>` +
       '<i style="background:rgba(147,197,253,0.35);border:1px dashed #93C5FD"></i> EEG-Korridor<br>' +
-      '<i style="background:#FFFDF8;border:2px solid #C9A227;border-radius:50%"></i> Umspannwerk';
+      '<i style="background:#FFFDF8;border:2px solid #C9A227;border-radius:50%"></i> Umspannwerk<br>' +
+      '<i class="legend-selection"></i> Ihre Auswahl';
     return div;
   };
   legend.addTo(map);
@@ -1135,7 +1135,7 @@ function renderFlstSelection(data) {
   flstSelected = L.geoJSON(
     { type: "FeatureCollection", features: data.parcels.map((p) => ({ type: "Feature", geometry: p.geometry, properties: {} })) },
     {
-      style: { color: "#F7BE16", weight: 4, opacity: 1, fillColor: "#F7BE16", fillOpacity: 0.2 },
+      style: { color: "#FFFFFF", weight: 4, opacity: 1, fillColor: "#FFFFFF", fillOpacity: 0.18 },
       className: "flst-selected",
       interactive: false,
     },
@@ -1432,7 +1432,10 @@ function factsHtml(p) {
   if (p.eeg_pct >= 50) {
     facts.push(fact("good", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).`));
   } else if (p.eeg_pct > 0) {
-    facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).`));
+    const rest = ba == null
+      ? " Ob der Rest in einem benachteiligten Gebiet liegt, können wir für dieses Bundesland noch nicht automatisch prüfen."
+      : "";
+    facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).${rest}`));
   } else if (ba == null) {
     facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), können wir für dieses Bundesland noch nicht automatisch prüfen — das lässt sich im Einzelfall klären."));
   } else {
