@@ -45,6 +45,7 @@ def test_report_contains_key_figures():
     assert data.startswith(b"%PDF")
     text = _pdf_text(data)
     for expected in ("2 Flurstücke in der Gemarkung Nauen", "76/100", "9,5 ha", "19.100–28.600 €",
+                     "2.000–3.000 €", "nicht abgezinst",
                      "Neukammer", "12345602500050", "Nächste Schritte"):
         assert expected in text, expected
 

@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=40" />
+  <link rel="stylesheet" href="css/style.css?v=42" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -250,29 +250,21 @@
             </div>
           </fieldset>
 
-          <div class="calc-field">
-            <div class="calc-label">
-              <label for="calc-years">Laufzeit des Pachtvertrags</label>
-              <output id="calc-years-out" for="calc-years">25 Jahre</output>
-            </div>
-            <input type="range" id="calc-years" min="20" max="30" step="1" value="25" />
-            <div class="calc-scale"><span>20 Jahre</span><span>30 Jahre</span></div>
-          </div>
         </form>
 
         <div class="calc-result" aria-live="polite">
-          <span class="lease-label">Pacht &uuml;ber die gesamte Laufzeit</span>
-          <div class="calc-big">&asymp; <span id="calc-total">&ndash;</span></div>
+          <span class="lease-label">Gesch&auml;tzte Pacht pro Hektar und Jahr</span>
+          <div class="calc-big"><span id="calc-rate">&ndash;</span></div>
           <p class="calc-range" id="calc-range"></p>
           <div class="calc-rows">
-            <div><span>pro Jahr</span><strong id="calc-year">&ndash;</strong></div>
-            <div><span>pro Hektar &amp; Jahr</span><strong id="calc-rate">&ndash;</strong></div>
+            <div><span>&uuml;ber 25 Jahre*</span><strong id="calc-total">&ndash;</strong></div>
             <div><span>Leistung des Solarparks</span><strong id="calc-mwp">&ndash;</strong></div>
           </div>
           <div class="calc-tiles" id="calc-tiles" aria-hidden="true"></div>
           <p class="calc-tiles-legend" aria-hidden="true"><i></i> 1 Feld = 1 Hektar mit Solarmodulen</p>
           <a href="#top" class="btn btn-gold btn-block" id="calc-cta">Jetzt echte Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
-          <p class="calc-note">Faustformel aus &uuml;blichen Angeboten &mdash; die genaue Sch&auml;tzung f&uuml;r Ihre Fl&auml;che liefert der Fl&auml;chencheck.</p>
+          <p class="calc-note">Faustformel aus &uuml;blichen Angeboten &mdash; das echte Angebot h&auml;ngt vor allem von freier Netzkapazit&auml;t ab.
+            * nominal, nicht abgezinst und ohne Inflationsausgleich.</p>
         </div>
       </div>
     </section>
@@ -589,6 +581,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=40"></script>
+  <script src="js/land.js?v=42"></script>
 </body>
 </html>

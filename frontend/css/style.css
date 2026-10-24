@@ -1848,7 +1848,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
 .calc-rows {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
   margin-bottom: 1.3rem;
 }
@@ -2304,10 +2304,25 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   color: var(--sand-2);
 }
 .lease-years .calc-label output { color: var(--gold-2); }
-.lease-years strong {
-  display: block;
-  font: 700 1.2rem var(--font-display);
-  color: #fff;
+.lease-years summary {
+  font: 600 0.88rem var(--font-body);
+  color: var(--sand-2);
+  cursor: pointer;
+}
+.lease-years summary:hover { color: #fff; }
+.lease-years[open] summary { margin-bottom: 0.5rem; }
+.lease-years-total {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  color: #D6DDD8;
+}
+
+/* The caveat belongs next to the number it qualifies, not at the card's end */
+.lease-caveat {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #B9C4BD;
 }
 .lease-years input[type="range"]::-webkit-slider-runnable-track {
   background: linear-gradient(90deg, var(--gold-2) var(--fill), rgba(255, 255, 255, 0.18) var(--fill));
@@ -2420,8 +2435,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   .gallery li:first-child { grid-column: span 2; grid-row: span 1; }
   .hero-photo { min-height: 320px; }
   .steps::before { display: none; }
-  .calc-rows { grid-template-columns: 1fr 1fr; }
-  .calc-rows div:last-child { grid-column: span 2; }
   .loader-text { min-width: 0; font-size: 0.9rem; }
   .map-loader { max-width: calc(100% - 7rem); }
 }

@@ -272,10 +272,10 @@ def build_report(d: dict) -> bytes:
         boxes = [
             ("Eignung", f"{round(d['parcel_score'] * 100)}/100", f"Eignung {RATING_LABEL.get(rating, rating)}"),
             ("Geeignete Fläche", f"{_de(d['suitable_ha'], 1)} ha", f"{_de(d['suitable_pct'])} % der Fläche"),
+            # The number owners compare offers on leads; totals follow
+            ("Pacht pro Hektar", f"{_de(d['lease_low_eur_ha'])}–{_de(d['lease_high_eur_ha'])} €", "pro Jahr, geschätzt"),
             ("Pacht pro Jahr", f"{_de(d['lease_low_total'])}–{_euro(d['lease_high_total'])}",
-             "geschätzte Spanne"),
-            (f"Über {LEASE_YEARS} Jahre", f"ca. {_euro((d['lease_low_total'] + d['lease_high_total']) / 2 * LEASE_YEARS)}",
-             f"{_de(d['lease_low_eur_ha'])}–{_de(d['lease_high_eur_ha'])} €/ha·Jahr"),
+             f"für {_de(d['suitable_ha'], 1)} ha"),
         ]
     else:
         boxes = [("Ergebnis", "Nicht geeignet", "siehe Begründung")]
@@ -305,6 +305,12 @@ def build_report(d: dict) -> bytes:
         pdf.cell(bw - 8, 5, note)
     pdf.set_y(y0 + 27)
 
+    if d.get("suitable"):
+        pdf.para(f"Grobe Schätzung — das echte Angebot hängt vor allem von freier Netzkapazität ab. Über "
+                 f"{LEASE_YEARS} Jahre ergäbe die Spanne nominal (nicht abgezinst, ohne Inflationsausgleich) "
+                 f"{_euro(d['lease_low_total'] * LEASE_YEARS)} bis {_euro(d['lease_high_total'] * LEASE_YEARS)}.",
+                 size=8.5, colour=MUTED)
+        pdf.ln(1)
     if d.get("suitable") and d.get("capacity_mwp") and d.get("specific_yield_kwh_per_kwp"):
         mwh = d["capacity_mwp"] * d["specific_yield_kwh_per_kwp"]
         homes = max(100, round(mwh * 1000 / HOUSEHOLD_KWH / 100) * 100)

@@ -1396,23 +1396,35 @@ function energyHtml(capacityMwp, yieldKwhPerKwp = lastAnalysis?.yieldKwhPerKwp) 
 }
 
 const LEASE_YEARS_DEFAULT = 25;
+const BLOCK_TOTALS_MAX_HA = 50;   // larger blocks span many owners — a money total would mislead
 
+/**
+ * Lease estimate.  € per hectare and year leads (the number owners compare
+ * offers on), the caveat sits right under it, the yearly total follows and
+ * the contract-term sum is tucked away and labelled as nominal.
+ * `totalLabel` = null hides the totals (blocks spanning many owners).
+ */
 function leaseBoxHtml(p, totalLabel) {
   const span = (n, format = "") =>
     `<span data-count="${n}"${format ? ` data-format="${format}"` : ""}>${format ? euro(n) : fmt(n)}</span>`;
+  const totals = totalLabel ? `
+      <span class="lease-total">≈ ${span(p.lease_low_total, "euro")} – ${span(p.lease_high_total, "euro")} pro Jahr ${totalLabel}</span>
+      <details class="lease-years">
+        <summary>Über die Laufzeit gerechnet</summary>
+        <div class="calc-label">
+          <label for="lease-years">Laufzeit</label>
+          <output for="lease-years" class="lease-years-out">${LEASE_YEARS_DEFAULT} Jahre</output>
+        </div>
+        <input type="range" id="lease-years" min="20" max="30" step="1" value="${LEASE_YEARS_DEFAULT}" />
+        <p class="lease-years-total"></p>
+      </details>` : `
+      <span class="lease-total">Eine Pachtsumme ergibt sich erst für Ihre eigene Fläche — wählen Sie dazu Ihr Flurstück.</span>`;
   return `
     <div class="lease-box">
       <span class="lease-label">Geschätzte Pacht</span>
       <span class="lease-value">${span(p.lease_low_eur_ha)} – ${span(p.lease_high_eur_ha)} € <small>pro Hektar und Jahr</small></span>
-      <span class="lease-total">≈ ${span(p.lease_low_total, "euro")} – ${span(p.lease_high_total, "euro")} pro Jahr ${totalLabel}</span>
-      <div class="lease-years">
-        <div class="calc-label">
-          <label for="lease-years">Über die gesamte Laufzeit</label>
-          <output for="lease-years" class="lease-years-out">${LEASE_YEARS_DEFAULT} Jahre</output>
-        </div>
-        <strong class="lease-years-total"></strong>
-        <input type="range" id="lease-years" min="20" max="30" step="1" value="${LEASE_YEARS_DEFAULT}" />
-      </div>
+      <span class="lease-caveat">Grobe Schätzung — das echte Angebot hängt vor allem von freier Netzkapazität ab.</span>
+      ${totals}
     </div>`;
 }
 
@@ -1426,7 +1438,8 @@ function wireLeaseBox(root, p) {
   const update = () => {
     const years = Number(range.value);
     out.textContent = `${years} Jahre`;
-    total.textContent = `≈ ${euro(p.lease_low_total * years)} – ${euro(p.lease_high_total * years)}`;
+    total.textContent = `≈ ${euro(p.lease_low_total * years)} – ${euro(p.lease_high_total * years)} ` +
+                        `in ${years} Jahren (nominal, nicht abgezinst)`;
     updateRangeFill(range);
   };
   range.addEventListener("input", update);
@@ -1464,7 +1477,7 @@ function parcelCardHtml(p) {
   return `
     ${cardHeaderHtml(`Fläche ${p.parcel_id + 1}`, `${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}`, p.parcel_score, rating)}
 
-    ${leaseBoxHtml(p, "für die gesamte Fläche")}
+    ${leaseBoxHtml(p, p.area_ha <= BLOCK_TOTALS_MAX_HA ? "für die gesamte Fläche" : null)}
     ${energyHtml(p.capacity_mwp)}
 
     <ul class="fact-list">${facts.join("")}</ul>
@@ -1623,18 +1636,13 @@ const round100 = (v) => Math.round(v / 100) * 100;
 
 const calcForm  = $("calc");
 const calcHa    = $("calc-ha");
-const calcYears = $("calc-years");
-const calcTotal = $("calc-total");
 const calcTiles = $("calc-tiles");
-calcTotal.dataset.format = "euro";
 
 for (let i = 0; i < 100; i++) calcTiles.appendChild(document.createElement("i"));
 let calcShownHa = 0;
-let calcShownTotal = 0;
 
 function updateCalc() {
   const ha    = Number(calcHa.value);
-  const years = Number(calcYears.value);
   const grid  = Number(calcForm.elements["calc-grid"].value);
   const eeg   = Number(calcForm.elements["calc-eeg"].value);
 
@@ -1643,17 +1651,17 @@ function updateCalc() {
   const high = round100(mid * (1 + LEASE.spread));
   const lowYear  = round100(low * ha);
   const highYear = round100(high * ha);
-  const total    = ((lowYear + highYear) / 2) * years;
 
-  $("calc-ha-out").textContent    = `${fmt(ha)} ha`;
-  $("calc-years-out").textContent = `${years} Jahre`;
-  $("calc-rate").textContent      = `${fmt(low)}–${fmt(high)} €`;
-  $("calc-year").textContent      = `${euro(lowYear)} – ${euro(highYear)}`;
-  $("calc-mwp").textContent       = `ca. ${fmt(ha)} MWp`;
-  $("calc-range").textContent     = `Spanne: ${euro(lowYear * years)} – ${euro(highYear * years)} in ${years} Jahren`;
-
-  tweenNumber(calcTotal, calcShownTotal, total, 450);
-  calcShownTotal = total;
+  // The one number to compare offers on: € per hectare and year.
+  // Totals follow, the 25-year sum last and labelled as nominal.
+  $("calc-ha-out").textContent     = `${fmt(ha)} ha`;
+  $("calc-rate").textContent       = `${fmt(low)}–${fmt(high)} €`;
+  $("calc-range").textContent      = `Für ${fmt(ha)} ha sind das etwa ${euro(lowYear)}–${euro(highYear)} im Jahr.`;
+  $("calc-total").textContent      = `${euro(lowYear * LEASE_YEARS_DEFAULT)} – ${euro(highYear * LEASE_YEARS_DEFAULT)}`;
+  $("calc-mwp").textContent        = `ca. ${fmt(ha)} MWp`;
+  $("calc-rate").classList.remove("bump");
+  void $("calc-rate").offsetWidth;
+  $("calc-rate").classList.add("bump");
 
   // One tile per hectare; new tiles light up one after another
   [...calcTiles.children].forEach((tile, i) => {
