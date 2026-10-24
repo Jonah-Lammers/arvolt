@@ -369,7 +369,7 @@ let flstMissing = "";          // states around the search without Flurstück da
 function openAreaTools() {
   areaTools.open = true;
   syncAreaPreview();
-  runAnalysis();
+  if (parcelsLayer) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
 }
 
 /** Remove everything from a previous search: area results and Flurstück selection. */
@@ -406,10 +406,14 @@ inputLat.addEventListener("change", onManualCoords);
 inputLng.addEventListener("change", onManualCoords);
 
 // ── Radius chips ────────────────────────────────────────────────
+function setRadius(km) {
+  radiusKm = km;
+  for (const c of radiusChips) c.setAttribute("aria-checked", String(Number(c.dataset.km) === km));
+}
+
 for (const chip of radiusChips) {
   chip.addEventListener("click", () => {
-    radiusKm = Number(chip.dataset.km);
-    for (const c of radiusChips) c.setAttribute("aria-checked", String(c === chip));
+    setRadius(Number(chip.dataset.km));
     onManualCoords();
     if (searchCircle) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
   });
@@ -577,9 +581,12 @@ function createAddressSearch({ input, list, formEl, button, onPick }) {
 }
 
 /**
- * An address was chosen anywhere: zoom in until the Flurstück outlines show.
- * Where a state publishes no Flurstücke, the area analysis runs instead.
+ * An address was chosen anywhere: zoom in until the Flurstück outlines show,
+ * and colour the suitable areas around it in the background (2 km unless
+ * the user opened the area analysis and chose a radius).  Where a state
+ * publishes no Flurstücke, the area analysis opens instead.
  */
+const BACKGROUND_RADIUS_KM = 2;
 let areaFallbackPending = false;
 
 function pickAddress(lat, lng, label) {
@@ -591,6 +598,8 @@ function pickAddress(lat, lng, label) {
   map.setView([lat, lng], FLST_MIN_ZOOM + 1);
   areaFallbackPending = true;
   scheduleFlurstuecke();
+  if (!areaTools.open) setRadius(BACKGROUND_RADIUS_KM);
+  runAnalysis({ background: !areaTools.open });
 }
 
 createAddressSearch({
@@ -617,7 +626,8 @@ form.addEventListener("submit", (e) => {
   runAnalysis();
 });
 
-async function runAnalysis() {
+/** `background`: colour the map around the address without moving the view or the panel. */
+async function runAnalysis({ background = false } = {}) {
   hideError();
 
   const lat = parseFloat(inputLat.value);
@@ -646,7 +656,7 @@ async function runAnalysis() {
       return;
     }
 
-    renderResults(await res.json());
+    renderResults(await res.json(), { background });
 
   } catch (err) {
     showError("Der Server ist nicht erreichbar. Läuft das Backend?");
@@ -695,7 +705,7 @@ function stopLoader() {
 // ---------------------------------------------------------------------------
 // Area summary
 // ---------------------------------------------------------------------------
-function renderResults(data) {
+function renderResults(data, { background = false } = {}) {
   clearArea();
 
   rHeading.textContent = `Gebiet · ${fmt(data.radius_km)} km Umkreis`;
@@ -707,6 +717,7 @@ function renderResults(data) {
   tweenNumber(rScore, 0, data.overall_score);
   rRating.textContent  = `Eignung ${RATING_LABEL[data.rating] || data.rating}`;
   rRating.className    = "suitability-badge " + data.rating;
+  renderLayers(data);
 
   factorsList.innerHTML = "";
   for (const f of data.factors) {
@@ -746,15 +757,26 @@ function renderResults(data) {
   };
 
   resultsCard.classList.remove("hidden");
-  resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  renderLayers(data);
+  if (!background || areaTools.open) {
+    resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+  }
 
+  areaFound = data.n_parcels > 0
+    ? `${fmt(data.n_parcels)} geeignete Flächen gefunden. Klicken Sie auf eine Fläche, um die geschätzte Pacht zu sehen.`
+    : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.";
+  updateAreaHint();
+}
+
+/** The analysis and the Flurstück lookup finish in either order. */
+let areaFound = "";
+
+function updateAreaHint() {
+  if (!areaFound) return;
   const missing = flstMissing
     ? `Für ${flstMissing} sind Flurstücke nicht frei verfügbar — deshalb zeigen wir geeignete Flächen im Umkreis. `
     : "";
-  areaHint.textContent = missing + (data.n_parcels > 0
-    ? `${fmt(data.n_parcels)} geeignete Flächen gefunden. Klicken Sie auf eine Fläche, um die geschätzte Pacht zu sehen.`
-    : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.");
+  areaHint.textContent = missing + areaFound;
 }
 
 // ---------------------------------------------------------------------------
@@ -844,7 +866,9 @@ function renderLayers(data) {
     }).addTo(map);
   }
 
-  map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+  // Flurstück outlines stay on top: when zoomed in, a click picks the plot
+  flstLayer?.bringToFront();
+  flstSelected?.bringToFront();
 }
 
 function addLegend() {
@@ -928,6 +952,7 @@ async function loadFlurstuecke() {
     }
     const data = await res.json();
     flstMissing = data.features.length ? "" : data.unavailable_states.join(", ");
+    updateAreaHint();
     if (fallback && flstMissing) openAreaTools();
 
     if (flstLayer) map.removeLayer(flstLayer);
