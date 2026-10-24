@@ -743,15 +743,92 @@ a {
   color: var(--muted);
 }
 
-.panel-hint {
-  margin: 1rem 0;
-  padding: 0.8rem 1rem;
-  font-size: 0.95rem;
-  color: var(--ink-2);
-  background: var(--paper);
-  border-left: 4px solid var(--gold);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+/* Task path while nothing is selected: three numbered steps */
+.panel-steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
+.panel-steps li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  align-items: start;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  counter-increment: step;
+}
+.panel-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--forest);
+  background: var(--mint);
+  border-radius: 50%;
+}
+.panel:has(#parcel-card:not(.hidden)) .panel-steps { display: none; }
+
+/* Optional area analysis, collapsed below the Flurstück result */
+.area-tools {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.area-tools > summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.8rem;
+  padding: 1rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.area-tools > summary::-webkit-details-marker { display: none; }
+.area-tools > summary::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--ink-2);
+  border-bottom: 2px solid var(--ink-2);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.area-tools[open] > summary::after { transform: rotate(-135deg); }
+.area-tools > summary strong { font-size: 1rem; color: var(--forest); }
+.area-tools > summary span { grid-column: 1; font-size: 0.88rem; color: var(--muted); }
+.area-body { display: grid; gap: 0.9rem; padding-bottom: 0.5rem; }
+.area-body .panel-card { margin-top: 0; }
+.area-hint { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+
+/* Next steps stay in reach while the card scrolls */
+.card-actions {
+  position: sticky;
+  bottom: -2rem;              /* the panel's bottom padding: sit flush with its edge */
+  z-index: 2;
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem -1.3rem -1.3rem;
+  padding: 0.9rem 1.3rem 1.1rem;
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 -8px 16px -12px rgba(20, 32, 25, 0.25);
+}
+.card-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.card-actions-row .btn { gap: 0.4rem; padding-inline: 0.6rem; }
 
 .panel-card {
   margin-top: 1rem;
@@ -1253,6 +1330,7 @@ a {
     overflow: visible;
     border-right: none;
   }
+  .card-actions { bottom: 0; }   /* sticks to the viewport, not the panel */
   .result-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1378,6 +1456,7 @@ a {
 
 /* Share link */
 .share-row { margin-top: 0.6rem; }
+.share-row .btn { width: 100%; }
 .share-btn svg {
   width: 18px;
   height: 18px;
@@ -1389,7 +1468,8 @@ a {
 }
 
 /* PDF report by e-mail */
-.report-box { margin-top: 0.6rem; }
+.report-box { margin-top: 0.8rem; }
+.report-box:not(:has(> :not(.hidden))) { display: none; }
 .report-toggle svg {
   width: 18px;
   height: 18px;

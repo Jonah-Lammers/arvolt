@@ -43,7 +43,8 @@ const inputAddr   = $("address");
 const inputLat    = $("lat");
 const inputLng    = $("lng");
 const radiusChips = [...document.querySelectorAll(".chip[data-km]")];
-const mapHint     = $("map-hint");
+const areaTools   = $("area-tools");
+const areaHint    = $("area-hint");
 const resultsCard = $("results");
 const errorBanner = $("error");
 const parcelCard  = $("parcel-card");
@@ -254,11 +255,18 @@ function ensureMap() {
 
   addLabels();
 
+  // A click on the map never clears the Flurstück selection.  With the
+  // area analysis open it moves its centre; otherwise it zooms in towards
+  // the Flurstück outlines.
   map.on("click", (e) => {
-    clearResults();
-    inputAddr.value = "";   // the searched address no longer matches the centre
-    setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
-    mapHint.textContent = "Mittelpunkt gesetzt — klicken Sie auf „Flächen prüfen“.";
+    if (areaTools.open) {
+      clearArea();
+      inputAddr.value = "";   // the searched address no longer matches the centre
+      setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
+      areaHint.textContent = "Mittelpunkt versetzt — klicken Sie auf „Flächen prüfen“.";
+    } else if (map.getZoom() < FLST_MIN_ZOOM) {
+      map.setView(e.latlng, FLST_MIN_ZOOM + 1);
+    }
   });
 
   addLegend();
@@ -326,7 +334,8 @@ function drawSearchArea(lat, lng) {
       dashArray:   "6 6",
       interactive: false,
       className:   "search-circle",
-    }).addTo(map);
+    });
+    syncAreaPreview();
     centreMarker = L.marker([lat, lng], {
       icon: L.divIcon({ className: "", html: '<div class="centre-pin"></div>', iconSize: [22, 22] }),
       keyboard: false,
@@ -339,18 +348,51 @@ function drawSearchArea(lat, lng) {
   }
 }
 
-/** Remove results of a previous analysis (they no longer match the centre). */
+/** The radius circle only shows while the area analysis is open. */
+function syncAreaPreview() {
+  if (!searchCircle) return;
+  if (areaTools.open) searchCircle.addTo(map);
+  else searchCircle.remove();
+}
+
+areaTools.addEventListener("toggle", () => {
+  if (areaTools.open && map && isNaN(parseFloat(inputLat.value))) {
+    const c = map.getCenter();               // no address yet: start from the map view
+    setCentre(c.lat, c.lng, { fit: false });
+  }
+  syncAreaPreview();
+});
+
+/** Open the area analysis and run it (where no Flurstücke are available). */
+let flstMissing = "";          // states around the search without Flurstück data
+
+function openAreaTools() {
+  areaTools.open = true;
+  syncAreaPreview();
+  runAnalysis();
+}
+
+/** Remove everything from a previous search: area results and Flurstück selection. */
 function clearResults() {
+  clearArea();
+  clearFlstSelection();
+  parcelCard.classList.add("hidden");
+  leadCard.classList.add("hidden");
+}
+
+/** Remove the area analysis (it no longer matches the centre). */
+function clearArea() {
   if (map) {
     for (const layer of [parcelsLayer, corridorLayer, substationsLayer]) {
       if (layer) map.removeLayer(layer);
     }
   }
   parcelsLayer = corridorLayer = substationsLayer = null;
-  setSelectedLayer(null);
-  clearFlstSelection();
-  parcelCard.classList.add("hidden");
-  leadCard.classList.add("hidden");
+  if (selectedLayer) {                         // a block card belongs to the old analysis
+    setSelectedLayer(null);
+    parcelCard.classList.add("hidden");
+    leadCard.classList.add("hidden");
+  }
   resultsCard.classList.add("hidden");
 }
 
@@ -534,14 +576,21 @@ function createAddressSearch({ input, list, formEl, button, onPick }) {
   });
 }
 
-/** An address was chosen anywhere: go to the map and analyse right away. */
+/**
+ * An address was chosen anywhere: zoom in until the Flurstück outlines show.
+ * Where a state publishes no Flurstücke, the area analysis runs instead.
+ */
+let areaFallbackPending = false;
+
 function pickAddress(lat, lng, label) {
   enterApp();
   inputAddr.value = label;
   hideError();
   clearResults();
-  setCentre(lat, lng);
-  runAnalysis();
+  setCentre(lat, lng, { fit: false });
+  map.setView([lat, lng], FLST_MIN_ZOOM + 1);
+  areaFallbackPending = true;
+  scheduleFlurstuecke();
 }
 
 createAddressSearch({
@@ -647,7 +696,7 @@ function stopLoader() {
 // Area summary
 // ---------------------------------------------------------------------------
 function renderResults(data) {
-  clearResults();
+  clearArea();
 
   rHeading.textContent = `Gebiet · ${fmt(data.radius_km)} km Umkreis`;
   rPct.dataset.suffix  = " %";
@@ -697,11 +746,15 @@ function renderResults(data) {
   };
 
   resultsCard.classList.remove("hidden");
+  resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   renderLayers(data);
 
-  mapHint.textContent = data.n_parcels > 0
+  const missing = flstMissing
+    ? `Für ${flstMissing} sind Flurstücke nicht frei verfügbar — deshalb zeigen wir geeignete Flächen im Umkreis. `
+    : "";
+  areaHint.textContent = missing + (data.n_parcels > 0
     ? `${fmt(data.n_parcels)} geeignete Flächen gefunden. Klicken Sie auf eine Fläche, um die geschätzte Pacht zu sehen.`
-    : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.";
+    : "In diesem Umkreis wurden keine geeigneten Flächen gefunden — versuchen Sie einen größeren Umkreis.");
 }
 
 // ---------------------------------------------------------------------------
@@ -848,11 +901,13 @@ function scheduleFlurstuecke() {
 }
 
 async function loadFlurstuecke() {
+  const fallback = areaFallbackPending;
+  areaFallbackPending = false;
   if (map.getZoom() < FLST_MIN_ZOOM) {
     if (flstLayer) map.removeLayer(flstLayer);
     flstLayer = null;
     setFlstAttribution([]);
-    setFlstStatus(parcelsLayer ? "Tipp: Hineinzoomen, um Ihr Flurstück zu wählen" : "");
+    setFlstStatus(parcelsLayer && !flstMissing ? "Tipp: Hineinzoomen, um Ihr Flurstück zu wählen" : "");
     return;
   }
 
@@ -872,6 +927,8 @@ async function loadFlurstuecke() {
       return;
     }
     const data = await res.json();
+    flstMissing = data.features.length ? "" : data.unavailable_states.join(", ");
+    if (fallback && flstMissing) openAreaTools();
 
     if (flstLayer) map.removeLayer(flstLayer);
     flstLayer = L.geoJSON(data, {
@@ -1038,8 +1095,10 @@ function wireShareButton(root, data) {
     }
     try {
       await navigator.clipboard.writeText(url);
-      button.querySelector("span").textContent = "Link kopiert ✓";
-      setTimeout(() => { button.querySelector("span").textContent = "Link teilen"; }, 2500);
+      const label = button.querySelector("span");
+      const text = label.textContent;
+      label.textContent = "Link kopiert ✓";
+      setTimeout(() => { label.textContent = text; }, 2500);
     } catch (err) {
       window.prompt("Link zum Kopieren:", url);
     }
@@ -1152,27 +1211,30 @@ function flstCardHtml(d) {
 
     <ul class="fact-list">${facts.join("")}</ul>
 
-    <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
-    ${reportBoxHtml()}
-    <div class="share-row">${SHARE_BUTTON}</div>
-    ${meta}
     ${DISCLAIMER}
+    ${meta}
+    ${reportFormHtml()}
+    <div class="card-actions">
+      <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
+      <div class="card-actions-row">${REPORT_BUTTON}${SHARE_BUTTON}</div>
+    </div>
   `;
 }
 
-const SHARE_BUTTON = `<button type="button" class="btn btn-outline btn-block share-btn">
+const SHARE_BUTTON = `<button type="button" class="btn btn-outline share-btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
         <span>Link teilen</span>
       </button>`;
 
-/** "Bericht als PDF per E-Mail" — lead magnet next to the offer request. */
-function reportBoxHtml() {
-  return `
-    <div class="report-box">
-      <button type="button" class="btn btn-outline btn-block report-toggle">
+/** "Bericht als PDF per E-Mail": the button sits in the action bar, the form in the card. */
+const REPORT_BUTTON = `<button type="button" class="btn btn-outline report-toggle" aria-expanded="false" aria-controls="report-box">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-        Bericht als PDF per E-Mail
-      </button>
+        <span>PDF-Bericht</span>
+      </button>`;
+
+function reportFormHtml() {
+  return `
+    <div class="report-box" id="report-box">
       <form class="report-form hidden" novalidate>
         <p class="report-intro">Luftbild, Eignung, Pachtschätzung und nächste Schritte — kostenlos als PDF.</p>
         <label class="visually-hidden" for="report-email">E-Mail-Adresse</label>
@@ -1198,10 +1260,11 @@ function wireReportBox(root) {
   const done = box.querySelector(".report-done");
   const input = box.querySelector("#report-email");
 
-  box.querySelector(".report-toggle").addEventListener("click", (e) => {
-    e.currentTarget.classList.add("hidden");
-    form.classList.remove("hidden");
-    input.focus();
+  root.querySelector(".report-toggle").addEventListener("click", (e) => {
+    e.currentTarget.setAttribute("aria-expanded", "true");
+    if (done.classList.contains("hidden")) form.classList.remove("hidden");
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    input.focus({ preventScroll: true });
   });
 
   form.addEventListener("submit", async (e) => {
@@ -1482,9 +1545,11 @@ function parcelCardHtml(p) {
 
     <ul class="fact-list">${facts.join("")}</ul>
 
-    <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
-    <button type="button" class="btn btn-outline btn-block zoom-flst">Mein Flurstück in dieser Fläche wählen</button>
     ${DISCLAIMER}
+    <div class="card-actions">
+      <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
+      <button type="button" class="btn btn-outline btn-block zoom-flst">Mein Flurstück in dieser Fläche wählen</button>
+    </div>
   `;
 }
 

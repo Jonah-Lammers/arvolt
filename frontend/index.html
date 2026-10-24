@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=42" />
+  <link rel="stylesheet" href="css/style.css?v=43" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -453,36 +453,13 @@
         </button>
       </form>
 
-      <form id="land-form" class="panel-controls">
-        <div class="radius-row">
-          <span class="radius-label" id="radius-label">Umkreis</span>
-          <div class="chips" role="radiogroup" aria-labelledby="radius-label">
-            <button type="button" class="chip" role="radio" aria-checked="false" data-km="2">2 km</button>
-            <button type="button" class="chip" role="radio" aria-checked="true" data-km="5">5 km</button>
-            <button type="button" class="chip" role="radio" aria-checked="false" data-km="10">10 km</button>
-            <button type="button" class="chip" role="radio" aria-checked="false" data-km="25">25 km</button>
-            <button type="button" class="chip" role="radio" aria-checked="false" data-km="50">50 km</button>
-          </div>
-        </div>
-        <button type="submit" id="analyze-btn" class="btn btn-primary btn-block">Fl&auml;chen pr&uuml;fen</button>
-        <details class="coords">
-          <summary>Koordinaten manuell eingeben</summary>
-          <div class="field-row">
-            <div class="field">
-              <label for="lat">Breitengrad</label>
-              <input type="number" id="lat" placeholder="z. B. 52,60" step="any" min="-90" max="90" />
-            </div>
-            <div class="field">
-              <label for="lng">L&auml;ngengrad</label>
-              <input type="number" id="lng" placeholder="z. B. 12,88" step="any" min="-180" max="180" />
-            </div>
-          </div>
-        </details>
-      </form>
-
       <div id="error" class="error-banner hidden" role="alert"></div>
 
-      <p class="panel-hint" id="map-hint">Suchen Sie eine Adresse oder klicken Sie auf die Karte, um den Mittelpunkt festzulegen.</p>
+      <ol class="panel-steps" id="map-hint" aria-label="So prüfen Sie Ihre Fläche">
+        <li>Adresse oder Ort oben eingeben</li>
+        <li>Hineinzoomen, bis die wei&szlig;en Flurst&uuml;cksgrenzen erscheinen</li>
+        <li>Ihr Flurst&uuml;ck anklicken &mdash; Nachbarflurst&uuml;cke einfach dazunehmen</li>
+      </ol>
 
       <!-- Selected parcel (filled by JS) -->
       <section id="parcel-card" class="panel-card parcel-card hidden" aria-live="polite"></section>
@@ -533,38 +510,75 @@
         </div>
       </section>
 
-      <!-- Area summary -->
-      <section id="results" class="panel-card results-card hidden">
-        <div class="results-head">
-          <h2 id="r-heading">Gebiet</h2>
-          <span class="suitability-badge" id="r-rating">&mdash;</span>
-        </div>
-        <div class="result-grid">
-          <div class="result-item">
-            <span class="result-value" id="r-area-ha">&mdash;</span>
-            <span class="result-label">ha geeignet</span>
-          </div>
-          <div class="result-item">
-            <span class="result-value" id="r-parcels">&mdash;</span>
-            <span class="result-label">Fl&auml;chen</span>
-          </div>
-          <div class="result-item">
-            <span class="result-value" id="r-pct">&mdash;</span>
-            <span class="result-label">Anteil</span>
-          </div>
-          <div class="result-item">
-            <span class="result-value" id="r-score">&mdash;</span>
-            <span class="result-label">Eignung</span>
-          </div>
-        </div>
+      <!-- Optional: suitable areas around a centre -->
+      <details class="area-tools" id="area-tools">
+        <summary>
+          <strong>Umgebung analysieren</strong>
+          <span>Geeignete Fl&auml;chen im Umkreis farbig auf der Karte markieren</span>
+        </summary>
+        <div class="area-body">
+          <p class="area-hint" id="area-hint">Mittelpunkt ist Ihre gesuchte Adresse &mdash; oder klicken Sie auf die Karte, um ihn zu versetzen.</p>
+          <form id="land-form" class="panel-controls">
+            <div class="radius-row">
+              <span class="radius-label" id="radius-label">Umkreis</span>
+              <div class="chips" role="radiogroup" aria-labelledby="radius-label">
+                <button type="button" class="chip" role="radio" aria-checked="false" data-km="2">2 km</button>
+                <button type="button" class="chip" role="radio" aria-checked="true" data-km="5">5 km</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-km="10">10 km</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-km="25">25 km</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-km="50">50 km</button>
+              </div>
+            </div>
+            <button type="submit" id="analyze-btn" class="btn btn-primary btn-block">Fl&auml;chen pr&uuml;fen</button>
+            <details class="coords">
+              <summary>Koordinaten manuell eingeben</summary>
+              <div class="field-row">
+                <div class="field">
+                  <label for="lat">Breitengrad</label>
+                  <input type="number" id="lat" placeholder="z. B. 52,60" step="any" min="-90" max="90" />
+                </div>
+                <div class="field">
+                  <label for="lng">L&auml;ngengrad</label>
+                  <input type="number" id="lng" placeholder="z. B. 12,88" step="any" min="-180" max="180" />
+                </div>
+              </div>
+            </details>
+          </form>
 
-        <details class="factors-details">
-          <summary>So haben wir bewertet</summary>
-          <ul id="factors-list" class="factors-list"></ul>
-        </details>
+          <section id="results" class="panel-card results-card hidden">
+            <div class="results-head">
+              <h2 id="r-heading">Gebiet</h2>
+              <span class="suitability-badge" id="r-rating">&mdash;</span>
+            </div>
+            <div class="result-grid">
+              <div class="result-item">
+                <span class="result-value" id="r-area-ha">&mdash;</span>
+                <span class="result-label">ha geeignet</span>
+              </div>
+              <div class="result-item">
+                <span class="result-value" id="r-parcels">&mdash;</span>
+                <span class="result-label">Fl&auml;chen</span>
+              </div>
+              <div class="result-item">
+                <span class="result-value" id="r-pct">&mdash;</span>
+                <span class="result-label">Anteil</span>
+              </div>
+              <div class="result-item">
+                <span class="result-value" id="r-score">&mdash;</span>
+                <span class="result-label">Eignung</span>
+              </div>
+            </div>
 
-        <button type="button" class="btn btn-outline btn-block" id="area-cta-btn">Pers&ouml;nliche Einsch&auml;tzung f&uuml;r dieses Gebiet anfragen</button>
-      </section>
+            <details class="factors-details">
+              <summary>So haben wir bewertet</summary>
+              <ul id="factors-list" class="factors-list"></ul>
+            </details>
+
+            <button type="button" class="btn btn-outline btn-block" id="area-cta-btn">Pers&ouml;nliche Einsch&auml;tzung f&uuml;r dieses Gebiet anfragen</button>
+          </section>
+        </div>
+      </details>
+
       <nav class="panel-legal" aria-label="Rechtliches">
         <a href="impressum.html">Impressum</a>
         <a href="datenschutz.html">Datenschutz</a>
@@ -581,6 +595,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=42"></script>
+  <script src="js/land.js?v=43"></script>
 </body>
 </html>
