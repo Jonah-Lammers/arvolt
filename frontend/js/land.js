@@ -1152,7 +1152,7 @@ function flstCardHtml(d) {
 
     <ul class="fact-list">${facts.join("")}</ul>
 
-    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für ${many ? "diese Flurstücke" : "dieses Flurstück"} anfragen</button>
+    <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
     ${reportBoxHtml()}
     <div class="share-row">${SHARE_BUTTON}</div>
     ${meta}
@@ -1250,7 +1250,7 @@ function openFlstLeadForm(d) {
   leadCentre = [...flstSelection.values()][0] || null;
   leadContext.textContent =
     `Anfrage für ${d.title} (${fmt(d.area_ha, 2)} ha, davon ${fmt(d.suitable_ha, 2)} ha geeignet). ` +
-    `Wir leiten Ihre Anfrage mit ${d.count > 1 ? "den Flurstückskennzeichen" : "dem Flurstückskennzeichen"} an passende Projektierer weiter.`;
+    "Wir schauen uns Ihre Fläche persönlich an und melden uns bei Ihnen. An Projektierer geben wir nichts weiter, ohne Sie vorher zu fragen.";
   leadSection.classList.remove("hidden");
   leadSuccess.classList.add("hidden");
   leadCard.classList.remove("hidden");
@@ -1346,7 +1346,7 @@ function factsHtml(p) {
   } else if (p.eeg_pct > 0) {
     facts.push(fact("ok", "EEG-Förderung", `${fmt(p.eeg_pct)} % können an EEG-Ausschreibungen teilnehmen (${why.join(", ")}).`));
   } else if (ba == null) {
-    facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), können wir für dieses Bundesland noch nicht automatisch prüfen — Projektierer klären das."));
+    facts.push(fact("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), können wir für dieses Bundesland noch nicht automatisch prüfen — das lässt sich im Einzelfall klären."));
   } else {
     facts.push(fact("neutral", "EEG-Förderung", "Weder im 500-m-Korridor noch in einem benachteiligten Gebiet — Vermarktung über einen Direktliefervertrag (PPA)."));
   }
@@ -1469,7 +1469,7 @@ function parcelCardHtml(p) {
 
     <ul class="fact-list">${facts.join("")}</ul>
 
-    <button type="button" class="cta-btn parcel-cta">Kostenlose Angebote für diese Fläche anfragen</button>
+    <button type="button" class="cta-btn parcel-cta">Persönliche Einschätzung anfragen</button>
     <button type="button" class="btn btn-outline btn-block zoom-flst">Mein Flurstück in dieser Fläche wählen</button>
     ${DISCLAIMER}
   `;
@@ -1487,11 +1487,12 @@ function openLeadForm(feature = null, layer = null) {
     const p = feature.properties;
     leadContext.textContent =
       `Anfrage für Fläche ${p.parcel_id + 1} (${fmt(p.area_ha, 1)} ha, Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}). ` +
-      `Wir leiten Ihre Anfrage mit den Flächendaten an passende Projektierer weiter.`;
+      "Wir schauen uns die Fläche persönlich an und melden uns bei Ihnen. An Projektierer geben wir nichts weiter, ohne Sie vorher zu fragen.";
   } else {
     leadContext.textContent =
       `Anfrage für das Gebiet im Umkreis von ${fmt(radiusKm)} km` +
-      (lastAnalysis?.address ? ` um ${lastAnalysis.address}` : "") + ".";
+      (lastAnalysis?.address ? ` um ${lastAnalysis.address}` : "") + ". " +
+      "Wir schauen uns das Gebiet persönlich an und melden uns bei Ihnen. An Projektierer geben wir nichts weiter, ohne Sie vorher zu fragen.";
   }
 
   leadSection.classList.remove("hidden");
@@ -1536,7 +1537,7 @@ leadForm.addEventListener("submit", async (e) => {
     return;
   }
   if (!consent) {
-    showError("Bitte bestätigen Sie die Einwilligung zur Weitergabe Ihrer Anfrage.");
+    showError("Bitte bestätigen Sie die Einwilligung, damit wir Ihre Angaben speichern und uns bei Ihnen melden dürfen.");
     return;
   }
 
@@ -1583,7 +1584,7 @@ leadForm.addEventListener("submit", async (e) => {
     showError("Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.");
   } finally {
     leadSubmit.disabled    = false;
-    leadSubmit.textContent = "Anfrage absenden";
+    leadSubmit.textContent = "Einschätzung anfragen";
   }
 });
 

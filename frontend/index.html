@@ -59,7 +59,7 @@
     "name": "Was kostet der Flächencheck?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Nichts. Der Check ist kostenlos und ohne Anmeldung. Wenn Sie Angebote anfragen, entstehen Ihnen ebenfalls keine Kosten."
+     "text": "Nichts. Der Check ist kostenlos und ohne Anmeldung. Auch die pers&ouml;nliche Einsch&auml;tzung, die Sie anfragen k&ouml;nnen, kostet Sie nichts."
     }
    },
    {
@@ -83,7 +83,7 @@
     "name": "Was passiert mit meinen Daten?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Der Flächencheck selbst speichert keine persönlichen Daten. Nur wenn Sie Angebote anfragen und ausdrücklich einwilligen, geben wir Ihre Anfrage an geprüfte Projektierer weiter. Die Einwilligung können Sie jederzeit widerrufen."
+     "text": "Der Flächencheck selbst speichert keine persönlichen Daten. Fragen Sie eine persönliche Einschätzung an, speichern wir Ihre Angaben, um uns bei Ihnen zu melden. An Projektierer geben wir sie nur weiter, wenn Sie dem ausdrücklich zustimmen. Ihre Einwilligung können Sie jederzeit widerrufen."
     }
    },
    {
@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=39" />
+  <link rel="stylesheet" href="css/style.css?v=40" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -196,7 +196,7 @@
     <!-- How it works -->
     <section class="section" id="ablauf">
       <p class="section-eyebrow">So funktioniert's</p>
-      <h2 class="reveal">In drei Schritten zum Angebot</h2>
+      <h2 class="reveal">In drei Schritten zur Einsch&auml;tzung</h2>
       <ol class="steps reveal-stagger">
         <li>
           <span class="step-no">1</span>
@@ -210,8 +210,8 @@
         </li>
         <li>
           <span class="step-no">3</span>
-          <h3>Angebote erhalten</h3>
-          <p>Auf Wunsch leiten wir Ihre Anfrage an gepr&uuml;fte Projektierer weiter. Kostenlos und unverbindlich.</p>
+          <h3>Pers&ouml;nlich beraten lassen</h3>
+          <p>Auf Wunsch schauen wir uns Ihre Fl&auml;che pers&ouml;nlich an und helfen Ihnen, passende Projektierer zu finden. Kostenlos und unverbindlich.</p>
         </li>
       </ol>
     </section>
@@ -397,7 +397,7 @@
       <div class="faq reveal">
         <details>
           <summary>Was kostet der Fl&auml;chencheck?</summary>
-          <p>Nichts. Der Check ist kostenlos und ohne Anmeldung. Wenn Sie Angebote anfragen, entstehen Ihnen ebenfalls keine Kosten.</p>
+          <p>Nichts. Der Check ist kostenlos und ohne Anmeldung. Auch die pers&ouml;nliche Einsch&auml;tzung, die Sie anfragen k&ouml;nnen, kostet Sie nichts.</p>
         </details>
         <details>
           <summary>Muss ich meine Fl&auml;che verkaufen?</summary>
@@ -409,7 +409,7 @@
         </details>
         <details>
           <summary>Was passiert mit meinen Daten?</summary>
-          <p>Der Fl&auml;chencheck selbst speichert keine pers&ouml;nlichen Daten. Nur wenn Sie Angebote anfragen und ausdr&uuml;cklich einwilligen, geben wir Ihre Anfrage an gepr&uuml;fte Projektierer weiter. Die Einwilligung k&ouml;nnen Sie jederzeit widerrufen.</p>
+          <p>Der Fl&auml;chencheck selbst speichert keine pers&ouml;nlichen Daten. Fragen Sie eine pers&ouml;nliche Einsch&auml;tzung an, speichern wir Ihre Angaben, um uns bei Ihnen zu melden. An Projektierer geben wir sie nur weiter, wenn Sie dem ausdr&uuml;cklich zustimmen. Ihre Einwilligung k&ouml;nnen Sie jederzeit widerrufen.</p>
         </details>
         <details>
           <summary>Was bedeutet &bdquo;EEG-Korridor&ldquo;?</summary>
@@ -498,7 +498,7 @@
       <!-- Lead form -->
       <section id="lead-card" class="panel-card lead-card hidden">
         <div id="lead-section">
-          <h3 class="lead-heading">Kostenlose Angebote anfragen</h3>
+          <h3 class="lead-heading">Pers&ouml;nliche Einsch&auml;tzung anfragen</h3>
           <p class="lead-context" id="lead-context"></p>
           <form id="lead-form">
             <div class="field">
@@ -528,9 +528,9 @@
             </div>
             <label class="consent">
               <input type="checkbox" id="lead-consent" aria-labelledby="lead-consent-text" required />
-              <span id="lead-consent-text">Ich bin einverstanden, dass Arvolt meine Angaben und die Fl&auml;chendaten an gepr&uuml;fte Projektierer f&uuml;r Freifl&auml;chen-PV weitergibt, die mich zu einem unverbindlichen Angebot kontaktieren d&uuml;rfen. Die Einwilligung kann ich jederzeit widerrufen. Details in der <a href="datenschutz.html#anfrage" target="_blank" rel="noopener">Datenschutzerkl&auml;rung</a>.</span>
+              <span id="lead-consent-text">Ich bin einverstanden, dass Arvolt meine Angaben und die Fl&auml;chendaten speichert und mich zu meiner Fl&auml;che kontaktiert. An Projektierer gibt Arvolt meine Daten nur weiter, wenn ich dem vorher ausdr&uuml;cklich zustimme. Die Einwilligung kann ich jederzeit widerrufen. Details in der <a href="datenschutz.html#anfrage" target="_blank" rel="noopener">Datenschutzerkl&auml;rung</a>.</span>
             </label>
-            <button type="submit" class="btn btn-gold btn-block" id="lead-submit-btn">Anfrage absenden</button>
+            <button type="submit" class="btn btn-gold btn-block" id="lead-submit-btn">Einsch&auml;tzung anfragen</button>
           </form>
         </div>
 
@@ -571,7 +571,7 @@
           <ul id="factors-list" class="factors-list"></ul>
         </details>
 
-        <button type="button" class="btn btn-outline btn-block" id="area-cta-btn">Angebote f&uuml;r das ganze Gebiet anfragen</button>
+        <button type="button" class="btn btn-outline btn-block" id="area-cta-btn">Pers&ouml;nliche Einsch&auml;tzung f&uuml;r dieses Gebiet anfragen</button>
       </section>
       <nav class="panel-legal" aria-label="Rechtliches">
         <a href="impressum.html">Impressum</a>
@@ -589,6 +589,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=39"></script>
+  <script src="js/land.js?v=40"></script>
 </body>
 </html>

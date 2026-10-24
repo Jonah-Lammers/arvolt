@@ -96,7 +96,7 @@ def facts(d: dict) -> list[tuple[str, str, str]]:
                      f"{_de(eeg)} % können an EEG-Ausschreibungen teilnehmen ({', '.join(why)})."))
     elif ba is None:
         rows.append(("neutral", "EEG-Förderung", "Außerhalb des 500-m-Korridors. Ob die Fläche in einem "
-                     "benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), klären Projektierer."))
+                     "benachteiligten Gebiet liegt (seit 2024 bundesweit EEG-förderfähig), lässt sich im Einzelfall klären."))
     else:
         rows.append(("neutral", "EEG-Förderung", "Weder im 500-m-Korridor noch in einem benachteiligten Gebiet — "
                      "Vermarktung über einen Direktliefervertrag (PPA)."))
@@ -360,7 +360,8 @@ def build_report(d: dict) -> bytes:
     pdf.ln(3)
     y0 = pdf.get_y()
     steps = [
-        f"Kostenlose Angebote anfragen: auf {PUBLIC_URL_HINT} Ihr Flurstück wählen und „Angebote anfragen“ klicken.",
+        f"Persönliche Einschätzung anfragen: auf {PUBLIC_URL_HINT} Ihr Flurstück wählen und „Persönliche "
+        "Einschätzung anfragen“ klicken. Ihre Daten gehen erst nach Ihrer Zustimmung an Projektierer.",
         "Angebote vergleichen: Pacht pro Hektar, Laufzeit, Inflationsausgleich, Zahlungen schon in der Planungsphase.",
         "Pachtvertrag vor der Unterschrift prüfen lassen, z. B. durch Landwirtschaftskammer, Bauernverband oder Anwalt "
         "(Rückbaubürgschaft, Grundbuch-Dienstbarkeit, steuerliche Folgen).",

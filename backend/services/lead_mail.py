@@ -171,12 +171,13 @@ vielen Dank für Ihre Anfrage bei {BRAND}. Wir haben folgende Angaben erhalten:
 {_text_facts(facts)}
 
 Wie geht es weiter?
-  1. Wir sehen uns Ihre Fläche persönlich an und melden uns in Kürze bei Ihnen.
-  2. Passt die Fläche, stellen wir den Kontakt zu geprüften Projektierern her.
-  3. Sie erhalten unverbindliche Angebote. Kosten entstehen Ihnen keine.
+  1. Wir sehen uns Ihre Fläche persönlich an und melden uns bei Ihnen.
+  2. Gemeinsam besprechen wir, ob und wie es weitergehen soll.
+  3. Nur wenn Sie zustimmen, suchen wir passende Projektierer und geben
+     Ihre Angaben an sie weiter. Kosten entstehen Ihnen keine.
 
-Ihre Einwilligung zur Weitergabe Ihrer Anfrage können Sie jederzeit
-widerrufen – antworten Sie einfach auf diese E-Mail.
+Ihre Einwilligung können Sie jederzeit widerrufen – antworten Sie
+einfach auf diese E-Mail.
 
 Die Pachtschätzung ist eine grobe Orientierung auf Basis öffentlicher
 Daten und kein Gutachten.
@@ -195,9 +196,10 @@ Datenschutz: {_public_url()}/datenschutz.html
         f'border-radius:12px;background:#E9B949;color:#1F3D2B;font-weight:bold;font-size:13px;">{i}</span></td>'
         f'<td style="padding:6px 0;">{s}</td></tr>'
         for i, s in enumerate([
-            "Wir sehen uns Ihre Fläche persönlich an und melden uns in Kürze bei Ihnen.",
-            "Passt die Fläche, stellen wir den Kontakt zu geprüften Projektierern her.",
-            "Sie erhalten unverbindliche Angebote. Kosten entstehen Ihnen keine.",
+            "Wir sehen uns Ihre Fläche persönlich an und melden uns bei Ihnen.",
+            "Gemeinsam besprechen wir, ob und wie es weitergehen soll.",
+            "Nur wenn Sie zustimmen, suchen wir passende Projektierer und geben Ihre Angaben an sie weiter. "
+            "Kosten entstehen Ihnen keine.",
         ], start=1)
     )
     body = f"""
@@ -207,7 +209,7 @@ Datenschutz: {_public_url()}/datenschutz.html
       {_html_facts(facts)}
       <h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:18px;color:#1F3D2B;">Wie geht es weiter?</h2>
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">{steps}</table>
-      <p style="margin:0 0 12px;">Ihre Einwilligung zur Weitergabe Ihrer Anfrage können Sie jederzeit widerrufen &ndash;
+      <p style="margin:0 0 12px;">Ihre Einwilligung k&ouml;nnen Sie jederzeit widerrufen &ndash;
         antworten Sie einfach auf diese E-Mail.</p>
       <p style="margin:0 0 20px;font-size:12px;color:#6B6F63;">Die Pachtschätzung ist eine grobe Orientierung auf Basis
         öffentlicher Daten und kein Gutachten.</p>
@@ -316,8 +318,9 @@ im Anhang finden Sie Ihren Flächenbericht für {title}.
 Er zeigt Ihre Fläche im Luftbild, die Eignung für einen Solarpark, die
 geschätzte Pacht und was dafür bzw. dagegen spricht.
 
-Möchten Sie unverbindliche Angebote von Projektierern? Wählen Sie Ihre
-Fläche auf {_public_url()} und klicken Sie auf „Angebote anfragen“.
+Möchten Sie, dass wir uns Ihre Fläche persönlich ansehen? Wählen Sie
+sie auf {_public_url()} und klicken Sie auf „Persönliche Einschätzung
+anfragen“.
 
 Sie erhalten diese E-Mail, weil der Bericht auf unserer Website für diese
 Adresse angefordert wurde. Wir senden Ihnen darüber hinaus keine Werbung.
@@ -334,9 +337,9 @@ Datenschutz: {_public_url()}/datenschutz.html
       <p style="margin:0 0 12px;">Guten Tag,</p>
       <p style="margin:0 0 12px;">im Anhang finden Sie Ihren Bericht für <strong>{html.escape(title)}</strong>:
         Luftbild, Eignung für einen Solarpark, geschätzte Pacht und was dafür bzw. dagegen spricht.</p>
-      <p style="margin:0 0 20px;">Möchten Sie unverbindliche Angebote von Projektierern? Wählen Sie Ihre Fläche auf
+      <p style="margin:0 0 20px;">Möchten Sie, dass wir uns Ihre Fläche persönlich ansehen? Wählen Sie sie auf
         <a href="{_public_url()}" style="color:#2E8B4A;">{html.escape(_public_url())}</a> und klicken Sie auf
-        &bdquo;Angebote anfragen&ldquo;.</p>
+        &bdquo;Pers&ouml;nliche Einsch&auml;tzung anfragen&ldquo;.</p>
       <p style="margin:0 0 20px;font-size:12px;color:#6A766F;">Sie erhalten diese E-Mail, weil der Bericht auf unserer
         Website f&uuml;r diese Adresse angefordert wurde. Wir senden Ihnen dar&uuml;ber hinaus keine Werbung.</p>
       <p style="margin:0;">Viele Gr&uuml;&szlig;e<br>Ihr {BRAND}-Team</p>"""

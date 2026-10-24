@@ -83,8 +83,9 @@ def submit_lead(req: LeadRequest, background: BackgroundTasks):
     response = LeadResponse(
         status="received",
         message=(
-            f"Danke, {req.name}! Ihre Anfrage ist eingegangen. Wir haben Ihnen eine "
-            f"Bestätigung an {req.email} geschickt und melden uns in Kürze bei Ihnen."
+            f"Danke, {req.name}! Wir haben Ihre Anfrage erhalten und Ihnen eine Bestätigung an "
+            f"{req.email} geschickt. Als Nächstes schauen wir uns Ihre Fläche persönlich an und "
+            f"melden uns bei Ihnen. Ihre Daten bleiben bei uns, bis Sie einer Weitergabe zustimmen."
         ),
     )
     if req.website:                       # honeypot filled → bot; look normal, store nothing
