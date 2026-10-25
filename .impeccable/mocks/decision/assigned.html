@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Schätzungsbuch</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1440px; height: 900px; overflow: hidden; background: #D9A441; color: #1D1A16;
+    font-family: "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif; }
+  .soil { position: absolute; inset: 0;
+    background: repeating-linear-gradient(135deg, rgba(74,48,32,.10) 0 2px, transparent 2px 14px), #D9A441; }
+  header { position: absolute; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center;
+    padding: 0 48px; gap: 40px; border-bottom: 2px solid #4A3020; font-weight: 700; letter-spacing: .02em; }
+  header b { font-size: 26px; } header span { font-size: 15px; } header .r { margin-left: auto; }
+  .photo { position: absolute; left: 48px; top: 104px; width: 780px; height: 600px; border: 2px solid #4A3020;
+    background: url("../../../frontend/img/fotos/hero-erftstadt-a1.webp") center/cover; }
+  .vermerk { position: absolute; background: #E6EBDF; border: 2px solid #1D1A16; padding: 6px 10px;
+    font: 600 22px/1.15 "Courier New", monospace; }
+  .vermerk small { display: block; font-size: 14px; }
+  .line { position: absolute; border-top: 2px solid #1D1A16; transform-origin: left; }
+  h1 { position: absolute; left: 48px; top: 724px; width: 780px; font-size: 58px; line-height: 1.02;
+    font-weight: 800; color: #1D1A16; letter-spacing: -.01em; }
+  .book { position: absolute; left: 872px; top: 104px; width: 520px; height: 748px; background: #E6EBDF;
+    border: 2px solid #4A3020; box-shadow: 10px 10px 0 #4A3020;
+    background-image: repeating-linear-gradient(#E6EBDF 0 39px, #B9C4B0 39px 40px); }
+  .book h2 { padding: 22px 28px 10px; font-size: 30px; border-bottom: 3px double #4A3020; background: #E6EBDF; }
+  .row { display: grid; grid-template-columns: 150px 1fr; height: 40px; align-items: end; padding: 0 28px;
+    font: 22px "Courier New", monospace; }
+  .row span { font: 700 14px "DIN Alternate", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #4A3020; }
+  .input { margin: 26px 28px 0; height: 64px; border: 2px solid #1D1A16; background: #fff; display: flex; align-items: center;
+    padding: 0 18px; font: 24px "Courier New", monospace; color: #6b6b6b; }
+  .stamp { margin: 22px 28px 0; height: 74px; border: 4px solid #2F3A8F; color: #2F3A8F; display: grid; place-items: center;
+    font-size: 30px; font-weight: 800; letter-spacing: .08em; transform: rotate(-2deg); background: rgba(47,58,143,.06); }
+  .foot { position: absolute; left: 28px; right: 28px; bottom: 22px; font-size: 15px; color: #4A3020; }
+</style></head><body>
+<div class="soil"></div>
+<header><b>Arvolt</b><span>Schätzung</span><span>Pacht</span><span>Datenquellen</span><span class="r">Fläche schätzen</span></header>
+<div class="photo"></div>
+<div class="line" style="left:300px;top:300px;width:170px;transform:rotate(-24deg)"></div>
+<div class="vermerk" style="left:455px;top:205px">Ack · 6,4 ha · 76 P<small>Fläche geeignet</small></div>
+<div class="line" style="left:380px;top:520px;width:160px;transform:rotate(18deg)"></div>
+<div class="vermerk" style="left:530px;top:545px">110 kV · 0,5 km<small>Netzanschluss</small></div>
+<div class="vermerk" style="left:80px;top:140px">EEG · 500 m<small>Korridor A1</small></div>
+<h1>Ihre Fläche, nach amtlichen Daten geschätzt.</h1>
+<section class="book">
+  <h2>Schätzungsbuch · Ihre Fläche</h2>
+  <div class="input">Lage: Adresse oder Ort …</div>
+  <div class="stamp">FLÄCHE SCHÄTZEN</div>
+  <div style="height:22px"></div>
+  <div class="row"><span>Nutzung</span>ALKIS Kataster</div>
+  <div class="row"><span>Schutz</span>BfN Schutzgebiete</div>
+  <div class="row"><span>Netz</span>Umspannwerk ≥ 110 kV</div>
+  <div class="row"><span>EEG</span>Korridor · benacht. Gebiet</div>
+  <div class="row"><span>Gelände</span>Copernicus DEM</div>
+  <div class="row"><span>Sonne</span>PVGIS, EU JRC</div>
+  <div class="row"><span>Pacht</span>2.000–3.000 € / ha · Jahr</div>
+  <p class="foot">Kostenlos · unabhängig · keine Weitergabe ohne Ihre Zustimmung</p>
+</section>
+</body></html>

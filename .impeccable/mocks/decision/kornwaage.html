@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Kornwaage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1440px; height: 900px; overflow: hidden; background: #3A352C; color: #EDE8DC;
+    font-family: "DIN Alternate", Arial, sans-serif; }
+  header { height: 64px; display: flex; align-items: center; gap: 36px; padding: 0 48px; font-weight: 700; font-size: 16px; }
+  header b { font-size: 26px; }
+  .display { position: absolute; left: 48px; right: 48px; top: 90px; height: 380px; background: #141310; border: 6px solid #1f1c17;
+    border-radius: 10px; padding: 34px 48px; }
+  .display p { font-size: 18px; letter-spacing: .14em; color: #8a7a55; text-transform: uppercase; }
+  .digits { font: 700 190px/1 "DSEG7 Classic", "Courier New", monospace; color: #F2A900; letter-spacing: .02em;
+    text-shadow: 0 0 18px rgba(242,169,0,.45); margin-top: 18px; position: relative; }
+  .digits::before { content: "8.888–8.888"; position: absolute; inset: 0; color: rgba(242,169,0,.07); text-shadow: none; }
+  .unit { position: absolute; right: 60px; bottom: 50px; font-size: 40px; color: #F2A900; }
+  .ticket { position: absolute; left: 140px; top: 500px; width: 620px; height: 400px; background: #EDE8DC; color: #1d1a16;
+    padding: 28px 34px; font-family: "Courier New", monospace; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .ticket h2 { font: 700 30px "DIN Alternate", Arial; border-bottom: 2px dashed #1d1a16; padding-bottom: 12px; }
+  .ticket .in { margin-top: 22px; height: 60px; border: 2px solid #1d1a16; display: flex; align-items: center; padding: 0 16px; font-size: 22px; color: #777; }
+  .ticket .btn { margin-top: 16px; height: 62px; background: #1d1a16; color: #F2A900; display: grid; place-items: center; font: 700 24px "DIN Alternate", Arial; }
+  h1 { position: absolute; left: 820px; top: 520px; width: 560px; font-size: 54px; line-height: 1.05; font-weight: 800; }
+  .sub { position: absolute; left: 820px; top: 720px; width: 520px; font-size: 22px; color: #cfc8b8; }
+</style></head><body>
+<header><b>Arvolt</b><span>Wie wir wiegen</span><span>Pacht</span><span>Quellen</span></header>
+<div class="display"><p>Geschätzte Pacht · Beispiel Ackerland</p><div class="digits">2.000–3.000</div><span class="unit">€ / ha · Jahr</span></div>
+<div class="ticket"><h2>Wiegeschein · Ihre Fläche</h2><div class="in">Adresse oder Ort …</div><div class="btn">FLÄCHE WIEGEN</div></div>
+<h1>Was Ihre Fläche als Solarpark bringt.</h1>
+<p class="sub">Geprüft mit amtlichen Daten: Kataster, Netz, Schutzgebiete, EEG.</p>
+</body></html>

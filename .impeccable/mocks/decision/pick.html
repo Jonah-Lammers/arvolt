@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Flurkarte</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1440px; height: 900px; overflow: hidden; background: #FBFBF8; color: #141414;
+    font-family: "Helvetica Neue", Arial, sans-serif; }
+  .frame { position: absolute; inset: 28px; border: 3px solid #141414; }
+  .frame::before { content: ""; position: absolute; inset: 10px; border: 1px solid #141414; }
+  .tick { position: absolute; font-size: 13px; }
+  svg { position: absolute; inset: 42px; width: 1356px; height: 816px; }
+  .title { position: absolute; right: 70px; bottom: 70px; width: 560px; background: #FBFBF8; border: 2px solid #141414; padding: 26px 30px; }
+  .title p { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+  .title h1 { font-size: 46px; line-height: 1.05; margin: 10px 0 18px; font-weight: 700; }
+  .search { display: flex; border: 2px solid #141414; height: 60px; }
+  .search div { flex: 1; display: flex; align-items: center; padding: 0 16px; font-size: 22px; color: #777; }
+  .search b { background: #C8102E; color: #fff; display: grid; place-items: center; padding: 0 24px; font-size: 22px; }
+  nav { position: absolute; left: 70px; top: 66px; background: #FBFBF8; border: 2px solid #141414; padding: 12px 18px; display: flex; gap: 28px; font-size: 16px; font-weight: 700; }
+  nav b { font-size: 24px; }
+</style></head><body>
+<div class="frame"></div>
+<span class="tick" style="left:200px;top:8px">383 000</span><span class="tick" style="left:600px;top:8px">383 500</span><span class="tick" style="left:1000px;top:8px">384 000</span>
+<svg viewBox="0 0 1356 816">
+  <g fill="none" stroke="#141414" stroke-width="1.3">
+    <path d="M0 120 L420 60 L700 140 L1356 90"/><path d="M0 330 L380 300 L760 360 L1356 300"/>
+    <path d="M0 560 L400 520 L820 600 L1356 540"/><path d="M180 0 L240 816"/><path d="M420 60 L470 816"/>
+    <path d="M700 140 L640 816"/><path d="M960 0 L1010 816"/><path d="M1180 0 L1150 816"/>
+    <path d="M300 300 L330 560"/><path d="M560 330 L540 600"/><path d="M850 320 L880 580"/>
+  </g>
+  <path d="M420 315 L700 350 L680 590 L440 560 Z" fill="rgba(200,16,46,.10)" stroke="#C8102E" stroke-width="4"/>
+  <g fill="#C8102E" font-size="22" font-family="Helvetica Neue, Arial">
+    <text x="90" y="220">48</text><text x="300" y="200">49</text><text x="540" y="230">50</text><text x="545" y="470" font-size="34" font-weight="700">51</text>
+    <text x="820" y="230">52</text><text x="1060" y="200">53</text><text x="90" y="450">60</text><text x="230" y="460">61</text><text x="820" y="460">63</text>
+  </g>
+  <text x="80" y="760" font-size="26" letter-spacing="6" fill="#141414">GEMARKUNG NAUEN · FLUR 25</text>
+</svg>
+<nav><b>Arvolt</b><span>Prüfung</span><span>Pacht</span><span>Quellen</span></nav>
+<div class="title">
+  <p>Auszug · Solarpark-Eignung</p>
+  <h1>Welches Flurstück gehört Ihnen?</h1>
+  <div class="search"><div>Adresse oder Gemarkung …</div><b>Prüfen</b></div>
+</div>
+</body></html>
