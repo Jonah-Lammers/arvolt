@@ -4,6 +4,10 @@
   "title": "Design System: Arvolt",
   "extensions": {
     "colorMeta": {
+      "shadow-black": {
+        "displayName": "Shadow black",
+        "purpose": "Only as a transparent shadow, scrim or mask colour (rgba(0,0,0,0.04–0.8)); never as a fill or text colour."
+      },
       "forest-action": {
         "role": "primary",
         "displayName": "Forest Action Green",
@@ -379,6 +383,14 @@
         "displayName": "Figure, secondary",
         "purpose": "Yearly total driven by the hectare slider, ink, tabular."
       },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "App lease figure (tabular, green) and legal-page titles; 2.25rem."
+      },
+      "title-lg": {
+        "displayName": "Title large",
+        "purpose": "Card headings in the app; 1.5rem."
+      },
       "title": {
         "displayName": "Title",
         "purpose": "Factor names; FAQ questions at 1.1875rem."
@@ -391,9 +403,17 @@
         "displayName": "Body",
         "purpose": "FAQ answers, inputs, slider labels, buttons (600)."
       },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Panel text in the app (facts, lists, hints); 1rem."
+      },
       "label": {
         "displayName": "Label",
         "purpose": "Captions, legends, notes, factor sources (600)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Meta lines, badges, small notes; 0.8125rem."
       },
       "credit": {
         "displayName": "Credit",

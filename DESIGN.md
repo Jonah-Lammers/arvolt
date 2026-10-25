@@ -2,6 +2,7 @@
 name: Arvolt
 description: Free Flurstück check for ground-mounted solar parks, built on official open data.
 colors:
+  shadow-black: "#000000"
   forest-action: "#16402A"
   forest-action-hover: "#1E5636"
   ink: "#1D1D1F"
@@ -50,6 +51,16 @@ typography:
     lineHeight: 1.05
     letterSpacing: "-0.03em"
     fontFeature: "\"tnum\""
+  heading:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 700
+    lineHeight: 1.05
+  title-lg:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.2
   title:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "1.25rem"
@@ -66,16 +77,27 @@ typography:
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.6
+  body-sm:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.55
   label:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "0.9rem"
     fontWeight: 400
     lineHeight: 1.6
+  caption:
+    fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.5
   credit:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
 rounded:
+  detail: "4px"
   pill: "999px"
   media: "22px"
   small: "10px"
@@ -242,6 +264,8 @@ Gold exists only as a marker colour on the aerial map, where it must stand out a
 **The Photo Carries Colour Rule.** No tinted grounds, gradients or accent fills on the front page; a section gets colour by showing a real photograph.
 
 ## Typography
+
+**Type scale.** Every size in the code is one of these steps: credit 0.75rem, caption 0.8125rem, label 0.9rem, body-sm 1rem (panel text in the app), body 1.0625rem, title / body-lead 1.25rem, title-lg 1.5rem (card headings), heading 2.25rem (the app's lease figure, legal-page titles), then the fluid front-page steps figure-secondary, headline, figure and display. Fluid sizes clamp between two steps. Do not introduce in-between sizes.
 
 **Display Font:** the system UI stack: -apple-system / BlinkMacSystemFont / "SF Pro Display", then "Segoe UI", Roboto, "Helvetica Neue", Arial
 **Body Font:** the same stack with "SF Pro Text"
