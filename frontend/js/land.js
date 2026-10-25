@@ -869,7 +869,7 @@ function renderLayers(data) {
   if (data.substations_geojson) {
     substationsLayer = L.geoJSON(data.substations_geojson, {
       pointToLayer: (feature, latlng) => L.marker(latlng, {
-        icon: L.divIcon({ className: "", html: '<div class="substation-icon">⚡</div>', iconSize: [24, 24] }),
+        icon: L.divIcon({ className: "", html: '<div class="substation-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></div>', iconSize: [24, 24] }),
       }),
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
@@ -1190,7 +1190,7 @@ function wireShareButton(root, data) {
       await navigator.clipboard.writeText(url);
       const label = button.querySelector("span");
       const text = label.textContent;
-      label.textContent = "Link kopiert ✓";
+      label.textContent = "Link kopiert";
       setTimeout(() => { label.textContent = text; }, 2500);
     } catch (err) {
       window.prompt("Link zum Kopieren:", url);
@@ -1234,12 +1234,12 @@ function flstListHtml(d) {
         </div>
         <span class="flst-pct ${p.suitable_pct >= 50 ? "ok" : "no"}">${fmt(p.suitable_pct)} % geeignet</span>
         <button type="button" class="flst-remove" data-remove-fsk="${esc(p.fsk)}"
-                aria-label="Flurstück ${esc(p.number)} aus der Auswahl entfernen">&times;</button>
+                aria-label="Flurstück ${esc(p.number)} aus der Auswahl entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
       </li>`).join("");
   return `
     <ul class="flst-list">${rows}</ul>
     <p class="flst-add">
-      <span class="flst-add-icon" aria-hidden="true">+</span>
+      <span class="flst-add-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
       Gehören Ihnen Nachbarflurstücke? Einfach auf der Karte anklicken &mdash; sie werden gemeinsam bewertet.
     </p>
     ${d.count > 1 ? `<button type="button" class="flst-clear">Auswahl leeren</button>` : ""}`;
@@ -1389,7 +1389,7 @@ function wireReportBox(root) {
         return;
       }
       form.classList.add("hidden");
-      done.textContent = `✓ ${data.message}`;
+      done.textContent = data.message;
       done.classList.remove("hidden");
     } catch (err) {
       showError("Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.");
@@ -1466,9 +1466,16 @@ function selectParcel(feature, layer, clickLatLng = null) {
   parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+const FACT_ICONS = {
+  good: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v7M12 17.5v.01"/></svg>',
+  neutral: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 12h9"/></svg>',
+};
+
 /** One row of the fact list: status is "good" | "ok" | "warn" | "neutral". */
 function fact(status, title, text) {
-  const icon = { good: "✓", ok: "●", warn: "!", neutral: "–" }[status];
+  const icon = FACT_ICONS[status];
   return `<li class="fact fact--${status}"><span class="fact-icon">${icon}</span>` +
          `<div><strong>${title}</strong><br><span>${text}</span></div></li>`;
 }

@@ -10,30 +10,19 @@ colors:
   apple-grey: "#F5F5F7"
   hairline: "#D2D2D7"
   grey-pressed: "#E8E8ED"
-  app-forest: "#16402A"
-  app-forest-hover: "#1E5636"
-  app-moss: "#22743B"
-  app-mint: "#DDF1DA"
-  app-mint-border: "#C5E6C1"
-  app-mint-soft: "#EEF7EC"
-  app-sand: "#F6F5F0"
-  app-sand-2: "#E9ECE4"
-  app-paper: "#FFFFFF"
-  app-ink: "#142019"
-  app-ink-2: "#3D4B43"
-  app-muted: "#5F6B64"
-  app-border: "#E2E7DD"
-  app-panel: "#1B2632"
-  app-panel-2: "#24323F"
-  app-gold: "#E5A800"
-  app-gold-bright: "#F7BE16"
-  app-gold-dark: "#8A6300"
+  moss: "#22743B"
+  ink-body: "#424245"
+  border-soft: "#E5E5EA"
   status-high: "#22743B"
   status-medium: "#8A5B10"
   status-low: "#B83A2E"
   status-high-bg: "#E2F3E3"
   status-medium-bg: "#FCF1D6"
   status-low-bg: "#F9E4E1"
+  status-info: "#2F5D8A"
+  status-info-bg: "#E4EDF6"
+  marker-gold: "#F7BE16"
+  marker-gold-ring: "#E5A800"
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
@@ -89,9 +78,9 @@ typography:
 rounded:
   pill: "999px"
   media: "22px"
-  app-sm: "10px"
-  app-md: "18px"
-  app-lg: "28px"
+  small: "10px"
+  field: "12px"
+  card: "18px"
 spacing:
   gutter: "1.25rem"
   section-x: "clamp(1.25rem, 5vw, 3rem)"
@@ -143,6 +132,40 @@ components:
     backgroundColor: "{colors.grey-pressed}"
   photo-card:
     rounded: "{rounded.media}"
+  button-outline:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0.8rem 1.5rem"
+  button-outline-hover:
+    backgroundColor: "{colors.apple-grey}"
+  button-parcel-cta:
+    backgroundColor: "{colors.forest-action}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.pill}"
+    padding: "0.8rem 1.2rem"
+    height: "48px"
+  field-input:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "0 0.9rem"
+    height: "48px"
+  panel-card:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "1.3rem"
+  lease-box:
+    backgroundColor: "{colors.apple-grey}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "1.2rem 1.3rem"
+  suitability-badge-high:
+    backgroundColor: "{colors.status-high-bg}"
+    textColor: "{colors.status-high}"
+    rounded: "{rounded.pill}"
+    padding: "0.25rem 0.7rem"
   footer:
     backgroundColor: "{colors.apple-grey}"
     textColor: "{colors.ink-secondary}"
@@ -151,10 +174,11 @@ components:
 
 # Design System: Arvolt
 
-This file records the system as built (frontend/index.html, frontend/css/style.css, frontend/js/land.js, finish review of 2026-10-26). Two surfaces share one file and one stylesheet and do not yet share one visual language:
+This file records the system as built (frontend/index.html, frontend/css/style.css, frontend/js/land.js, finish review of 2026-10-26, app migration after it). Three surfaces share one stylesheet and one visual world:
 
-- **Front page** (`#landing`, plus the shared footer): the new system. Everything in this document is normative for it and for any new marketing or explanatory surface.
-- **Map app** (`#app`): the older palette (forest, moss, mint, sand, solar gold, status colours). Its tokens are listed under Colors so they are not lost or reinvented, but the app has **not been migrated** to the front page's world. Treat the app tokens as incumbent, not as a model for new surfaces. The legal pages (Impressum, Datenschutz) also still render on the app's sand ground.
+- **Front page** (`#landing`, plus the shared footer): the Persuade surface. One statement per section, display type, real photographs.
+- **Map app** (`#app`): the Operate surface. It borrows the front page's type, palette, density discipline and lease-figure signature, and uses standard controls (fields, outline buttons, cards, badges, sliders) at working size around a full-screen aerial map. The app's CSS variables keep their historical names (`--forest`, `--mint`, `--sand`, …) but now resolve to the same Apple neutrals and forest green as the front page.
+- **Legal pages** (Impressum, Datenschutz): plain reading pages on the Apple grey ground (#F5F5F7) through the same tokens, with the green primary button in the header.
 
 ## Overview
 
@@ -172,13 +196,15 @@ Density is deliberately low. Each section has one headline set at display size, 
 - Display type up to ~100px, bold (700), tight tracking (-0.035 to -0.04em), centred section headlines at 18ch.
 - Pill controls, 22px-radius photographs, hairline rules instead of boxes.
 - Real imagery only, credited on the page next to the image.
+- The map app runs the same palette and type at Operate density: white cards on Apple grey, standard controls, the €/ha figure in forest green.
+- Gold survives only as a map-marker colour.
 
 ## Colors
 
 A near-monochrome Apple palette with one forest green for action; colour comes from the photographs.
 
 ### Primary
-- **Forest Action Green** (forest-action): the primary button ("Fläche prüfen", "Prüfen" inside the search pill), the lease €/ha figure, the filled part of the hectare slider, the source line under each checked factor, text selection, the input caret and the search pill's focus ring. Nothing else on the front page is green.
+- **Forest Action Green** (forest-action): the primary button ("Fläche prüfen", "Prüfen" inside the search pill), the lease €/ha figure, the filled part of the hectare slider, the source line under each checked factor, text selection, the input caret and the search pill's focus ring. In the map app it carries the same roles (see below).
 - **Forest Action Green, pressed** (forest-action-hover): hover of the primary button only.
 
 ### Neutral
@@ -191,18 +217,27 @@ A near-monochrome Apple palette with one forest green for action; colour comes f
 
 On photographs, type is white; secondary lines use white at 0.9 opacity, links 0.92, credits 0.85. Legibility comes from a dark scrim over the photo, never from a coloured panel (see Elevation & Depth).
 
-### App palette (incumbent, not migrated)
-- **Forest / Forest hover** (app-forest, app-forest-hover): same hexes as the action green; app headings, primary buttons, dark surfaces.
-- **Moss** (app-moss): accent words, check marks and links in the app (chosen for ≥ 4.5:1 on mint).
-- **Mint family** (app-mint, app-mint-border, app-mint-soft): highlight and section fills in the app.
-- **Sand family** (app-sand, app-sand-2): the app's off-white page ground and quiet fills/tracks.
-- **Paper, Ink, Ink 2, Muted, Border** (app-paper, app-ink, app-ink-2, app-muted, app-border): app cards, text levels and fine frames.
-- **Panel anthracite** (app-panel, app-panel-2): dark solar-module surfaces (lease box).
-- **Solar gold** (app-gold, app-gold-bright, app-gold-dark): the app's lease figure accent, gold CTA, range thumbs and the focus ring on dark surfaces.
-- **Status** (status-high/medium/low and their -bg tints): suitability levels on parcel cards. Status colours belong to the app's assessment and never decorate the front page.
+### In the map app (same world, Operate density)
+The app uses the neutrals above with two additions for working text and frames:
+- **Body Ink** (ink-body): secondary running text in the panel (lease labels, energy line, fact descriptions), one step darker than Secondary Grey because panel text is small and read closely.
+- **Soft Border** (border-soft): 1px frames on panel cards, fields and the panel's edge; the pressed grey (grey-pressed) serves as the score-ring and neutral-fact track.
+- **Panel ground:** Apple grey (apple-grey); cards and fields sit on it in white.
+- **Forest Action Green** keeps its single role here too: primary buttons, the parcel CTA, slider fill, focus ring on light grounds, field focus, the selected Flurstück and the €/ha figure in the lease box.
+- **Moss** (moss): link colour only (≥ 4.5:1 on grey).
+
+### Status (map app only)
+- **High / Medium / Low** (status-high, status-medium, status-low with their -bg tints): suitability badges, score-ring strokes and fact-icon discs. They state an assessment result and are never used as decoration or on the front page.
+- **Info** (status-info, status-info-bg): the informational badge.
+
+### Map markers (map app only)
+- **Marker Gold** (marker-gold): fill of the search centre pin, ringed in forest green.
+- **Marker Gold Ring** (marker-gold-ring): border of the substation marker.
+Gold exists only as a marker colour on the aerial map, where it must stand out against fields and roofs. It never appears on a control, button, range thumb, focus ring or figure.
 
 ### Named Rules
-**The One Green Rule.** On the front page, forest green marks only what you can act on (buttons, slider fill, focus, selection, caret), the €/ha figure and the source line under each factor. If anything else turns green, it is wrong.
+**The One Green Rule.** On every surface, forest green marks only what you can act on or have selected (buttons, slider fill, focus, selection, caret, the selected Flurstück), the €/ha figure, and on the front page the source line under each factor. If anything else turns green, it is wrong.
+
+**The Marker-Only Gold Rule.** Gold is a map-marker colour (centre pin, substation ring) and nothing else.
 
 **The Photo Carries Colour Rule.** No tinted grounds, gradients or accent fills on the front page; a section gets colour by showing a real photograph.
 
@@ -227,8 +262,10 @@ On photographs, type is white; secondary lines use white at 0.9 opacity, links 0
 - **Label** (400, 0.85–0.9rem, line-height 1.5–1.6): captions, legends, the rule-of-thumb note, the coverage note, factor source lines (600).
 - **Credit** (400, 0.75rem): photo credits on or under images; footer runs at 0.8rem.
 
+In the map app the same family runs at working sizes: body 16.5px/1.6 (the page base), card titles in the headline style scaled down (700/800, -0.02 to -0.03em), the lease box's €/ha figure at 700 2.25rem/1.05, -0.03em, tabular, in forest green, small labels at 0.8–0.85rem 600. Suitability badges and the score-ring label are sentence case with no added tracking; the app has no uppercase labels.
+
 ### Named Rules
-**The Largest Number Rule.** €/ha is always the biggest number on the page. Totals follow at a smaller size; the 25-year sum appears only in label-size text and says "nominal".
+**The Largest Number Rule.** €/ha is always the biggest number on the page, and in the app the biggest number in the lease box. Totals follow at a smaller size; the 25-year sum appears only in label-size text and says "nominal".
 
 **The Tabular Figures Rule.** Every number that changes under the user's hand (lease range, yearly total, hectare output) uses tabular numerals, so values do not jitter while the slider moves.
 
@@ -245,9 +282,13 @@ Measures: 72rem for the factor grid, gallery alignment and footer; 64rem for the
 - **Closing photo:** truly edge to edge, min(70vh, 44rem) tall.
 - **Phones:** 16–20px gutters (1.25rem), slider stacks label/value over the track, segments tighten to 0.75rem padding. No horizontal page scroll.
 
+**Map app.** A 68px white glass header over a two-part workspace: a 420px side panel on the Apple grey ground (1.1rem padding, 1px soft border on its edge) and the aerial map filling the rest. Cards stack in the panel with 1rem between them; each card's action row sticks to the bottom of the panel. Density is higher than the front page but keeps its discipline: one primary action per card, figures before facts, facts as a single list.
+
+**Legal pages.** A single 46rem reading column on Apple grey.
+
 ## Elevation & Depth
 
-The front page is flat. Depth comes from photographs and from tonal alternation between white and Apple grey sections, not from cards. Shadows exist only where a control sits on a photograph or needs to read as physical.
+The front page is flat. Depth comes from photographs and from tonal alternation between white and Apple grey sections, not from cards. Shadows exist only where a control sits on a photograph or needs to read as physical. The map app adds one quiet layer: white cards lift off the grey panel with a soft neutral shadow, and floating map UI (suggestions, loader, before/after base) uses the larger one. All shadows are neutral black at low opacity.
 
 ### Shadow Vocabulary
 - **Floating search** (`box-shadow: 0 12px 40px rgba(0,0,0,0.28)`): the search pill over the hero photo.
@@ -255,16 +296,20 @@ The front page is flat. Depth comes from photographs and from tonal alternation 
 - **Selected segment** (`0 1px 4px rgba(0,0,0,0.14)`): lifts the chosen option out of its grey track.
 - **Slider thumb** (`0 1px 4px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.06)`): white thumb on the track.
 - **Hero scrim** (`linear-gradient(to top, rgba(8,14,10,0.82) 0%, rgba(8,14,10,0.45) 40%, transparent 68%)` plus a top fade from 0.4): legibility for type and nav on the photo.
+- **Card** (`0 1px 2px rgba(0,0,0,0.04), 0 6px 20px rgba(0,0,0,0.05)`): panel cards in the map app.
+- **Floating** (`0 2px 6px rgba(0,0,0,0.05), 0 22px 50px rgba(0,0,0,0.12)`): address suggestions, the map loader, the base before/after frame.
 - **Scrolled header**: white at 0.86 with `saturate(1.8) blur(20px)` and a rgba(0,0,0,0.08) bottom hairline once the page scrolls past 40px; transparent before.
 
 ### Named Rules
-**The Flat Ground Rule.** Content never sits in a shadowed card. If something needs separating, use a hairline or a change of ground.
+**The Flat Ground Rule.** On the front page, content never sits in a shadowed card; separate with a hairline or a change of ground. In the app, cards are the working unit and carry only the soft Card shadow.
 
 ## Shapes
 
 Two radii carry the front page: fully round pills (999px) for every control (buttons, the search field, segmented controls, paddles, the FAQ toggle disc, the before/after handle) and a gently curved 22px corner for photographs set inside the measure (gallery photos at a fixed 16:10, the before/after figure). Photographs that fill the viewport (hero, closing photo) have no radius. Content has no borders; the only lines are 1px hairlines (#D2D2D7 family) above each factor, between FAQ items and above the footer source line. These hairlines are an accepted part of the system, not a fallback.
 
-Icons are inline SVG, 20–22px, stroke 2 with round caps and joins, `currentColor`; only functional icons appear (gallery paddles, before/after handle arrows, FAQ plus/minus). No glyph or emoji icons.
+The map app keeps pills for buttons, badges, chips and the parcel CTA, and adds three working radii: small (10px) for compact controls, field (12px) for text inputs and selects, card (18px) for panel cards and the lease box. Cards have a 1px soft border.
+
+Icons are inline SVG with round caps and joins in `currentColor`; only functional icons appear. On the front page they are 20–22px at stroke 2 (gallery paddles, before/after handle arrows, FAQ plus/minus); in the app they are 14px at stroke 2.5 inside 24px status discs (fact icons: check, dot, exclamation, dash) and on the remove (×) and add (+) buttons for Flurstücke. No glyph or emoji icons.
 
 ## Components
 
@@ -302,6 +347,24 @@ Native details/summary, hairline above and below each item, no boxes; question i
 ### Navigation
 Brand (logo plus "Arvolt") left; three anchor links and the small primary button right. White type over the hero; after 40px of scroll the header turns translucent white with blur and type switches to ink.
 
+### Map app: fields
+White, 48px tall, 12px radius, 1px soft border, ink text at 1rem. Focus shifts the border to forest hover and adds a 3px forest ring at 15% opacity.
+
+### Map app: buttons
+Primary is the same forest pill with white text (lead form submit, legal-page header button). The parcel CTA is a full-width forest pill, 48px tall, 600 1rem white text, hover to forest hover, no animation. Outline buttons are white with ink text and a #D2D2D7 border, hover to Apple grey.
+
+### Map app: lease box
+Apple grey block (18px radius) inside the parcel card: a 600 0.85rem label in Body Ink, the €/ha range in the lease-box figure style in forest green, a 0.9rem muted unit line, then the yearly and total lines in ink. It is the app's copy of the signature: €/ha first and largest.
+
+### Map app: cards, badges, facts
+Panel cards are white on the grey panel with the Card shadow, 1px soft border and 18px radius. Suitability badges are status-coloured pills (0.8rem 600, sentence case). The score ring is a 64px stroke ring on a pressed-grey track in the status colour. Facts are a list of rows, each with a 24px status disc holding a stroked SVG icon, a bold title and a Body Ink line.
+
+### Map app: slider and focus
+Range inputs share the front page treatment (forest fill, #D2D2D7 track, white shadowed thumb). Focus is a 3px forest ring on light grounds and white over the aerial map; keyboard map selection shows a white crosshair ring. The loading sun is forest green.
+
+### Map app: markers
+The search centre pin is marker gold ringed in forest; substations are white discs with a marker-gold ring.
+
 ### Footer
 Apple grey ground, secondary grey 0.8rem text in the 72rem column: brand, the name's meaning, the disclaimer, Impressum/Datenschutz links in ink 600, and the data-source line under a hairline.
 
@@ -314,12 +377,15 @@ Apple grey ground, secondary grey 0.8rem text in the 72rem column: brand, the na
 - **Do** use real photographs only (state orthophotos under dl-de/zero-2-0, Wikimedia Commons CC BY-SA) and credit each one on the page next to the image and in frontend/img/fotos/credits.json.
 - **Do** alternate white and Apple grey grounds to separate sections; use #D2D2D7 hairlines to separate items within one.
 - **Do** keep every control a pill and every inset photograph at the 22px radius.
-- **Do** draw icons as inline SVG, stroke 2, round caps, currentColor.
+- **Do** draw icons as inline SVG with round caps in currentColor: stroke 2 at 20–22px on the front page, stroke 2.5 at 14px in the app.
+- **Do** keep the app's working controls standard (fields, outline buttons, cards, badges) and let the €/ha figure in the lease box carry the signature.
 - **Do** honour reduced motion: hero settle, reveals, pulses and the before/after nudge show their final state.
 
 ### Don't:
 - **Don't** use forest green for anything other than actions, the €/ha figure and the factor source lines.
-- **Don't** bring the app palette (mint, sand, solar gold, status colours) onto the front page.
+- **Don't** reintroduce tinted grounds (mint, sand, cream), dark anthracite panels or gold on controls, buttons, thumbs, focus rings or figures; gold is for map markers only.
+- **Don't** use status colours outside an assessment result (badges, score ring, fact discs), and never on the front page.
+- **Don't** use uppercase or letter-spaced labels in the app; badges and labels are sentence case.
 - **Don't** add eyebrow labels, stat tiles, numbered step rows or icon-card grids.
 - **Don't** put content in bordered or shadowed cards.
 - **Don't** ship generated or stock rasters, or any image without a recorded licence.
