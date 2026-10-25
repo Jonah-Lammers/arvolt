@@ -285,7 +285,7 @@ a {
 .faq summary::-webkit-details-marker { display: none; }
 
 .faq summary::after {
-  content: "+";
+  content: "";
   position: absolute;
   right: 0;
   top: 50%;
@@ -294,13 +294,15 @@ a {
   justify-content: center;
   width: 28px;
   height: 28px;
-  font: 600 1.2rem/1 var(--font-body);
-  color: var(--forest);
-  background: var(--mint);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1D1F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center / 16px no-repeat,
+    var(--mint);
   border-radius: 50%;
   transform: translateY(-50%);
 }
-.faq details[open] summary::after { content: "−"; }
+.faq details[open] summary::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1D1F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+}
 
 .faq p {
   margin: 0 0 1.2rem;
@@ -1939,7 +1941,10 @@ mark.todo {
 }
 .mode-landing:has(.lp-hero) .site-header.is-scrolled .brand,
 .mode-landing:has(.lp-hero) .site-header.is-scrolled .landing-nav a:not(.lp-btn) { color: var(--lp-ink); }
-.mode-landing:has(.lp-hero) .site-header:not(.is-scrolled) :focus-visible { outline-color: var(--gold-2); }
+.mode-landing:has(.lp-hero) .site-header:not(.is-scrolled) :focus-visible,
+.lp-hero :focus-visible { outline-color: #FFFFFF; }
+.mode-landing:has(.lp-hero) ::selection { color: #FFFFFF; background: var(--lp-green); }
+.mode-landing:has(.lp-hero) input { caret-color: var(--lp-green); }
 
 .lp-btn {
   display: inline-flex;
@@ -2017,7 +2022,7 @@ mark.todo {
   border-radius: 999px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
 }
-.lp-search:focus-within { box-shadow: 0 0 0 3px var(--gold-2), 0 12px 40px rgba(0, 0, 0, 0.28); }
+.lp-search:focus-within { box-shadow: 0 0 0 3px var(--lp-green), 0 0 0 6px #FFFFFF, 0 12px 40px rgba(0, 0, 0, 0.28); }
 .lp-search .autocomplete { position: static; flex: 1; min-width: 0; }
 .lp-search input {
   width: 100%;
@@ -2067,10 +2072,10 @@ mark.todo {
 .lp-lease-figure {
   margin: 0;
   white-space: nowrap;
-  font-size: clamp(2.6rem, 8.6vw, 7.25rem);
+  font-size: clamp(2.6rem, 8vw, 6rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--lp-green);
 }
@@ -2095,7 +2100,18 @@ mark.todo {
 .lp-slider input[type="range"]::-moz-range-progress { background: var(--lp-green); }
 .lp-slider input[type="range"]::-webkit-slider-thumb { background: #FFFFFF; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .lp-slider input[type="range"]::-moz-range-thumb { background: #FFFFFF; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
-.lp-lease-year { min-height: 1.5em; margin: 1.2rem 0 0; font-size: 1.25rem; color: var(--lp-ink); }
+.lp-lease-year { margin: 1.4rem 0 0; font-size: 1.25rem; color: var(--lp-ink-2); }
+.lp-lease-year-figure {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-ink);
+}
+.lp-lease-year-figure.bump { animation: bump 0.35s ease; }
 
 .lp-options {
   display: flex;
@@ -2125,21 +2141,17 @@ mark.todo {
 .lp-note { max-width: 40rem; margin: 3rem auto 0; font-size: 0.9rem; line-height: 1.6; color: var(--lp-ink-2); }
 
 /* Before / after, edge to edge */
-.lp-ba { padding-bottom: clamp(4rem, 9vw, 7rem); }
+.lp-lease { padding-bottom: clamp(3rem, 6vw, 4.5rem); }
+.lp-ba { padding-top: clamp(3rem, 6vw, 4.5rem); }
+.lp-faq { padding-bottom: 0; }
+.lp-sub { max-width: 38rem; margin: 1.4rem auto 0; font-size: 1.25rem; line-height: 1.5; text-align: center; color: var(--lp-ink-2); }
+.lp-coverage { max-width: 72rem; margin: 1.5rem auto 0; font-size: 0.9rem; line-height: 1.55; color: var(--lp-ink-2); }
 .lp-ba-figure { max-width: 1440px; margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
 .lp-ba .ba { border-radius: 22px; box-shadow: none; }
 .lp-ba .ba-handle span { color: var(--lp-ink); background: #FFFFFF; border: none; }
+.ba-handle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .lp-ba .ba-tag { font-weight: 600; }
 .lp-caption { max-width: 60rem; margin: 1rem auto 0; font-size: 0.85rem; text-align: center; color: var(--lp-ink-2); }
-.lp-trio {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.5rem;
-  max-width: 72rem;
-  margin: clamp(3rem, 6vw, 5rem) auto 0;
-}
-.lp-trio p { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: var(--lp-ink-2); }
-.lp-trio strong { font-weight: 600; color: var(--lp-ink); }
 
 /* What is checked: grey ground, sources named */
 .lp-check { background: var(--lp-grey); }
@@ -2178,6 +2190,30 @@ mark.todo {
 .lp-scroller figcaption strong { font-weight: 600; color: var(--lp-ink); }
 .lp-scroller figcaption a { color: inherit; }
 
+.lp-paddles {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  max-width: 72rem;
+  margin: 1.5rem auto 0;
+  padding: 0 1.25rem;
+}
+.lp-paddle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--lp-ink);
+  background: var(--lp-grey);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+}
+.lp-paddle:hover:not(:disabled) { background: #E8E8ED; }
+.lp-paddle:disabled { opacity: 0.4; cursor: default; }
+.lp-paddle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 /* FAQ: hairlines, no boxes */
 .lp-faq { padding-top: clamp(3rem, 7vw, 5rem); }
 .lp-faq .faq { gap: 0; max-width: 48rem; margin: clamp(2.5rem, 5vw, 4rem) auto 0; border-top: 1px solid #D2D2D7; }
@@ -2191,24 +2227,13 @@ mark.todo {
   box-shadow: none;
 }
 .lp-faq .faq summary { min-height: 44px; padding: 1.5rem 3rem 1.5rem 0; font: 600 1.1875rem var(--font-body); color: var(--lp-ink); }
-.lp-faq .faq summary::after { color: var(--lp-ink); background: var(--lp-grey); }
+.lp-faq .faq summary::after { background-color: var(--lp-grey); }
 .lp-faq .faq p { margin: -0.4rem 0 1.6rem; max-width: 40rem; font-size: 1.0625rem; line-height: 1.6; color: var(--lp-ink-2); }
 
 /* Close: a field under modules, and the action again */
-.lp-close { position: relative; min-height: min(92vh, 56rem); overflow: hidden; background: #DCE6EE; }
-.lp-close img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
-.lp-close::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 55%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.6) 45%, rgba(255, 255, 255, 0));
-}
+.lp-close { background: #FFFFFF; }
 .lp-close-copy {
-  position: relative;
-  z-index: 2;
-  padding: clamp(3.5rem, 7vw, 6rem) 1.25rem 0;
+  padding: clamp(2rem, 4vw, 3rem) 1.25rem clamp(3rem, 6vw, 4.5rem);
   text-align: center;
 }
 .lp-close h2 {
@@ -2219,10 +2244,12 @@ mark.todo {
   letter-spacing: -0.035em;
   color: var(--lp-ink);
 }
-.lp-credit-dark { z-index: 2; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.lp-close-photo { margin: 0; }
+.lp-close-photo img { display: block; width: 100%; height: min(70vh, 44rem); object-fit: cover; object-position: center 60%; }
+.lp-close-photo figcaption { padding: 0.8rem clamp(1.25rem, 5vw, 3rem) 0; font-size: 0.75rem; text-align: right; color: var(--lp-ink-2); background: var(--lp-grey); }
+.lp-close-photo figcaption a { color: inherit; }
 
 @media (max-width: 860px) {
-  .lp-trio,
   .lp-factors { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {
@@ -2231,9 +2258,7 @@ mark.todo {
   .lp-search { padding-left: 1.1rem; }
   .lp-slider { grid-template-columns: 1fr auto; }
   .lp-slider input { grid-column: 1 / -1; grid-row: 2; }
-  .lp-trio,
   .lp-factors { grid-template-columns: 1fr; gap: 0 1rem; }
-  .lp-trio { gap: 1.5rem; }
   .lp-options .segmented span { padding: 0.55rem 0.75rem; font-size: 0.9rem; }
   .lp-scroller li { flex-basis: 86vw; }
 }

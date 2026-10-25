@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=47" />
+  <link rel="stylesheet" href="css/style.css?v=50" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -169,7 +169,7 @@
           <input type="range" id="calc-ha" min="1" max="100" step="1" value="20" />
           <output id="calc-ha-out" for="calc-ha">20 ha</output>
         </div>
-        <p class="lp-lease-year" id="calc-range"></p>
+        <p class="lp-lease-year"><span class="lp-lease-year-figure" id="calc-year">&ndash;</span> <span id="calc-range"></span></p>
 
         <div class="lp-options">
           <fieldset>
@@ -199,6 +199,7 @@
     <!-- Before / after, edge to edge -->
     <section class="lp-section lp-ba" id="vorher-nachher">
       <h2 class="reveal">Aus Acker wird Solarpark. Und danach wieder Acker.</h2>
+      <p class="lp-sub reveal">Sie verpachten, Sie verkaufen nicht. Nach 20 bis 30 Jahren wird der Park abgebaut, und die Fl&auml;che ist wieder Ihr Acker.</p>
       <figure class="lp-ba-figure reveal">
         <div class="ba" id="ba" style="--pos:50%">
           <div class="ba-pane ba-before">
@@ -211,17 +212,12 @@
           </div>
           <span class="ba-tag ba-tag-before">2021</span>
           <span class="ba-tag ba-tag-after">2025</span>
-          <div class="ba-handle" aria-hidden="true"><span>&#x2039;&#x203A;</span></div>
+          <div class="ba-handle" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
           <input type="range" class="ba-range" id="ba-range" min="0" max="100" value="50"
                  aria-label="Vergleich verschieben: links 2021, rechts 2025" />
         </div>
         <figcaption class="lp-caption">Dieselbe Fl&auml;che bei W&uuml;schheim (Euskirchen), Bildflug 2021 und M&auml;rz 2025. Luftbilder &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
       </figure>
-      <div class="lp-trio reveal">
-        <p><strong>Feste Pacht statt Ernterisiko.</strong> Planbare Einnahmen &uuml;ber 20 bis 30 Jahre, unabh&auml;ngig von Wetter und Getreidepreisen.</p>
-        <p><strong>Die Fl&auml;che bleibt Ihre.</strong> Sie verpachten, Sie verkaufen nicht. Nach dem R&uuml;ckbau ist sie wieder Acker.</p>
-        <p><strong>Mehr Leben unter den Modulen.</strong> Bl&uuml;hwiesen und Schafbeweidung machen Solarparks oft artenreicher als den Acker davor.</p>
-      </div>
     </section>
 
     <!-- What is checked, and where it comes from -->
@@ -238,12 +234,13 @@
         <div><dt>Gel&auml;nde</dt><dd>Neigung und Himmelsrichtung. Ebene Fl&auml;chen und S&uuml;dh&auml;nge sind ideal.</dd><dd class="lp-src">Copernicus-H&ouml;henmodell</dd></div>
         <div><dt>Sonnenertrag</dt><dd>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort im Jahr erzeugt.</dd><dd class="lp-src">PVGIS, EU-Forschungszentrum</dd></div>
       </dl>
+      <p class="lp-coverage">Flurst&uuml;cke sind f&uuml;r 12 von 16 Bundesl&auml;ndern frei verf&uuml;gbar, in Bayern, Hessen, Rheinland-Pfalz und Bremen noch nicht. Dort bewerten wir die Fl&auml;chen im Umkreis. Benachteiligte Gebiete pr&uuml;fen wir bisher f&uuml;r Bayern, Hessen und Nordrhein-Westfalen.</p>
     </section>
 
     <!-- Photos: one horizontal scroller -->
     <section class="lp-section lp-gallery" id="galerie">
       <h2 class="reveal">Strom ernten. Die Fl&auml;che bleibt Landwirtschaft.</h2>
-      <ul class="lp-scroller" tabindex="0" aria-label="Fotos von Solarparks, seitlich scrollbar">
+      <ul class="lp-scroller" id="lp-scroller" tabindex="0" aria-label="Fotos von Solarparks, seitlich scrollbar">
         <li>
           <figure>
             <img src="img/fotos/agri-pv-heggelbach.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Heggelbach am Bodensee" />
@@ -269,6 +266,10 @@
           </figure>
         </li>
       </ul>
+      <div class="lp-paddles">
+        <button type="button" class="lp-paddle" id="lp-prev" aria-controls="lp-scroller" aria-label="Vorheriges Foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+        <button type="button" class="lp-paddle" id="lp-next" aria-controls="lp-scroller" aria-label="N&auml;chstes Foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
     </section>
 
     <!-- FAQ -->
@@ -304,12 +305,14 @@
 
     <!-- Close: a field under modules, and the action again -->
     <section class="lp-close">
-      <img src="img/fotos/schafe-solarpark.webp" width="1600" height="900" loading="lazy" alt="Schafe grasen zwischen den Modulreihen eines Solarparks" />
       <div class="lp-close-copy">
         <h2>Was ist Ihre Fl&auml;che wert?</h2>
         <a href="#top" class="lp-btn" id="bottom-cta">Fl&auml;che pr&uuml;fen</a>
       </div>
-      <p class="lp-credit lp-credit-dark">Solarpark Kass&oslash; &middot; Foto: Hjart, <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Kass%C3%B8_2025_f%C3%A5r.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+      <figure class="lp-close-photo">
+        <img src="img/fotos/schafe-solarpark.webp" width="1600" height="900" loading="lazy" alt="Schafe grasen zwischen den Modulreihen eines Solarparks" />
+        <figcaption>Solarpark Kass&oslash; &middot; Foto: Hjart, <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Kass%C3%B8_2025_f%C3%A5r.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+      </figure>
     </section>
 
     <footer class="site-footer">
@@ -487,6 +490,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=47"></script>
+  <script src="js/land.js?v=50"></script>
 </body>
 </html>

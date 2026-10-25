@@ -1822,17 +1822,49 @@ function updateCalc() {
   // Totals follow, the 25-year sum last and labelled as nominal.
   $("calc-ha-out").textContent     = `${fmt(ha)} ha`;
   $("calc-rate").textContent       = `${fmt(low)}–${fmt(high)} €`;
-  $("calc-range").textContent      = `Für ${fmt(ha)} ha sind das etwa ${euro(lowYear)}–${euro(highYear)} im Jahr.`;
+  $("calc-year").textContent       = `${euro(lowYear)}–${euro(highYear)}`;
+  $("calc-range").textContent      = `im Jahr für ${fmt(ha)} ha`;
   $("calc-total").textContent      = `${euro(lowYear * LEASE_YEARS_DEFAULT)} – ${euro(highYear * LEASE_YEARS_DEFAULT)}`;
   $("calc-mwp").textContent        = `${fmt(ha)} MWp`;
-  $("calc-rate").classList.remove("bump");
-  void $("calc-rate").offsetWidth;
-  $("calc-rate").classList.add("bump");
+  // Pulse a figure only when its value actually changed
+  for (const id of ["calc-rate", "calc-year"]) {
+    const el = $(id);
+    if (el.dataset.shown === el.textContent) continue;
+    el.dataset.shown = el.textContent;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
 }
 
 calcForm.addEventListener("input", updateCalc);
 calcForm.addEventListener("change", updateCalc);
 updateCalc();
+
+// ---------------------------------------------------------------------------
+// Landing page: photo scroller paddles (mouse users have no sideways scroll)
+// ---------------------------------------------------------------------------
+const scroller = $("lp-scroller");
+const paddlePrev = $("lp-prev");
+const paddleNext = $("lp-next");
+
+function stepScroller(dir) {
+  const item = scroller.querySelector("li");
+  const gap = parseFloat(getComputedStyle(scroller).columnGap) || 0;
+  scroller.scrollBy({ left: dir * (item.offsetWidth + gap), behavior: REDUCED_MOTION ? "auto" : "smooth" });
+}
+
+function updatePaddles() {
+  const max = scroller.scrollWidth - scroller.clientWidth - 2;
+  paddlePrev.disabled = scroller.scrollLeft <= 2;
+  paddleNext.disabled = scroller.scrollLeft >= max;
+}
+
+paddlePrev.addEventListener("click", () => stepScroller(-1));
+paddleNext.addEventListener("click", () => stepScroller(1));
+scroller.addEventListener("scroll", updatePaddles, { passive: true });
+window.addEventListener("resize", updatePaddles);
+updatePaddles();
 
 // ---------------------------------------------------------------------------
 // Landing page: before / after slider
