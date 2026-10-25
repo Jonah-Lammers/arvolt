@@ -2613,3 +2613,36 @@ mark.todo {
   border: 2px dashed #FFFFFF;
   outline: 1px solid rgba(20, 32, 25, 0.6);
 }
+
+/* Lead form: way out without sending */
+.lead-cancel {
+  display: block;
+  min-height: 44px;
+  margin: 0.4rem auto 0;
+  padding: 0 1rem;
+  font: 600 0.9rem var(--font-body);
+  color: var(--muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.lead-cancel:hover { color: var(--ink); }
+
+/* Keyboard on the map: crosshair marks what Enter selects */
+#map:focus-visible { outline-offset: -3px; }
+.map-wrap:has(#map:focus-visible)::after {
+  content: "";
+  position: absolute;
+  z-index: 650;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(20, 32, 25, 0.7), inset 0 0 0 2px rgba(20, 32, 25, 0.7);
+  background: radial-gradient(circle, #FFFFFF 0 3px, transparent 4px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

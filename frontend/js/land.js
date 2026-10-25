@@ -275,6 +275,7 @@ function ensureMap() {
   flstStatus.onAdd = () => L.DomUtil.create("div", "map-status hidden");
   flstStatus.addTo(map);
   map.on("moveend", scheduleFlurstuecke);
+  wireMapKeyboard();
 }
 
 /** Load a script/stylesheet once (MapLibre is large — only needed in the map view). */
@@ -804,6 +805,20 @@ function setAnalysisAttribution(sources) {
   updateCredits();
 }
 
+const DIRECTIONS = ["nördlich", "nordöstlich", "östlich", "südöstlich",
+                    "südlich", "südwestlich", "westlich", "nordwestlich"];
+
+/** "Ackerland, 1,2 km nordöstlich" — a name the owner can place on the map. */
+function blockName(p, centre, data) {
+  const kind = p.landuse_label || "Fläche";
+  const km = map.distance([data.lat, data.lng], centre) / 1000;
+  if (km < 0.3) return `${kind} am Mittelpunkt`;
+  const dy = centre.lat - data.lat;
+  const dx = (centre.lng - data.lng) * Math.cos(data.lat * Math.PI / 180);
+  const bearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+  return `${kind}, ${fmt(km, 1)} km ${DIRECTIONS[Math.round(bearing / 45) % 8]}`;
+}
+
 function renderLayers(data) {
   drawSearchArea(data.lat, data.lng);
   setAnalysisAttribution(data.attribution);
@@ -829,13 +844,14 @@ function renderLayers(data) {
       className: "parcel-shape",
       onEachFeature: (feature, layer) => {
         const p = feature.properties;
+        p.name = blockName(p, layer.getBounds().getCenter(), data);
         const delay = index++ * stepMs;
         layer.on("add", () => {
           const el = layer.getElement();
           if (el) el.style.animationDelay = `${delay}ms`;
         });
         layer.bindTooltip(
-          `Fläche ${p.parcel_id + 1} · ${fmt(p.area_ha, 1)} ha · ` +
+          `${esc(p.name)} · ${fmt(p.area_ha, 1)} ha · ` +
           `${fmt(p.lease_low_eur_ha)}–${fmt(p.lease_high_eur_ha)} €/ha`,
           { sticky: true }
         );
@@ -980,6 +996,58 @@ async function loadFlurstuecke() {
   } catch (err) {
     if (err.name !== "AbortError") setFlstStatus("");
   }
+}
+
+/**
+ * Keyboard: with the map focused, a crosshair marks its centre (CSS).
+ * Arrow keys pan and +/− zoom (Leaflet); Enter or Space selects the
+ * Flurstück under the crosshair, or zooms in until outlines show.
+ */
+function wireMapKeyboard() {
+  const el = map.getContainer();
+  el.setAttribute("aria-label", "Karte. Pfeiltasten verschieben, Plus und Minus zoomen, Enter wählt das Flurstück in der Mitte.");
+  el.addEventListener("focus", () => {
+    if (el.matches(":focus-visible")) setFlstStatus("Pfeiltasten verschieben · Enter wählt das Flurstück in der Mitte");
+  });
+  el.addEventListener("keydown", (e) => {
+    if ((e.key !== "Enter" && e.key !== " ") || e.target !== el) return;
+    e.preventDefault();
+    const centre = map.getCenter();
+    if (map.getZoom() < FLST_MIN_ZOOM) {
+      map.setView(centre, FLST_MIN_ZOOM + 1);
+      return;
+    }
+    const hit = flstAt(centre);
+    if (hit) toggleFlurstueck(hit.fsk, centre);
+    else setFlstStatus("Hier liegt kein Flurstück — verschieben Sie die Karte mit den Pfeiltasten.");
+  });
+}
+
+/** Properties of the loaded Flurstück containing `latlng`, or null. */
+function flstAt(latlng) {
+  let hit = null;
+  flstLayer?.eachLayer((layer) => {
+    if (!hit && layer.getBounds().contains(latlng) && geometryContains(layer.feature.geometry, latlng)) {
+      hit = layer.feature.properties;
+    }
+  });
+  return hit;
+}
+
+function geometryContains(geometry, { lat, lng }) {
+  const inRing = (ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const inPolygon = (rings) => inRing(rings[0]) && !rings.slice(1).some(inRing);
+  if (geometry.type === "Polygon") return inPolygon(geometry.coordinates);
+  if (geometry.type === "MultiPolygon") return geometry.coordinates.some(inPolygon);
+  return false;
 }
 
 /** Click on a Flurstück: add it to the selection, or remove it if already selected. */
@@ -1566,7 +1634,7 @@ function parcelCardHtml(p) {
   }
 
   return `
-    ${cardHeaderHtml(`Fläche ${p.parcel_id + 1}`, `${fmt(p.area_ha, 1)} ha · ${esc(p.landuse_label || "")}`, p.parcel_score, rating)}
+    ${cardHeaderHtml(esc(p.name), `${fmt(p.area_ha, 1)} ha geeignete Fläche`, p.parcel_score, rating)}
 
     ${leaseBoxHtml(p, p.area_ha <= BLOCK_TOTALS_MAX_HA ? "für die gesamte Fläche" : null)}
     ${energyHtml(p.capacity_mwp)}
@@ -1592,7 +1660,7 @@ function openLeadForm(feature = null, layer = null) {
   if (feature) {
     const p = feature.properties;
     leadContext.textContent =
-      `Anfrage für Fläche ${p.parcel_id + 1} (${fmt(p.area_ha, 1)} ha, Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}). ` +
+      `Anfrage für ${p.name} (${fmt(p.area_ha, 1)} ha, Eignung ${RATING_LABEL[ratingOf(p.parcel_score)]}). ` +
       "Wir schauen uns die Fläche persönlich an und melden uns bei Ihnen. An Projektierer geben wir nichts weiter, ohne Sie vorher zu fragen.";
   } else {
     leadContext.textContent =
@@ -1627,6 +1695,11 @@ function parcelPayload(feature) {
     geometry: feature.geometry,
   };
 }
+
+$("lead-cancel").addEventListener("click", () => {
+  leadCard.classList.add("hidden");
+  (parcelCard.classList.contains("hidden") ? areaCtaBtn : parcelCard.querySelector(".parcel-cta"))?.focus();
+});
 
 leadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
