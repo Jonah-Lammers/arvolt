@@ -2171,9 +2171,9 @@ mark.todo {
   scroll-padding: 0 max(1.25rem, calc((100vw - 72rem) / 2));
   scrollbar-width: thin;
 }
-.lp-scroller li { flex: 0 0 min(80vw, 54rem); scroll-snap-align: start; }
+.lp-scroller li { flex: 0 0 min(80vw, 54rem); min-width: 0; scroll-snap-align: start; }
 .lp-scroller figure { margin: 0; }
-.lp-scroller img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; }
+.lp-scroller img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; }
 .lp-scroller figcaption { max-width: 40rem; margin-top: 1rem; font-size: 0.9rem; line-height: 1.5; color: var(--lp-ink-2); }
 .lp-scroller figcaption strong { font-weight: 600; color: var(--lp-ink); }
 .lp-scroller figcaption a { color: inherit; }
