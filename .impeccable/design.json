@@ -1,0 +1,796 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-25T23:07:03+00:00",
+  "title": "Design System: Arvolt",
+  "extensions": {
+    "colorMeta": {
+      "forest-action": {
+        "role": "primary",
+        "displayName": "Forest Action Green",
+        "canonical": "#16402A",
+        "oklch": "oklch(33.5% 0.061 158)",
+        "tonalRamp": [
+          "#001005",
+          "#012E19",
+          "#224C35",
+          "#426C54",
+          "#638E74",
+          "#85B196",
+          "#A9D6BA",
+          "#CDFCDF"
+        ],
+        "surface": "front page"
+      },
+      "forest-action-hover": {
+        "role": "primary",
+        "displayName": "Forest Action Green, pressed",
+        "canonical": "#1E5636",
+        "oklch": "oklch(40.7% 0.080 155)",
+        "tonalRamp": [
+          "#001103",
+          "#002E16",
+          "#154E2F",
+          "#386F4D",
+          "#59916D",
+          "#7CB48F",
+          "#9FD9B3",
+          "#C8FED9"
+        ],
+        "surface": "front page"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1D1D1F",
+        "oklch": "oklch(23.2% 0.004 286)",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#252527",
+          "#424244",
+          "#616163",
+          "#828284",
+          "#A5A5A7",
+          "#C9C9CB",
+          "#EEEEF1"
+        ],
+        "surface": "front page"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Grey",
+        "canonical": "#6E6E73",
+        "oklch": "oklch(54.0% 0.008 286)",
+        "tonalRamp": [
+          "#0B0B0E",
+          "#252529",
+          "#414146",
+          "#616165",
+          "#828287",
+          "#A4A4AA",
+          "#C8C8CE",
+          "#EEEEF4"
+        ],
+        "surface": "front page"
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ],
+        "surface": "front page"
+      },
+      "apple-grey": {
+        "role": "neutral",
+        "displayName": "Apple Grey",
+        "canonical": "#F5F5F7",
+        "oklch": "oklch(97.1% 0.003 286)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#A5A5A7",
+          "#C9C9CB",
+          "#EEEEF0"
+        ],
+        "surface": "front page"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#D2D2D7",
+        "oklch": "oklch(86.5% 0.007 286)",
+        "tonalRamp": [
+          "#0B0B0E",
+          "#252528",
+          "#414146",
+          "#616165",
+          "#828286",
+          "#A4A4A9",
+          "#C8C8CD",
+          "#EEEEF3"
+        ],
+        "surface": "front page"
+      },
+      "grey-pressed": {
+        "role": "neutral",
+        "displayName": "Grey, pressed",
+        "canonical": "#E8E8ED",
+        "oklch": "oklch(93.2% 0.007 286)",
+        "tonalRamp": [
+          "#0B0B0E",
+          "#252528",
+          "#414145",
+          "#616165",
+          "#828286",
+          "#A4A4A9",
+          "#C8C8CD",
+          "#EEEEF3"
+        ],
+        "surface": "front page"
+      },
+      "app-forest": {
+        "role": "app-incumbent",
+        "displayName": "App Forest",
+        "canonical": "#16402A",
+        "oklch": "oklch(33.5% 0.061 158)",
+        "tonalRamp": [
+          "#001005",
+          "#012E19",
+          "#224C35",
+          "#426C54",
+          "#638E74",
+          "#85B196",
+          "#A9D6BA",
+          "#CDFCDF"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-forest-hover": {
+        "role": "app-incumbent",
+        "displayName": "App Forest Hover",
+        "canonical": "#1E5636",
+        "oklch": "oklch(40.7% 0.080 155)",
+        "tonalRamp": [
+          "#001103",
+          "#002E16",
+          "#154E2F",
+          "#386F4D",
+          "#59916D",
+          "#7CB48F",
+          "#9FD9B3",
+          "#C8FED9"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-moss": {
+        "role": "app-incumbent",
+        "displayName": "App Moss",
+        "canonical": "#22743B",
+        "oklch": "oklch(49.6% 0.118 150)",
+        "tonalRamp": [
+          "#001101",
+          "#012E10",
+          "#085022",
+          "#21733A",
+          "#47965B",
+          "#6BBA7C",
+          "#8FDFA0",
+          "#CAFED3"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-mint": {
+        "role": "app-incumbent",
+        "displayName": "App Mint",
+        "canonical": "#DDF1DA",
+        "oklch": "oklch(93.7% 0.037 142)",
+        "tonalRamp": [
+          "#030F02",
+          "#1B2A19",
+          "#374735",
+          "#566753",
+          "#768874",
+          "#99AB96",
+          "#BCD0B9",
+          "#E1F5DE"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-mint-border": {
+        "role": "app-incumbent",
+        "displayName": "App Mint Border",
+        "canonical": "#C5E6C1",
+        "oklch": "oklch(89.1% 0.061 142)",
+        "tonalRamp": [
+          "#001100",
+          "#112C0F",
+          "#2E4A2C",
+          "#4D6A4A",
+          "#6E8C6A",
+          "#90AF8C",
+          "#B3D4AF",
+          "#D8FAD4"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-mint-soft": {
+        "role": "app-incumbent",
+        "displayName": "App Mint Soft",
+        "canonical": "#EEF7EC",
+        "oklch": "oklch(96.6% 0.017 140)",
+        "tonalRamp": [
+          "#070D06",
+          "#21271F",
+          "#3D443C",
+          "#5C645A",
+          "#7D857B",
+          "#9FA89E",
+          "#C3CCC1",
+          "#E9F2E7"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-sand": {
+        "role": "app-incumbent",
+        "displayName": "App Sand",
+        "canonical": "#F6F5F0",
+        "oklch": "oklch(97.0% 0.007 97)",
+        "tonalRamp": [
+          "#0C0B08",
+          "#262521",
+          "#43423E",
+          "#62615D",
+          "#83827E",
+          "#A6A5A0",
+          "#CAC9C4",
+          "#EFEEEA"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-sand-2": {
+        "role": "app-incumbent",
+        "displayName": "App Sand 2",
+        "canonical": "#E9ECE4",
+        "oklch": "oklch(93.9% 0.011 123)",
+        "tonalRamp": [
+          "#0A0C07",
+          "#242620",
+          "#41433D",
+          "#60625B",
+          "#81837C",
+          "#A3A69F",
+          "#C7CAC3",
+          "#EDF0E8"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-paper": {
+        "role": "app-incumbent",
+        "displayName": "App Paper",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-ink": {
+        "role": "app-incumbent",
+        "displayName": "App Ink",
+        "canonical": "#142019",
+        "oklch": "oklch(23.0% 0.022 159)",
+        "tonalRamp": [
+          "#040E08",
+          "#1C2821",
+          "#39463E",
+          "#57655D",
+          "#78877D",
+          "#9AA9A0",
+          "#BECEC4",
+          "#E3F3E9"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-ink-2": {
+        "role": "app-incumbent",
+        "displayName": "App Ink 2",
+        "canonical": "#3D4B43",
+        "oklch": "oklch(39.8% 0.022 160)",
+        "tonalRamp": [
+          "#040E08",
+          "#1C2921",
+          "#38463E",
+          "#57655D",
+          "#77877E",
+          "#9AAAA0",
+          "#BDCEC4",
+          "#E2F3E9"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-muted": {
+        "role": "app-incumbent",
+        "displayName": "App Muted",
+        "canonical": "#5F6B64",
+        "oklch": "oklch(51.5% 0.018 160)",
+        "tonalRamp": [
+          "#050E09",
+          "#1D2822",
+          "#3A453F",
+          "#59655E",
+          "#79867F",
+          "#9CA9A1",
+          "#C0CDC5",
+          "#E5F2EA"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-border": {
+        "role": "app-incumbent",
+        "displayName": "App Border",
+        "canonical": "#E2E7DD",
+        "oklch": "oklch(92.1% 0.014 129)",
+        "tonalRamp": [
+          "#090C06",
+          "#23261F",
+          "#40443C",
+          "#5F635A",
+          "#80847B",
+          "#A2A79D",
+          "#C6CBC1",
+          "#EBF0E6"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-panel": {
+        "role": "app-incumbent",
+        "displayName": "App Panel",
+        "canonical": "#1B2632",
+        "oklch": "oklch(26.4% 0.027 251)",
+        "tonalRamp": [
+          "#040C16",
+          "#1B2632",
+          "#374350",
+          "#566371",
+          "#778493",
+          "#99A7B6",
+          "#BDCBDB",
+          "#E3F0FE"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-panel-2": {
+        "role": "app-incumbent",
+        "displayName": "App Panel 2",
+        "canonical": "#24323F",
+        "oklch": "oklch(31.0% 0.030 247)",
+        "tonalRamp": [
+          "#020C17",
+          "#192633",
+          "#354451",
+          "#546372",
+          "#748494",
+          "#96A7B7",
+          "#BACCDC",
+          "#E2F0FE"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-gold": {
+        "role": "app-incumbent",
+        "displayName": "App Gold",
+        "canonical": "#E5A800",
+        "oklch": "oklch(76.9% 0.158 82)",
+        "tonalRamp": [
+          "#140800",
+          "#332200",
+          "#553D05",
+          "#7C5B0F",
+          "#A67A07",
+          "#D29A10",
+          "#FCBE34",
+          "#FEECCD"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-gold-bright": {
+        "role": "app-incumbent",
+        "displayName": "App Gold Bright",
+        "canonical": "#F7BE16",
+        "oklch": "oklch(83.0% 0.167 86)",
+        "tonalRamp": [
+          "#130900",
+          "#312300",
+          "#543E00",
+          "#7A5C00",
+          "#A27C13",
+          "#CC9D1D",
+          "#F9C01B",
+          "#FEEDC8"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "app-gold-dark": {
+        "role": "app-incumbent",
+        "displayName": "App Gold Dark",
+        "canonical": "#8A6300",
+        "oklch": "oklch(52.6% 0.109 82)",
+        "tonalRamp": [
+          "#140800",
+          "#332200",
+          "#573D01",
+          "#7E5A05",
+          "#A37B29",
+          "#C79E4F",
+          "#EDC274",
+          "#FFECCC"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-high": {
+        "role": "status",
+        "displayName": "Status High",
+        "canonical": "#22743B",
+        "oklch": "oklch(49.6% 0.118 150)",
+        "tonalRamp": [
+          "#001101",
+          "#012E10",
+          "#085022",
+          "#21733A",
+          "#47965B",
+          "#6BBA7C",
+          "#8FDFA0",
+          "#CAFED3"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-medium": {
+        "role": "status",
+        "displayName": "Status Medium",
+        "canonical": "#8A5B10",
+        "oklch": "oklch(51.0% 0.103 72)",
+        "tonalRamp": [
+          "#170700",
+          "#362000",
+          "#5C3A01",
+          "#855606",
+          "#A87734",
+          "#CD9A58",
+          "#F3BE7C",
+          "#FFEBD3"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-low": {
+        "role": "status",
+        "displayName": "Status Low",
+        "canonical": "#B83A2E",
+        "oklch": "oklch(53.1% 0.164 29)",
+        "tonalRamp": [
+          "#210000",
+          "#4D0000",
+          "#7F0604",
+          "#AB2D22",
+          "#D25344",
+          "#FB7766",
+          "#FBB5AA",
+          "#FEE9E5"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-high-bg": {
+        "role": "status",
+        "displayName": "Status High Bg",
+        "canonical": "#E2F3E3",
+        "oklch": "oklch(94.7% 0.028 147)",
+        "tonalRamp": [
+          "#040E05",
+          "#1C291D",
+          "#384639",
+          "#576658",
+          "#788779",
+          "#9AAA9B",
+          "#BECEBF",
+          "#E3F4E4"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-medium-bg": {
+        "role": "status",
+        "displayName": "Status Medium Bg",
+        "canonical": "#FCF1D6",
+        "oklch": "oklch(96.0% 0.037 88)",
+        "tonalRamp": [
+          "#120A00",
+          "#2C240E",
+          "#4A412B",
+          "#6A6049",
+          "#8B8269",
+          "#AFA48B",
+          "#D3C8AE",
+          "#F9EED3"
+        ],
+        "surface": "map app (not migrated)"
+      },
+      "status-low-bg": {
+        "role": "status",
+        "displayName": "Status Low Bg",
+        "canonical": "#F9E4E1",
+        "oklch": "oklch(93.5% 0.023 27)",
+        "tonalRamp": [
+          "#140706",
+          "#30211F",
+          "#4E3D3B",
+          "#6E5C5A",
+          "#907D7B",
+          "#B3A09D",
+          "#D8C4C1",
+          "#FEE9E6"
+        ],
+        "surface": "map app (not migrated)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only, white on the photograph."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The €/ha lease range; the page's largest number, forest green, tabular."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One centred headline per section, 18ch."
+      },
+      "figure-secondary": {
+        "displayName": "Figure, secondary",
+        "purpose": "Yearly total driven by the hectare slider, ink, tabular."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Factor names; FAQ questions at 1.1875rem."
+      },
+      "body-lead": {
+        "displayName": "Body lead",
+        "purpose": "Single subline under a headline; unit lines under figures."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "FAQ answers, inputs, slider labels, buttons (600)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Captions, legends, notes, factor sources (600)."
+      },
+      "credit": {
+        "displayName": "Credit",
+        "purpose": "Photo credits on or under images."
+      }
+    },
+    "fontRisk": "Unverified: Segoe UI on Windows at display sizes with -0.035 to -0.04em tracking; all review captures are macOS (SF Pro).",
+    "shadows": [
+      {
+        "name": "floating-search",
+        "value": "0 12px 40px rgba(0,0,0,0.28)",
+        "purpose": "Search pill over the hero photo."
+      },
+      {
+        "name": "search-focus",
+        "value": "0 0 0 3px #16402A, 0 0 0 6px #FFFFFF, 0 12px 40px rgba(0,0,0,0.28)",
+        "purpose": "Double focus ring readable on any part of the photo."
+      },
+      {
+        "name": "segment-lift",
+        "value": "0 1px 4px rgba(0,0,0,0.14)",
+        "purpose": "Selected option in a segmented control."
+      },
+      {
+        "name": "slider-thumb",
+        "value": "0 1px 4px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.06)",
+        "purpose": "White range thumb."
+      },
+      {
+        "name": "hero-scrim",
+        "value": "linear-gradient(to top, rgba(8,14,10,0.82) 0%, rgba(8,14,10,0.45) 40%, rgba(8,14,10,0) 68%), linear-gradient(to bottom, rgba(8,14,10,0.4), rgba(8,14,10,0) 18%)",
+        "purpose": "Legibility of type and nav on the hero photo."
+      },
+      {
+        "name": "header-glass",
+        "value": "background rgba(255,255,255,0.86); backdrop-filter saturate(1.8) blur(20px); border-bottom rgba(0,0,0,0.08)",
+        "purpose": "Header after 40px of scroll."
+      },
+      {
+        "name": "app-shadow",
+        "value": "0 1px 2px rgba(20,32,25,0.04), 0 8px 24px rgba(20,32,25,0.06)",
+        "purpose": "Map app cards (incumbent, not migrated)."
+      },
+      {
+        "name": "app-shadow-lg",
+        "value": "0 2px 6px rgba(20,32,25,0.05), 0 22px 50px rgba(20,32,25,0.12)",
+        "purpose": "Map app raised panels (incumbent, not migrated)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Hero photo settle (scale 1.06 to 1, 2.4s) and scroll reveal (24px rise, 0.7s)."
+      },
+      {
+        "name": "pulse",
+        "value": "0.35s ease",
+        "purpose": "Lease figures pulse only when their displayed value changes."
+      },
+      {
+        "name": "state",
+        "value": "0.2s",
+        "purpose": "Background changes on buttons and paddles; header 0.3s."
+      },
+      {
+        "name": "ba-nudge",
+        "value": "1.4s ease-in-out x2",
+        "purpose": "Before/after handle hint on first view."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animation and transition to 0.01ms",
+        "purpose": "Final state shown, no movement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "tablet",
+        "value": "860px"
+      }
+    ],
+    "imagery": "Real photographs only: state orthophotos (dl-de/zero-2-0) and Wikimedia Commons (CC BY-SA); credits on the page and in frontend/img/fotos/credits.json; no generated rasters.",
+    "icons": "Inline SVG, 20-22px, stroke 2, round caps and joins, currentColor; functional only."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action colour: Fläche prüfen / Prüfen.",
+      "html": "<button class=\"ds-btn\">Fläche prüfen</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 1.6rem; font:600 1.0625rem/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; color:#FFFFFF; background:#16402A; border:none; border-radius:999px; cursor:pointer; transition:background 0.2s; } .ds-btn:hover { background:#1E5636; } .ds-btn:focus-visible { outline:3px solid #16402A; outline-offset:2px; }"
+    },
+    {
+      "name": "Small Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary-sm",
+      "description": "Header CTA.",
+      "html": "<button class=\"ds-btn-sm\">Fläche prüfen</button>",
+      "css": ".ds-btn-sm { display:inline-flex; align-items:center; min-height:36px; padding:0 1.1rem; font:600 0.9rem/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; color:#FFFFFF; background:#16402A; border:none; border-radius:999px; cursor:pointer; transition:background 0.2s; } .ds-btn-sm:hover { background:#1E5636; } .ds-btn-sm:focus-visible { outline:3px solid #16402A; outline-offset:2px; }"
+    },
+    {
+      "name": "Hero Search Pill",
+      "kind": "input",
+      "refersTo": "search-pill",
+      "description": "White pill with the primary button inside; floats on the hero photo.",
+      "html": "<div class=\"ds-stage\"><form class=\"ds-search\" onsubmit=\"return false\"><input class=\"ds-search-input\" placeholder=\"Adresse oder Ort\" aria-label=\"Adresse oder Ort\"><button class=\"ds-search-btn\">Prüfen</button></form></div>",
+      "css": ".ds-stage { padding:2rem; background:linear-gradient(to top, rgba(8,14,10,0.82), rgba(8,14,10,0.45)), #2B3A2E; border-radius:12px; } .ds-search { display:flex; align-items:center; gap:0.4rem; max-width:36rem; padding:0.4rem 0.4rem 0.4rem 1.5rem; background:#FFFFFF; border-radius:999px; box-shadow:0 12px 40px rgba(0,0,0,0.28); } .ds-search:focus-within { box-shadow:0 0 0 3px #16402A, 0 0 0 6px #FFFFFF, 0 12px 40px rgba(0,0,0,0.28); } .ds-search-input { flex:1; min-width:0; height:48px; font:400 1.0625rem -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; color:#1D1D1F; background:transparent; border:none; outline:none; caret-color:#16402A; } .ds-search-input::placeholder { color:#6E6E73; } .ds-search-btn { min-height:48px; padding:0 1.6rem; font:600 1.0625rem/1 -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; color:#FFFFFF; background:#16402A; border:none; border-radius:999px; cursor:pointer; transition:background 0.2s; } .ds-search-btn:hover { background:#1E5636; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-selected",
+      "description": "Grey pill track; the chosen option lifts as a white pill.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><label><input type=\"radio\" name=\"g\" checked><span>unter 2 km</span></label><label><input type=\"radio\" name=\"g\"><span>2–6 km</span></label><label><input type=\"radio\" name=\"g\"><span>weiter</span></label></div>",
+      "css": ".ds-seg { display:inline-flex; padding:3px; background:#F5F5F7; border-radius:999px; font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; } .ds-seg label { cursor:pointer; } .ds-seg input { position:absolute; opacity:0; } .ds-seg span { display:block; min-height:40px; padding:0.55rem 1rem; font-weight:500; color:#1D1D1F; border-radius:999px; transition:background 0.2s; } .ds-seg label:hover span { background:rgba(255,255,255,0.5); } .ds-seg input:checked + span { background:#FFFFFF; box-shadow:0 1px 4px rgba(0,0,0,0.14); } .ds-seg input:focus-visible + span { outline:3px solid #16402A; outline-offset:2px; }"
+    },
+    {
+      "name": "Lease Figure",
+      "kind": "custom",
+      "refersTo": "figure",
+      "description": "Signature: €/ha stays the page's largest number; the hectare slider drives a display-size yearly total beneath it (tabular numerals), figures pulse only when their value changes.",
+      "html": "<div class=\"ds-lease\"><p class=\"ds-fig\">2.400–3.600 €</p><p class=\"ds-unit\">geschätzte Pacht pro Hektar und Jahr</p><input class=\"ds-range\" type=\"range\" min=\"1\" max=\"100\" value=\"20\" style=\"--fill:19%\" aria-label=\"Fläche\"><p class=\"ds-unit\"><span class=\"ds-year\">48.000–72.000 €</span> im Jahr für 20 ha</p></div>",
+      "css": ".ds-lease { text-align:center; font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; } .ds-fig { margin:0; font:700 clamp(2.6rem, 8vw, 6rem)/1 -apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; letter-spacing:-0.04em; font-variant-numeric:tabular-nums; white-space:nowrap; color:#16402A; } .ds-unit { margin:0.8rem 0 0; font-size:1.25rem; color:#6E6E73; } .ds-year { display:block; margin-bottom:0.3rem; font:700 clamp(2rem, 5vw, 3.25rem)/1.05 -apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; color:#1D1D1F; } .ds-range { width:100%; max-width:36rem; margin-top:2rem; accent-color:#16402A; } .ds-range:focus-visible { outline:3px solid #16402A; outline-offset:4px; }"
+    },
+    {
+      "name": "Gallery Paddle",
+      "kind": "button",
+      "refersTo": "paddle",
+      "description": "Round grey step button for the photo scroller.",
+      "html": "<div class=\"ds-paddles\"><button class=\"ds-paddle\" aria-label=\"Vorheriges Foto\" disabled><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5 8 12l7 7\"/></svg></button><button class=\"ds-paddle\" aria-label=\"Nächstes Foto\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 5 7 7-7 7\"/></svg></button></div>",
+      "css": ".ds-paddles { display:flex; gap:0.75rem; } .ds-paddle { display:grid; place-items:center; width:44px; height:44px; color:#1D1D1F; background:#F5F5F7; border:none; border-radius:50%; cursor:pointer; transition:background 0.2s, opacity 0.2s; } .ds-paddle:hover:not(:disabled) { background:#E8E8ED; } .ds-paddle:disabled { opacity:0.4; cursor:default; } .ds-paddle:focus-visible { outline:3px solid #16402A; outline-offset:2px; } .ds-paddle svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }"
+    },
+    {
+      "name": "Factor Row",
+      "kind": "card",
+      "refersTo": "",
+      "description": "Hairline-topped definition with the official source in green; no box.",
+      "html": "<dl class=\"ds-factor\"><div><dt>Netzanschluss</dt><dd>Entfernung zum nächsten Umspannwerk ab 110 kV.</dd><dd class=\"ds-src\">OpenStreetMap</dd></div></dl>",
+      "css": ".ds-factor { margin:0; padding:2rem; background:#F5F5F7; font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; } .ds-factor > div { padding:1.6rem 0 2.2rem; border-top:1px solid #D2D2D7; } .ds-factor dt { font-size:1.25rem; font-weight:600; letter-spacing:-0.01em; color:#1D1D1F; } .ds-factor dd { margin:0.5rem 0 0; font-size:1rem; line-height:1.5; color:#6E6E73; } .ds-factor .ds-src { margin-top:1rem; font-size:0.85rem; font-weight:600; color:#16402A; }"
+    },
+    {
+      "name": "FAQ Item",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Hairline details/summary, no box, grey toggle disc.",
+      "html": "<div class=\"ds-faq\"><details open><summary>Muss ich meine Fläche verkaufen?</summary><p>Nein. Üblich ist eine Verpachtung über 20–30 Jahre.</p></details><details><summary>Was kostet der Flächencheck?</summary><p>Nichts.</p></details></div>",
+      "css": ".ds-faq { max-width:48rem; border-top:1px solid #D2D2D7; font-family:-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; } .ds-faq details { border-bottom:1px solid #D2D2D7; } .ds-faq summary { position:relative; min-height:44px; padding:1.5rem 3rem 1.5rem 0; font-weight:600; font-size:1.1875rem; color:#1D1D1F; cursor:pointer; list-style:none; } .ds-faq summary::-webkit-details-marker { display:none; } .ds-faq summary::after { content:\"\"; position:absolute; right:0; top:50%; width:28px; height:28px; background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1D1F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E\") center / 16px no-repeat, #F5F5F7; border-radius:50%; transform:translateY(-50%); } .ds-faq details[open] summary::after { background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1D1F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E\"); } .ds-faq summary:hover { color:#16402A; } .ds-faq summary:focus-visible { outline:3px solid #16402A; outline-offset:2px; } .ds-faq p { margin:-0.4rem 0 1.6rem; font-size:1.0625rem; line-height:1.6; color:#6E6E73; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Showroom Field",
+    "overview": "The front page is the category standard played straight, at the craft level of Tesla Energy and Apple: one statement per full-width section, carried by a real photograph or one large number, with generous white space around it. White and Apple grey grounds hold near-black type; the photographs (real state orthophotos and licensed photos of real parks) bring all of the colour. A single deep forest green is reserved for the action and for the one number that matters. Nothing is boxed, badged or iconified for decoration; the page should read as serious (\"Das ist seriös\"), a premium clean-tech product a farmer can trust.\n\nDensity is deliberately low. Each section has one headline set at display size, at most one sentence of secondary grey copy beneath it, and one object: the hero photo with the search, the lease figure with its slider, the before/after comparison, the factor list with its sources, the photo scroller, the FAQ, the closing photo. Motion is quiet and earned: the hero photo settles from a slight zoom (scale 1.06 to 1 over 2.4s), sections rise 24px into place once as they enter the viewport, and figures pulse only when their value changes. All of it collapses to the final state under reduced motion.\n\n**Signature interaction.** €/ha stays the page's largest number; the hectare slider drives a display-size yearly total beneath it (tabular numerals), figures pulse only when their value changes. The 25-year total stays in small secondary text, labelled nominal.",
+    "keyCharacteristics": [
+      "White (#FFFFFF) and Apple grey (#F5F5F7) grounds alternate by section; no tinted or cream grounds on the front page.",
+      "One green for actions and the lease figure; photographs carry every other colour.",
+      "Display type up to ~100px, bold (700), tight tracking (-0.035 to -0.04em), centred section headlines at 18ch.",
+      "Pill controls, 22px-radius photographs, hairline rules instead of boxes.",
+      "Real imagery only, credited on the page next to the image."
+    ],
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "On the front page, forest green marks only what you can act on (buttons, slider fill, focus, selection, caret), the €/ha figure and the source line under each factor. If anything else turns green, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Photo Carries Colour Rule",
+        "body": "No tinted grounds, gradients or accent fills on the front page; a section gets colour by showing a real photograph.",
+        "section": "colors"
+      },
+      {
+        "name": "The Largest Number Rule",
+        "body": "€/ha is always the biggest number on the page. Totals follow at a smaller size; the 25-year sum appears only in label-size text and says \"nominal\".",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number that changes under the user's hand (lease range, yearly total, hectare output) uses tabular numerals, so values do not jitter while the slider moves.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Ground Rule",
+        "body": "Content never sits in a shadowed card. If something needs separating, use a hairline or a change of ground.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** give each section one headline, at most one secondary sentence, and one object (photo, figure, list or control).",
+      "**Do** keep €/ha the largest number and label the 25-year total as nominal in small secondary text.",
+      "**Do** use tabular numerals for every value that changes under the user's hand, and pulse a figure only when its value changes.",
+      "**Do** use real photographs only (state orthophotos under dl-de/zero-2-0, Wikimedia Commons CC BY-SA) and credit each one on the page next to the image and in frontend/img/fotos/credits.json.",
+      "**Do** alternate white and Apple grey grounds to separate sections; use #D2D2D7 hairlines to separate items within one.",
+      "**Do** keep every control a pill and every inset photograph at the 22px radius.",
+      "**Do** draw icons as inline SVG, stroke 2, round caps, currentColor.",
+      "**Do** honour reduced motion: hero settle, reveals, pulses and the before/after nudge show their final state."
+    ],
+    "donts": [
+      "**Don't** use forest green for anything other than actions, the €/ha figure and the factor source lines.",
+      "**Don't** bring the app palette (mint, sand, solar gold, status colours) onto the front page.",
+      "**Don't** add eyebrow labels, stat tiles, numbered step rows or icon-card grids.",
+      "**Don't** put content in bordered or shadowed cards.",
+      "**Don't** ship generated or stock rasters, or any image without a recorded licence.",
+      "**Don't** load fonts, scripts or images from third-party hosts (DSGVO).",
+      "**Don't** use glyph or emoji icons."
+    ]
+  }
+}

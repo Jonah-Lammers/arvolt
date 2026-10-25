@@ -2079,7 +2079,7 @@ mark.todo {
   font-variant-numeric: tabular-nums;
   color: var(--lp-green);
 }
-.lp-lease-figure span.bump { display: inline-block; animation: bump 0.35s ease; }
+.lp-lease-figure span.bump { display: inline-block; animation: lp-tick 0.35s ease; }
 .lp-lease-unit { margin: 0.8rem 0 0; font-size: 1.25rem; color: var(--lp-ink-2); }
 
 .lp-slider {
@@ -2111,7 +2111,9 @@ mark.todo {
   font-variant-numeric: tabular-nums;
   color: var(--lp-ink);
 }
-.lp-lease-year-figure.bump { animation: bump 0.35s ease; }
+.lp-lease-year-figure.bump { animation: lp-tick 0.35s ease; }
+/* Landing figures settle into place: no colour flash, the green stays the only accent */
+@keyframes lp-tick { from { opacity: 0.4; transform: translateY(0.08em); } }
 
 .lp-options {
   display: flex;
@@ -2150,7 +2152,7 @@ mark.todo {
 .lp-ba .ba { border-radius: 22px; box-shadow: none; }
 .lp-ba .ba-handle span { color: var(--lp-ink); background: #FFFFFF; border: none; }
 .ba-handle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.lp-ba .ba-tag { font-weight: 600; }
+.lp-ba .ba-tag { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--lp-ink); background: rgba(255, 255, 255, 0.92); }
 .lp-caption { max-width: 60rem; margin: 1rem auto 0; font-size: 0.85rem; text-align: center; color: var(--lp-ink-2); }
 
 /* What is checked: grey ground, sources named */
