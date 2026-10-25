@@ -212,7 +212,7 @@ $("hero-map-link").addEventListener("click", (e) => {
 });
 
 // "Fläche prüfen" buttons in the nav and at the bottom → focus the hero search
-for (const id of ["nav-cta", "bottom-cta", "calc-cta"]) {
+for (const id of ["nav-cta", "bottom-cta"]) {
   $(id).addEventListener("click", () => setTimeout(() => $("hero-address").focus(), 400));
 }
 
@@ -1792,7 +1792,11 @@ if ("IntersectionObserver" in window && !REDUCED_MOTION) {
   revealTargets.forEach((el) => el.classList.add("is-visible", "is-done"));
 }
 
-animateCounts(document.querySelector(".hero-art"));
+// Header over the hero photo: transparent at the top, solid once scrolled
+const siteHeader = document.querySelector(".site-header");
+const onScroll = () => siteHeader.classList.toggle("is-scrolled", window.scrollY > 40);
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
 
 // ---------------------------------------------------------------------------
 // Landing page: lease calculator — same rule of thumb as backend/services/lease.py
@@ -1802,10 +1806,6 @@ const round100 = (v) => Math.round(v / 100) * 100;
 
 const calcForm  = $("calc");
 const calcHa    = $("calc-ha");
-const calcTiles = $("calc-tiles");
-
-for (let i = 0; i < 100; i++) calcTiles.appendChild(document.createElement("i"));
-let calcShownHa = 0;
 
 function updateCalc() {
   const ha    = Number(calcHa.value);
@@ -1824,20 +1824,10 @@ function updateCalc() {
   $("calc-rate").textContent       = `${fmt(low)}–${fmt(high)} €`;
   $("calc-range").textContent      = `Für ${fmt(ha)} ha sind das etwa ${euro(lowYear)}–${euro(highYear)} im Jahr.`;
   $("calc-total").textContent      = `${euro(lowYear * LEASE_YEARS_DEFAULT)} – ${euro(highYear * LEASE_YEARS_DEFAULT)}`;
-  $("calc-mwp").textContent        = `ca. ${fmt(ha)} MWp`;
+  $("calc-mwp").textContent        = `${fmt(ha)} MWp`;
   $("calc-rate").classList.remove("bump");
   void $("calc-rate").offsetWidth;
   $("calc-rate").classList.add("bump");
-
-  // One tile per hectare; new tiles light up one after another
-  [...calcTiles.children].forEach((tile, i) => {
-    const on = i < ha;
-    if (on && !tile.classList.contains("on")) {
-      tile.style.animationDelay = `${Math.min(Math.max(0, i - calcShownHa) * 12, 400)}ms`;
-    }
-    tile.classList.toggle("on", on);
-  });
-  calcShownHa = ha;
 }
 
 calcForm.addEventListener("input", updateCalc);

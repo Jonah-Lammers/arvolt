@@ -106,13 +106,13 @@
  }
 ]
   </script>
-  <meta name="theme-color" content="#F6F5F0" />
+  <meta name="theme-color" content="#FFFFFF" />
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=46" />
+  <link rel="stylesheet" href="css/style.css?v=47" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -124,11 +124,10 @@
       <span>Arvolt</span>
     </a>
     <nav class="landing-nav" aria-label="Hauptnavigation">
-      <a href="#ablauf">So funktioniert's</a>
-      <a href="#rechner">Pachtrechner</a>
-      <a href="#pruefung">Was wir pr&uuml;fen</a>
+      <a href="#pacht">Pacht</a>
+      <a href="#pruefung">Pr&uuml;fung</a>
       <a href="#faq">Fragen</a>
-      <a href="#top" class="btn btn-gold btn-sm" id="nav-cta">Fl&auml;che pr&uuml;fen</a>
+      <a href="#top" class="lp-btn lp-btn-sm" id="nav-cta">Fl&auml;che pr&uuml;fen</a>
     </nav>
     <button type="button" class="btn-ghost app-only" id="back-btn">&larr; Startseite</button>
   </header>
@@ -136,12 +135,14 @@
   <!-- ══ Landing page ════════════════════════════════════════════ -->
   <main id="landing">
 
-    <section class="hero" id="top">
-      <div class="hero-inner">
-        <h1><span>Ihr Acker.</span> <span>Ihre Pacht.</span> <em>Ihr Solarpark.</em></h1>
-        <p class="hero-lead">Finden Sie kostenlos und in Sekunden heraus, ob sich Ihre Fl&auml;che f&uuml;r einen Solarpark eignet &mdash; und welche Pacht Projektierer daf&uuml;r zahlen w&uuml;rden.</p>
-
-        <form class="hero-search" id="hero-search" autocomplete="off">
+    <!-- First viewport: the real thing, and the action -->
+    <section class="lp-hero" id="top">
+      <img class="lp-hero-img" src="img/fotos/solarpark-bromskirchen.webp" width="1600" height="1065" fetchpriority="high"
+           alt="Luftbild: Solarpark Sauerland-Ost bei Bromskirchen zwischen Wiesen und Äckern" />
+      <div class="lp-hero-copy">
+        <h1>Ihr Acker als Solarpark.</h1>
+        <p class="lp-hero-sub">Pr&uuml;fen Sie kostenlos, ob Ihre Fl&auml;che geeignet ist und welche Pacht &uuml;blich ist. Mit amtlichen Daten, in Sekunden.</p>
+        <form class="lp-search" id="hero-search" autocomplete="off">
           <div class="autocomplete">
             <label for="hero-address" class="visually-hidden">Adresse oder Ort Ihrer Fl&auml;che</label>
             <input type="text" id="hero-address" placeholder="Adresse oder Ort Ihrer Fl&auml;che"
@@ -149,87 +150,30 @@
                    aria-controls="hero-suggestions" />
             <ul id="hero-suggestions" class="suggestions hidden" role="listbox" aria-label="Adressvorschl&auml;ge"></ul>
           </div>
-          <button type="submit" class="btn btn-gold btn-lg">Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></button>
+          <button type="submit" class="lp-btn">Pr&uuml;fen</button>
         </form>
-        <p class="hero-alt">oder <a href="#" id="hero-map-link">direkt auf der Karte ausw&auml;hlen</a></p>
-
-        <ul class="trust">
-          <li>Kostenlos &amp; unverbindlich</li>
-          <li>Ergebnis in Sekunden</li>
-          <li>Ohne Anmeldung</li>
-        </ul>
+        <p class="lp-hero-alt"><a href="#" id="hero-map-link">oder direkt auf der Karte w&auml;hlen</a></p>
       </div>
+      <p class="lp-credit">Solarpark Sauerland-Ost, Bromskirchen &middot; Foto: Michael Kramer, <a href="https://commons.wikimedia.org/wiki/File:Bromskirchen_Solarpark_Sauerland-Ost_079.jpg" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
+    </section>
 
-      <figure class="hero-art hero-photo">
-        <img src="img/fotos/hero-erftstadt-a1.webp" width="1200" height="1600" fetchpriority="high"
-             alt="Luftbild: Solarpark direkt an der Autobahn A1 bei Erftstadt, daneben Ackerflächen" />
-        <div class="hero-badge-card" aria-hidden="true">
-          <span class="hb-label">Beispiel &middot; gesch&auml;tzte Pacht</span>
-          <span class="hb-value"><span data-count="2400" data-delay="900">2.400</span>&nbsp;&euro;<small>/ha&middot;Jahr</small></span>
-          <span class="hb-ok">&#x2713; EEG-f&ouml;rderf&auml;hig</span>
+    <!-- The one number: lease per hectare, recalculated live -->
+    <section class="lp-section lp-lease" id="pacht">
+      <h2 class="reveal">Was Projektierer &uuml;blicherweise zahlen.</h2>
+      <form class="lp-calc reveal" id="calc" onsubmit="return false" aria-describedby="calc-note">
+        <p class="lp-lease-figure" aria-live="polite"><span id="calc-rate">&ndash;</span></p>
+        <p class="lp-lease-unit">gesch&auml;tzte Pacht pro Hektar und Jahr</p>
+
+        <div class="lp-slider">
+          <label for="calc-ha">Ihre Fl&auml;che</label>
+          <input type="range" id="calc-ha" min="1" max="100" step="1" value="20" />
+          <output id="calc-ha-out" for="calc-ha">20 ha</output>
         </div>
-        <div class="hero-chip-card" aria-hidden="true">
-          <span class="hc-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
-          1,8 km zum Netz
-        </div>
-        <figcaption class="photo-credit">Solarpark an der A1 bei Erftstadt &middot; Luftbild &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
-      </figure>
-    </section>
+        <p class="lp-lease-year" id="calc-range"></p>
 
-    <!-- Facts band -->
-    <section class="facts-band reveal" aria-label="Eckdaten">
-      <div class="fact-item">
-        <strong><span data-count="1500">1.500</span>&ndash;<span data-count="4000">4.000</span> &euro;</strong>
-        <span>Pacht pro Hektar und Jahr sind f&uuml;r Solarparks &uuml;blich</span>
-      </div>
-      <div class="fact-item">
-        <strong><span data-count="20">20</span>&ndash;<span data-count="30">30</span> Jahre</strong>
-        <span>planbare Einnahmen &uuml;ber die gesamte Laufzeit</span>
-      </div>
-      <div class="fact-item">
-        <strong>Ihr Eigentum</strong>
-        <span>Die Fl&auml;che bleibt Ihre &mdash; nach R&uuml;ckbau wieder Acker</span>
-      </div>
-    </section>
-
-    <!-- How it works -->
-    <section class="section" id="ablauf">
-      <h2 class="reveal">In drei Schritten zur Einsch&auml;tzung</h2>
-      <ol class="steps reveal-stagger">
-        <li>
-          <span class="step-no">1</span>
-          <h3>Fl&auml;che finden</h3>
-          <p>Adresse eingeben oder direkt auf dem Luftbild ausw&auml;hlen.</p>
-        </li>
-        <li>
-          <span class="step-no">2</span>
-          <h3>Eignung &amp; Pacht sehen</h3>
-          <p>Wir pr&uuml;fen Sonne, Netzanschluss, F&ouml;rderung, Schutzgebiete und Gel&auml;nde &mdash; und sch&auml;tzen die Pacht.</p>
-        </li>
-        <li>
-          <span class="step-no">3</span>
-          <h3>Pers&ouml;nlich beraten lassen</h3>
-          <p>Auf Wunsch schauen wir uns Ihre Fl&auml;che pers&ouml;nlich an und helfen Ihnen, passende Projektierer zu finden. Kostenlos und unverbindlich.</p>
-        </li>
-      </ol>
-    </section>
-
-    <!-- Lease calculator -->
-    <section class="section" id="rechner">
-      <h2 class="reveal">Was bringt Ihre Fl&auml;che? Rechnen Sie selbst.</h2>
-      <div class="calc reveal">
-        <form class="calc-controls" id="calc" onsubmit="return false">
-          <div class="calc-field">
-            <div class="calc-label">
-              <label for="calc-ha">Gr&ouml;&szlig;e Ihrer Fl&auml;che</label>
-              <output id="calc-ha-out" for="calc-ha">20 ha</output>
-            </div>
-            <input type="range" id="calc-ha" min="1" max="100" step="1" value="20" />
-            <div class="calc-scale"><span>1 ha</span><span>100 ha</span></div>
-          </div>
-
-          <fieldset class="calc-field">
-            <legend>Entfernung zum n&auml;chsten Umspannwerk</legend>
+        <div class="lp-options">
+          <fieldset>
+            <legend>Umspannwerk</legend>
             <div class="segmented">
               <label><input type="radio" name="calc-grid" value="1" checked /><span>unter 2 km</span></label>
               <label><input type="radio" name="calc-grid" value="0.8" /><span>2&ndash;6 km</span></label>
@@ -237,77 +181,25 @@
               <label><input type="radio" name="calc-grid" value="0" /><span>weiter</span></label>
             </div>
           </fieldset>
-
-          <fieldset class="calc-field">
-            <legend>Liegt die Fl&auml;che bis 500&nbsp;m neben Autobahn oder Bahnstrecke?</legend>
+          <fieldset>
+            <legend>Bis 500&nbsp;m an Autobahn oder Bahn</legend>
             <div class="segmented">
               <label><input type="radio" name="calc-eeg" value="1" /><span>Ja</span></label>
               <label><input type="radio" name="calc-eeg" value="0.5" /><span>Teilweise</span></label>
               <label><input type="radio" name="calc-eeg" value="0" checked /><span>Nein</span></label>
             </div>
           </fieldset>
-
-        </form>
-
-        <div class="calc-result" aria-live="polite">
-          <span class="lease-label">Gesch&auml;tzte Pacht pro Hektar und Jahr</span>
-          <div class="calc-big"><span id="calc-rate">&ndash;</span></div>
-          <p class="calc-range" id="calc-range"></p>
-          <div class="calc-rows">
-            <div><span>&uuml;ber 25 Jahre*</span><strong id="calc-total">&ndash;</strong></div>
-            <div><span>Leistung des Solarparks</span><strong id="calc-mwp">&ndash;</strong></div>
-          </div>
-          <div class="calc-tiles" id="calc-tiles" aria-hidden="true"></div>
-          <p class="calc-tiles-legend" aria-hidden="true"><i></i> 1 Feld = 1 Hektar mit Solarmodulen</p>
-          <a href="#top" class="btn btn-gold btn-block" id="calc-cta">Jetzt echte Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
-          <p class="calc-note">Faustformel aus &uuml;blichen Angeboten &mdash; das echte Angebot h&auml;ngt vor allem von freier Netzkapazit&auml;t ab.
-            * nominal, nicht abgezinst und ohne Inflationsausgleich.</p>
         </div>
-      </div>
+
+        <p class="lp-note" id="calc-note">Faustformel aus &uuml;blichen Angeboten, kein Gutachten. Das echte Angebot h&auml;ngt vor allem von freier Netzkapazit&auml;t ab.
+          &Uuml;ber 25 Jahre w&auml;ren das <span id="calc-total">&ndash;</span> (nominal, nicht abgezinst), bei rund <span id="calc-mwp">&ndash;</span> Leistung.</p>
+      </form>
     </section>
 
-    <!-- What we check -->
-    <section class="section section-sand" id="pruefung">
-      <h2 class="reveal">Sechs Faktoren entscheiden &uuml;ber Ihren Solarpark</h2>
-      <div class="check-grid reveal-stagger">
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
-          <h3>Sonnenertrag</h3>
-          <p>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort pro Jahr erzeugt &mdash; aus den Messdaten der EU (PVGIS).</p>
-        </article>
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-          <h3>Netzanschluss</h3>
-          <p>Entfernung zum n&auml;chsten Umspannwerk ab 110 kV. Je n&auml;her, desto g&uuml;nstiger der Anschluss &mdash; und desto h&ouml;her die Pacht.</p>
-        </article>
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 10 4h4l6 16"/><path d="M12 7v2M12 12v2M12 17v2"/></svg>
-          <h3>EEG-F&ouml;rderung</h3>
-          <p>Fl&auml;chen bis 500 m neben Autobahnen und Bahnstrecken d&uuml;rfen an den staatlichen Ausschreibungen teilnehmen.</p>
-        </article>
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-4-3-7-7-7-11a7 7 0 0 1 14 0c0 4-3 8-7 11z"/><path d="M12 15V9M9.5 11.5 12 9l2.5 2.5"/></svg>
-          <h3>Schutzgebiete</h3>
-          <p>Naturschutz-, FFH- und Vogelschutzgebiete schlie&szlig;en wir aus, Landschaftsschutz weisen wir als Einzelfallpr&uuml;fung aus.</p>
-        </article>
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 9 8l4 6 3-4 6 9H2z"/></svg>
-          <h3>Gel&auml;nde</h3>
-          <p>Neigung und Himmelsrichtung aus dem Copernicus-H&ouml;henmodell. Ebene und S&uuml;dh&auml;nge sind ideal, steile Nordh&auml;nge nicht.</p>
-        </article>
-        <article class="check-card">
-          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 10h18M9 5v14"/></svg>
-          <h3>Fl&auml;che &amp; Nutzung</h3>
-          <p>Acker, Gr&uuml;nland, Brache oder Konversionsfl&auml;che &mdash; feldgenau aus dem amtlichen Liegenschaftskataster (ALKIS), mit Ihren Flurst&uuml;cken.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Before / after -->
-    <section class="section" id="vorher-nachher">
-      <h2 class="reveal">Aus Acker wird Solarpark &mdash; und danach wieder Acker</h2>
-      <div class="ba-layout">
-        <figure class="reveal" style="margin:0">
+    <!-- Before / after, edge to edge -->
+    <section class="lp-section lp-ba" id="vorher-nachher">
+      <h2 class="reveal">Aus Acker wird Solarpark. Und danach wieder Acker.</h2>
+      <figure class="lp-ba-figure reveal">
         <div class="ba" id="ba" style="--pos:50%">
           <div class="ba-pane ba-before">
             <img draggable="false" src="img/fotos/wueschheim-2021.webp" width="1600" height="760" loading="lazy"
@@ -317,67 +209,70 @@
             <img draggable="false" src="img/fotos/wueschheim-2025.webp" width="1600" height="760" loading="lazy"
                  alt="Luftbild 2025: dieselbe Fläche, jetzt ein Solarpark" />
           </div>
-          <span class="ba-tag ba-tag-before">2021 &middot; Gr&uuml;nland</span>
-          <span class="ba-tag ba-tag-after">2025 &middot; Solarpark</span>
+          <span class="ba-tag ba-tag-before">2021</span>
+          <span class="ba-tag ba-tag-after">2025</span>
           <div class="ba-handle" aria-hidden="true"><span>&#x2039;&#x203A;</span></div>
           <input type="range" class="ba-range" id="ba-range" min="0" max="100" value="50"
                  aria-label="Vergleich verschieben: links 2021, rechts 2025" />
         </div>
-        <figcaption class="ba-caption">Echte Luftbilder derselben Fl&auml;che: Solarpark W&uuml;schheim (Euskirchen) zwischen Landstra&szlig;e und
-          Bahnstrecke &mdash; Bildflug 2021 und M&auml;rz 2025. &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
-        </figure>
-        <ul class="ba-points reveal-stagger">
-          <li><strong>Feste Pacht statt Ernterisiko</strong><span>Planbare Einnahmen, unabh&auml;ngig von Wetter und Getreidepreisen.</span></li>
-          <li><strong>Mehr Natur unter den Modulen</strong><span>Blühwiesen und Schafbeweidung &mdash; Solarparks f&ouml;rdern oft die Artenvielfalt.</span></li>
-          <li><strong>R&uuml;ckbau garantiert</strong><span>Nach 20&ndash;30 Jahren wird der Park abgebaut. Die Fl&auml;che steht Ihnen wieder als Acker zur Verf&uuml;gung.</span></li>
-        </ul>
+        <figcaption class="lp-caption">Dieselbe Fl&auml;che bei W&uuml;schheim (Euskirchen), Bildflug 2021 und M&auml;rz 2025. Luftbilder &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
+      </figure>
+      <div class="lp-trio reveal">
+        <p><strong>Feste Pacht statt Ernterisiko.</strong> Planbare Einnahmen &uuml;ber 20 bis 30 Jahre, unabh&auml;ngig von Wetter und Getreidepreisen.</p>
+        <p><strong>Die Fl&auml;che bleibt Ihre.</strong> Sie verpachten, Sie verkaufen nicht. Nach dem R&uuml;ckbau ist sie wieder Acker.</p>
+        <p><strong>Mehr Leben unter den Modulen.</strong> Bl&uuml;hwiesen und Schafbeweidung machen Solarparks oft artenreicher als den Acker davor.</p>
       </div>
     </section>
 
-    <!-- Photo gallery -->
-    <section class="section" id="galerie">
-      <h2 class="reveal">Strom ernten &mdash; und die Fl&auml;che bleibt Landwirtschaft</h2>
-      <ul class="gallery reveal-stagger">
-        <li>
-          <figure>
-            <img src="img/fotos/solarpark-bromskirchen.webp" width="1600" height="1065" loading="lazy" alt="Solarpark Sauerland-Ost bei Bromskirchen" />
-            <span class="gallery-label">Solarparks f&uuml;gen sich in die Landschaft ein</span>
-            <figcaption class="photo-credit">Foto: Michael Kramer, <a href="https://commons.wikimedia.org/wiki/File:Bromskirchen_Solarpark_Sauerland-Ost_079.jpg" target="_blank" rel="noopener">CC BY-SA 3.0</a></figcaption>
-          </figure>
-        </li>
+    <!-- What is checked, and where it comes from -->
+    <section class="lp-section lp-check" id="pruefung">
+      <div class="lp-check-head reveal">
+        <h2>Gepr&uuml;ft mit amtlichen Daten.</h2>
+        <p>Keine Werbung eines Projektierers, sondern dieselben Quellen, mit denen Beh&ouml;rden und Planer arbeiten. F&uuml;r jedes Flurst&uuml;ck einzeln.</p>
+      </div>
+      <dl class="lp-factors reveal">
+        <div><dt>Fl&auml;che und Nutzung</dt><dd>Acker, Gr&uuml;nland oder Brache, feldgenau mit Ihren Flurst&uuml;cken.</dd><dd class="lp-src">Liegenschaftskataster (ALKIS)</dd></div>
+        <div><dt>Netzanschluss</dt><dd>Entfernung zum n&auml;chsten Umspannwerk ab 110&nbsp;kV. Je n&auml;her, desto h&ouml;her meist die Pacht.</dd><dd class="lp-src">OpenStreetMap</dd></div>
+        <div><dt>EEG-F&ouml;rderung</dt><dd>500-m-Korridor an Autobahn und Bahn sowie landwirtschaftlich benachteiligte Gebiete.</dd><dd class="lp-src">EEG 2023, L&auml;nderdaten</dd></div>
+        <div><dt>Schutzgebiete</dt><dd>Naturschutz-, FFH- und Vogelschutzgebiete schlie&szlig;en wir aus, Landschaftsschutz nennen wir.</dd><dd class="lp-src">Bundesamt f&uuml;r Naturschutz</dd></div>
+        <div><dt>Gel&auml;nde</dt><dd>Neigung und Himmelsrichtung. Ebene Fl&auml;chen und S&uuml;dh&auml;nge sind ideal.</dd><dd class="lp-src">Copernicus-H&ouml;henmodell</dd></div>
+        <div><dt>Sonnenertrag</dt><dd>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort im Jahr erzeugt.</dd><dd class="lp-src">PVGIS, EU-Forschungszentrum</dd></div>
+      </dl>
+    </section>
+
+    <!-- Photos: one horizontal scroller -->
+    <section class="lp-section lp-gallery" id="galerie">
+      <h2 class="reveal">Strom ernten. Die Fl&auml;che bleibt Landwirtschaft.</h2>
+      <ul class="lp-scroller" tabindex="0" aria-label="Fotos von Solarparks, seitlich scrollbar">
         <li>
           <figure>
             <img src="img/fotos/agri-pv-heggelbach.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Heggelbach am Bodensee" />
-            <span class="gallery-label">Getreide w&auml;chst unter den Modulen</span>
-            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Agrivoltaics_pilot_plant_at_Heggelbach_Farm_in_Germany_5.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+            <figcaption><strong>Getreide w&auml;chst unter den Modulen.</strong> Agri-PV Heggelbach, Bodensee. Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Agrivoltaics_pilot_plant_at_Heggelbach_Farm_in_Germany_5.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
           </figure>
         </li>
         <li>
           <figure>
-            <img src="img/fotos/schafe-solarpark.webp" width="1600" height="900" loading="lazy" alt="Schafbeweidung im Solarpark Kass&oslash;" />
-            <span class="gallery-label">Schafe pflegen die Fl&auml;che</span>
-            <figcaption class="photo-credit">Foto: Hjart, <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Kass%C3%B8_2025_f%C3%A5r.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
-          </figure>
-        </li>
-        <li>
-          <figure>
-            <img src="img/fotos/senkrechte-module-aasen.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Aasen bei Donaueschingen" />
-            <span class="gallery-label">Senkrechte Module &mdash; Bewirtschaftung dazwischen</span>
-            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_4.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+            <img src="img/fotos/senkrechte-module-aasen.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage Aasen bei Donaueschingen mit senkrechten Modulen" />
+            <figcaption><strong>Senkrechte Module, bewirtschaftet dazwischen.</strong> Aasen bei Donaueschingen. Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_4.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
           </figure>
         </li>
         <li>
           <figure>
             <img src="img/fotos/solarpark-autobahn-aasen.webp" width="1600" height="900" loading="lazy" alt="Agri-PV-Anlage bei Donaueschingen, im Hintergrund eine Autobahn" />
-            <span class="gallery-label">Ideal: Fl&auml;chen an Autobahn und Bahn</span>
-            <figcaption class="photo-credit">Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_7.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+            <figcaption><strong>Gut gelegen: an Autobahn und Bahn.</strong> Aasen bei Donaueschingen. Foto: Tobi Kellner, <a href="https://commons.wikimedia.org/wiki/File:Aasen_agrivoltaics_solar_plant_with_walls_of_vertical_bifacial_modules_near_Donaueschingen_Germany_7.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="img/fotos/hero-erftstadt-a1.webp" width="1200" height="1600" loading="lazy" alt="Luftbild: Solarpark an der Autobahn A1 bei Erftstadt, daneben Ackerflächen" />
+            <figcaption><strong>Solarpark an der A1.</strong> Erftstadt. Luftbild &copy; Geobasis NRW (dl-de/zero-2-0)</figcaption>
           </figure>
         </li>
       </ul>
     </section>
 
     <!-- FAQ -->
-    <section class="section" id="faq">
+    <section class="lp-section lp-faq" id="faq">
       <h2 class="reveal">H&auml;ufige Fragen</h2>
       <div class="faq reveal">
         <details>
@@ -407,11 +302,14 @@
       </div>
     </section>
 
-    <!-- Closing CTA -->
-    <section class="cta-band">
-      <h2>Wie viel ist Ihre Fl&auml;che wert?</h2>
-      <p>Der Check dauert weniger als eine Minute.</p>
-      <a href="#top" class="btn btn-gold btn-lg" id="bottom-cta">Jetzt Fl&auml;che pr&uuml;fen <span class="btn-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+    <!-- Close: a field under modules, and the action again -->
+    <section class="lp-close">
+      <img src="img/fotos/schafe-solarpark.webp" width="1600" height="900" loading="lazy" alt="Schafe grasen zwischen den Modulreihen eines Solarparks" />
+      <div class="lp-close-copy">
+        <h2>Was ist Ihre Fl&auml;che wert?</h2>
+        <a href="#top" class="lp-btn" id="bottom-cta">Fl&auml;che pr&uuml;fen</a>
+      </div>
+      <p class="lp-credit lp-credit-dark">Solarpark Kass&oslash; &middot; Foto: Hjart, <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Kass%C3%B8_2025_f%C3%A5r.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
     </section>
 
     <footer class="site-footer">
@@ -589,6 +487,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=46"></script>
+  <script src="js/land.js?v=47"></script>
 </body>
 </html>

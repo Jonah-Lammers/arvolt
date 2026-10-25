@@ -139,7 +139,8 @@ def test_start_page_has_share_preview_and_structured_data(client):
     data = json.loads(blocks[0])
     faq = next(item for item in data if item["@type"] == "FAQPage")
     # structured FAQ must match the visible FAQ (Google requires it)
-    faq_section = page[page.index('<div class="faq'):page.index('<!-- Closing CTA -->')]
+    start = page.index('<div class="faq')
+    faq_section = page[start:page.index('</section>', start)]
     assert len(faq["mainEntity"]) == faq_section.count("<summary>")
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200

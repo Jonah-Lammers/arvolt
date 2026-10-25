@@ -84,6 +84,11 @@ be assessed together, the way an owner thinks about their land.
 
 - Name: **Arvolt** — Latin *arvum* (arable land) + volt: "Aus Ihrem Acker
   wird Strom." Logo: sun over a field with furrows.
+- Front page: the user chose the category standard on purpose (2026-10-25),
+  executed at the craft level of **Tesla Energy and Apple**: large real
+  imagery, little text, one statement per section, generous white space.
+  It must read as serious ("Das ist seriös"), never as a generic AI
+  landing page of chips, stat tiles, step rows and card grids.
 - Voice: down-to-earth and trustworthy ("bodenständig & vertrauensvoll");
   the user asked for a feel that is noticeable but serious, like a
   premium clean-tech product farmers can trust. Honest about limits.
