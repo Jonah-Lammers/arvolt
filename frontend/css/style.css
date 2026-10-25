@@ -2145,7 +2145,7 @@ mark.todo {
 .lp-ba { padding-top: clamp(3rem, 6vw, 4.5rem); }
 .lp-faq { padding-bottom: 0; }
 .lp-sub { max-width: 38rem; margin: 1.4rem auto 0; font-size: 1.25rem; line-height: 1.5; text-align: center; color: var(--lp-ink-2); }
-.lp-coverage { max-width: 72rem; margin: 1.5rem auto 0; font-size: 0.9rem; line-height: 1.55; color: var(--lp-ink-2); }
+.lp-coverage { max-width: 40rem; margin: 2rem auto 0; font-size: 0.9rem; line-height: 1.6; text-align: center; color: var(--lp-ink-2); }
 .lp-ba-figure { max-width: 1440px; margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
 .lp-ba .ba { border-radius: 22px; box-shadow: none; }
 .lp-ba .ba-handle span { color: var(--lp-ink); background: #FFFFFF; border: none; }
