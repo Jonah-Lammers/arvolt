@@ -1,0 +1,21 @@
+{
+  "lat": 52.14347,
+  "lng": 7.07508,
+  "zoom": 16,
+  "plot_point": [
+    52.1443,
+    7.06917
+  ],
+  "attribution": [
+    "Benachteiligte Gebiete: © Landwirtschaftskammer NRW, dl-de/by-2-0",
+    "© GeoBasis-DE / NRW, dl-de/zero-2-0"
+  ],
+  "plot": {
+    "number": "61",
+    "gemarkung": "Nienborg",
+    "area_ha": 15.64,
+    "grid_km": 0.4,
+    "landuse_label": "Ackerland"
+  },
+  "eeg": "63 % der Flächen können an EEG-Ausschreibungen teilnehmen — 21 % liegen bis 500 m neben Autobahn oder Bahn, 62 % in landwirtschaftlich benachteiligten Gebieten; übrige Flächen per PPA"
+}

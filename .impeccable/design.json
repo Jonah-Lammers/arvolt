@@ -364,6 +364,26 @@
           "#FEECCD"
         ],
         "surface": "map app only"
+      },
+      "map-high": {
+        "displayName": "Map high",
+        "purpose": "Suitability high on map overlays (data colours, map and check stage only)."
+      },
+      "map-medium": {
+        "displayName": "Map medium",
+        "purpose": "Suitability medium on map overlays (data colours, map and check stage only)."
+      },
+      "map-low": {
+        "displayName": "Map low",
+        "purpose": "Suitability low and protected-area outline on map overlays (data colours, map and check stage only)."
+      },
+      "map-eeg": {
+        "displayName": "Map EEG corridor",
+        "purpose": "500 m EEG corridor overlay (data colours, map and check stage only)."
+      },
+      "map-ba": {
+        "displayName": "Map benachteiligte Gebiete",
+        "purpose": "Disadvantaged-areas overlay (data colours, map and check stage only)."
       }
     },
     "typographyMeta": {

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font-size",
+        "value": "60px",
+        "createdAt": "2026-10-26T00:15:56.166Z",
+        "reason": "Claude: .chk-label font-size is in SVG viewBox units (1600-wide drawing), not page CSS px; scales with the image"
+      }
+    ]
+  }
+}

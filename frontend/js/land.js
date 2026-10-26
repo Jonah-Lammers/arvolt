@@ -1849,6 +1849,66 @@ calcForm.addEventListener("change", updateCalc);
 updateCalc();
 
 // ---------------------------------------------------------------------------
+// Landing page: the check on a real place — each factor shows its layer
+// (layers built by backend/scripts/build_check_layers.py)
+// ---------------------------------------------------------------------------
+const checkMap = $("check-map");
+const checkList = $("check-factors");
+const checkButtons = [...checkList.querySelectorAll("button[data-layer]")];
+const CHECK_STEP_MS = 5000;
+let checkTimer = null;
+
+function showLayer(name) {
+  checkMap.dataset.active = name;
+  checkMap.querySelectorAll("g[data-layer]").forEach((g) => g.classList.toggle("is-active", g.dataset.layer === name));
+  for (const b of checkButtons) b.setAttribute("aria-pressed", String(b.dataset.layer === name));
+}
+
+function stopTour() {
+  clearInterval(checkTimer);
+  checkTimer = null;
+  checkList.classList.remove("is-playing");
+}
+
+/** Step through the factors on its own until someone takes over. */
+function startTour() {
+  if (REDUCED_MOTION || checkTimer) return;
+  checkList.style.setProperty("--step", `${CHECK_STEP_MS}ms`);
+  checkList.classList.add("is-playing");
+  checkTimer = setInterval(() => {
+    const i = checkButtons.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+    const next = checkButtons[(i + 1) % checkButtons.length];
+    showLayer(next.dataset.layer);
+    // restart the progress line on the newly active factor
+    checkList.classList.remove("is-playing");
+    void checkList.offsetWidth;
+    checkList.classList.add("is-playing");
+  }, CHECK_STEP_MS);
+}
+
+for (const b of checkButtons) {
+  b.addEventListener("click", () => { stopTour(); showLayer(b.dataset.layer); });
+}
+
+fetch("img/pruefung/ebenen.svg")
+  .then((res) => (res.ok ? res.text() : Promise.reject(res.status)))
+  .then((svg) => {
+    checkMap.insertAdjacentHTML("beforeend", svg);
+    checkMap.querySelector("svg").setAttribute("aria-hidden", "true");
+    showLayer(checkButtons.find((b) => b.getAttribute("aria-pressed") === "true").dataset.layer);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) stopTour();
+        else if (!checkList.dataset.touched) startTour();
+      }, { threshold: 0.4 }).observe(checkMap);
+    }
+  })
+  .catch(() => {});   // without the layers the photo and the list still read
+
+// Once someone picks a factor, the tour stays off
+checkList.addEventListener("click", () => { checkList.dataset.touched = "1"; });
+
+// ---------------------------------------------------------------------------
 // Landing page: photo scroller paddles (mouse users have no sideways scroll)
 // ---------------------------------------------------------------------------
 const scroller = $("lp-scroller");

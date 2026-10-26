@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=55" />
+  <link rel="stylesheet" href="css/style.css?v=58" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -226,14 +226,24 @@
         <h2>Gepr&uuml;ft mit amtlichen Daten.</h2>
         <p>Keine Werbung eines Projektierers, sondern dieselben Quellen, mit denen Beh&ouml;rden und Planer arbeiten. F&uuml;r jedes Flurst&uuml;ck einzeln.</p>
       </div>
-      <dl class="lp-factors reveal">
-        <div><dt>Fl&auml;che und Nutzung</dt><dd>Acker, Gr&uuml;nland oder Brache, feldgenau mit Ihren Flurst&uuml;cken.</dd><dd class="lp-src">Liegenschaftskataster (ALKIS)</dd></div>
-        <div><dt>Netzanschluss</dt><dd>Entfernung zum n&auml;chsten Umspannwerk ab 110&nbsp;kV. Je n&auml;her, desto h&ouml;her meist die Pacht.</dd><dd class="lp-src">OpenStreetMap</dd></div>
-        <div><dt>EEG-F&ouml;rderung</dt><dd>500-m-Korridor an Autobahn und Bahn sowie landwirtschaftlich benachteiligte Gebiete.</dd><dd class="lp-src">EEG 2023, L&auml;nderdaten</dd></div>
-        <div><dt>Schutzgebiete</dt><dd>Naturschutz-, FFH- und Vogelschutzgebiete schlie&szlig;en wir aus, Landschaftsschutz nennen wir.</dd><dd class="lp-src">Bundesamt f&uuml;r Naturschutz</dd></div>
-        <div><dt>Gel&auml;nde</dt><dd>Neigung und Himmelsrichtung. Ebene Fl&auml;chen und S&uuml;dh&auml;nge sind ideal.</dd><dd class="lp-src">Copernicus-H&ouml;henmodell</dd></div>
-        <div><dt>Sonnenertrag</dt><dd>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort im Jahr erzeugt.</dd><dd class="lp-src">PVGIS, EU-Forschungszentrum</dd></div>
-      </dl>
+      <div class="lp-check-stage reveal">
+        <figure class="lp-check-figure">
+          <div class="lp-check-map" id="check-map">
+            <img src="img/pruefung/luftbild.webp" width="1600" height="1000" loading="lazy"
+                 alt="Luftbild einer Beispielfl&auml;che mit Flurst&uuml;cken, Umspannwerk und geeigneten Fl&auml;chen" />
+          </div>
+          <figcaption class="lp-caption" id="check-caption">Beispiel: Flurst&uuml;ck 61, Gemarkung Nienborg (Nordrhein-Westfalen), gepr&uuml;ft mit denselben Daten wie in der Karte. Luftbild und Flurst&uuml;cke &copy; GeoBasis-DE / NRW (dl-de/zero-2-0), benachteiligte Gebiete &copy; Landwirtschaftskammer NRW (dl-de/by-2-0)</figcaption>
+        </figure>
+        <ol class="lp-factors" id="check-factors" aria-label="Pr&uuml;fpunkte &ndash; jeder zeigt seine Ebene auf dem Luftbild">
+          <li><button type="button" data-layer="flst" aria-pressed="true"><strong>Fl&auml;che und Nutzung</strong><span>Acker, Gr&uuml;nland oder Brache, feldgenau mit Ihren Flurst&uuml;cken.</span><small>Liegenschaftskataster (ALKIS)</small></button></li>
+          <li><button type="button" data-layer="netz" aria-pressed="false"><strong>Netzanschluss</strong><span>Entfernung zum n&auml;chsten Umspannwerk ab 110&nbsp;kV. Je n&auml;her, desto h&ouml;her meist die Pacht.</span><small>OpenStreetMap</small></button></li>
+          <li><button type="button" data-layer="eeg" aria-pressed="false"><strong>EEG-F&ouml;rderung</strong><span>500-m-Korridor an Autobahn und Bahn sowie landwirtschaftlich benachteiligte Gebiete.</span><small>EEG 2023, L&auml;nderdaten</small></button></li>
+          <li><button type="button" data-layer="schutz" aria-pressed="false"><strong>Schutzgebiete</strong><span>Naturschutz-, FFH- und Vogelschutzgebiete schlie&szlig;en wir aus, Landschaftsschutz nennen wir.</span><small>Bundesamt f&uuml;r Naturschutz</small></button></li>
+          <li><button type="button" data-layer="gelaende" aria-pressed="false"><strong>Gel&auml;nde</strong><span>Neigung und Himmelsrichtung. Ebene Fl&auml;chen und S&uuml;dh&auml;nge sind ideal.</span><small>Copernicus-H&ouml;henmodell</small></button></li>
+          <li><button type="button" data-layer="sonne" aria-pressed="false"><strong>Sonnenertrag</strong><span>Wie viel Strom ein Kilowatt Leistung an Ihrem Standort im Jahr erzeugt.</span><small>PVGIS, EU-Forschungszentrum</small></button></li>
+          <li><button type="button" data-layer="ergebnis" aria-pressed="false"><strong>Ergebnis</strong><span>Was nach allen Pr&uuml;fungen &uuml;brig bleibt: die geeigneten Fl&auml;chen, gr&uuml;n bis rot nach Eignung.</span></button></li>
+        </ol>
+      </div>
       <p class="lp-coverage">Flurst&uuml;cke sind f&uuml;r 12 von 16 Bundesl&auml;ndern frei verf&uuml;gbar, in Bayern, Hessen, Rheinland-Pfalz und Bremen noch nicht. Dort bewerten wir die Fl&auml;chen im Umkreis. Benachteiligte Gebiete pr&uuml;fen wir bisher f&uuml;r Bayern, Hessen und Nordrhein-Westfalen.</p>
     </section>
 
@@ -490,6 +500,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=55"></script>
+  <script src="js/land.js?v=58"></script>
 </body>
 </html>

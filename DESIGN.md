@@ -2,6 +2,11 @@
 name: Arvolt
 description: Free Flurstück check for ground-mounted solar parks, built on official open data.
 colors:
+  map-high: "#4ADE80"
+  map-medium: "#FACC15"
+  map-low: "#F87171"
+  map-eeg: "#93C5FD"
+  map-ba: "#BFDBFE"
   shadow-black: "#000000"
   forest-action: "#16402A"
   forest-action-hover: "#1E5636"
@@ -336,6 +341,9 @@ The map app keeps pills for buttons, badges, chips and the parcel CTA, and adds 
 Icons are inline SVG with round caps and joins in `currentColor`; only functional icons appear. On the front page they are 20–22px at stroke 2 (gallery paddles, before/after handle arrows, FAQ plus/minus); in the app they are 14px at stroke 2.5 inside 24px status discs (fact icons: check, dot, exclamation, dash) and on the remove (×) and add (+) buttons for Flurstücke. No glyph or emoji icons.
 
 ## Components
+
+### Check stage (front page, "Geprüft mit amtlichen Daten")
+A real example place drawn the way the check sees it: the states' orthophoto (16:10, 22px radius) with one SVG layer per factor on top, and the factor list beside it as toggle buttons (`aria-pressed`). Only the active factor opens its text and source; the others show their title. Layers use the map data colours (map-high/medium/low for suitability, map-eeg for the 500 m corridor, map-ba for benachteiligte Gebiete, status-low red for protected areas, white dashed outline for the example Flurstück). Labels are SVG text in viewBox units (30, on phones 60) with a dark halo. While the section is in view the stage steps through the factors every 5 s with a thin ink progress line under the active one; the first click stops the tour for good, and reduced motion never starts it. Layers and photo are generated from live data by `backend/scripts/build_check_layers.py`; the caption names the Flurstück and the data licences.
 
 ### Buttons
 - **Shape:** full pill (999px), no border.
