@@ -339,7 +339,9 @@ The front page is flat. Depth comes from photographs and from tonal alternation 
 - **Scrolled header**: white at 0.86 with `saturate(1.8) blur(20px)` and a rgba(0,0,0,0.08) bottom hairline once the page scrolls past 40px; transparent before.
 
 ### Named Rules
-**The Flat Ground Rule.** On the front page, content never sits in a shadowed card; separate with a hairline or a change of ground. In the app, cards are the working unit and carry only the soft Card shadow.
+**The Objects-Cast-Shadows Rule.** On the front page, shadows sit only under objects that lie on the page: photos, the check map, the lease tiles (lift: `0 1px 3px rgba(0,0,0,.06), 0 16px 40px -12px rgba(0,0,0,.18)`) and the before/after photo on the seam (float: `0 2px 6px rgba(0,0,0,.08), 0 36px 80px -24px rgba(0,0,0,.35)`). Text, sections and controls never carry a shadow. In the app, cards are the working unit and carry only the soft Card shadow.
+
+**The Panel Rule.** A ground that differs from white (the night lease section, the grey check section) is a panel with round ends (radius clamp(24px, 3vw, 40px), inset clamp(0.5rem, 1.5vw, 1.25rem) from the viewport edge), never an edge-to-edge band, so changes of ground read as shapes instead of hard lines.
 
 ## Shapes
 
