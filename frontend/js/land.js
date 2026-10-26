@@ -1981,6 +1981,103 @@ function hintBeforeAfter() {
 }
 
 // ---------------------------------------------------------------------------
+// Landing page: the route from field to grid — a line in the left margin
+// that draws itself while scrolling, through one station per section,
+// and ends at the closing "Fläche prüfen" button.  Wide screens only.
+// ---------------------------------------------------------------------------
+const route = {
+  svg: null, base: null, live: null, stations: [], samples: [], length: 0,
+};
+const ROUTE_MIN_WIDTH = 1100;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function buildRoute() {
+  const landingEl = $("landing");
+  if (!route.svg) {
+    route.svg = document.createElementNS(SVG_NS, "svg");
+    route.svg.classList.add("lp-route");
+    route.svg.setAttribute("aria-hidden", "true");
+    route.base = document.createElementNS(SVG_NS, "path");
+    route.base.classList.add("lp-route-base");
+    route.live = document.createElementNS(SVG_NS, "path");
+    route.live.classList.add("lp-route-live");
+    route.svg.append(route.base, route.live);
+    landingEl.prepend(route.svg);
+  }
+  route.svg.querySelectorAll("circle").forEach((c) => c.remove());
+  route.stations = [];
+  if (window.innerWidth < ROUTE_MIN_WIDTH || landingEl.hidden) { route.svg.style.display = "none"; return; }
+  route.svg.style.display = "";
+
+  const top = landingEl.getBoundingClientRect().top + window.scrollY;
+  const at = (el, fy = 0) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top + window.scrollY - top + r.height * fy, w: r.width, h: r.height };
+  };
+  const content = Math.min(window.innerWidth, 72 * 16);
+  const gutter = Math.max(28, (window.innerWidth - content) / 4);   // middle of the left margin
+
+  const search = at(document.querySelector(".lp-search"));
+  const cta = at($("bottom-cta"), 0.5);
+  const sections = ["#pacht", ".lp-ba-figure", "#pruefung", "#galerie", "#faq"]
+    .map((sel) => document.querySelector(sel)).filter(Boolean)
+    .map((el, i) => ({ x: gutter + (i % 2 ? 14 : -14), y: at(el).y + 120 }));
+  const pts = [
+    { x: search.x + 28, y: search.y + search.h + 64 },
+    ...sections,
+    { x: gutter, y: cta.y - 90 },
+    { x: cta.x - 18, y: cta.y },
+  ];
+
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], dy = b.y - a.y;
+    d += ` C${a.x},${a.y + dy * 0.5} ${b.x},${b.y - dy * 0.5} ${b.x},${b.y}`;
+  }
+  route.svg.setAttribute("width", window.innerWidth);
+  route.svg.setAttribute("height", landingEl.scrollHeight);
+  route.base.setAttribute("d", d);
+  route.live.setAttribute("d", d);
+  route.length = route.live.getTotalLength();
+  route.live.style.strokeDasharray = `${route.length}`;
+
+  // Arc length → height, to map the scroll position onto the path
+  route.samples = [];
+  for (let l = 0; l <= route.length; l += 12) route.samples.push([l, route.live.getPointAtLength(l).y]);
+
+  for (const p of pts.slice(0, -1)) {
+    const c = document.createElementNS(SVG_NS, "circle");
+    c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", 6);
+    c.classList.add("lp-route-stop");
+    route.svg.append(c);
+    route.stations.push({ el: c, y: p.y });
+  }
+  drawRoute();
+}
+
+function drawRoute() {
+  if (!route.length || route.svg.style.display === "none") return;
+  const landingTop = $("landing").getBoundingClientRect().top + window.scrollY;
+  const y = REDUCED_MOTION ? Infinity : window.scrollY - landingTop + window.innerHeight * 0.62;
+  let drawn = route.length;
+  const hit = route.samples.find(([, sy]) => sy > y);
+  if (hit) drawn = hit[0];
+  route.live.style.strokeDashoffset = `${route.length - drawn}`;
+  for (const s of route.stations) s.el.classList.toggle("is-reached", s.y <= y);
+}
+
+let routeFrame = 0;
+window.addEventListener("scroll", () => {
+  cancelAnimationFrame(routeFrame);
+  routeFrame = requestAnimationFrame(drawRoute);
+}, { passive: true });
+let routeResize = 0;
+const rebuildRoute = () => { clearTimeout(routeResize); routeResize = setTimeout(buildRoute, 150); };
+window.addEventListener("resize", rebuildRoute);
+window.addEventListener("load", buildRoute);
+if ("ResizeObserver" in window) new ResizeObserver(rebuildRoute).observe($("landing"));
+
+// ---------------------------------------------------------------------------
 // Start: deep link to the map view (#karte) opens the app directly
 // ---------------------------------------------------------------------------
 if (!openSharedSelection() && location.hash === APP_HASH) enterApp();

@@ -23,6 +23,7 @@
   --lp-night-ink-2: #B4BFB8;
   --lp-glow: #6FD39A;
   --lp-glow-dim: #3B7A55;
+  --lp-route: #3FA36B;          /* reads on white and on night (≥ 3:1 on both) */
   /* Shadows sit under objects (photos, the map, tiles), never under sections or text */
   --lp-shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.06), 0 16px 40px -12px rgba(0, 0, 0, 0.18);
   --lp-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.08), 0 36px 80px -24px rgba(0, 0, 0, 0.35);
@@ -2353,3 +2354,13 @@ mark.todo {
 .lp-lease .lp-btn { color: var(--lp-night); background: #FFFFFF; }
 .lp-lease .lp-btn:hover { background: #E8E8ED; }
 .lp-lease :focus-visible { outline-color: #FFFFFF; }
+
+/* ── The route: field to grid, drawn while scrolling ─────────────────── */
+#landing { position: relative; }
+.lp-route { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; overflow: visible; }
+.lp-route path { fill: none; stroke-width: 2; stroke-linecap: round; }
+.lp-route-base { stroke: var(--lp-route); stroke-opacity: 0.22; stroke-dasharray: 2 7; }
+.lp-route-live { stroke: var(--lp-route); transition: stroke-dashoffset 0.15s linear; }
+.lp-route-stop { fill: #FFFFFF; stroke: var(--lp-route); stroke-opacity: 0.4; stroke-width: 2; transition: fill 0.3s, stroke-opacity 0.3s; }
+.lp-route-stop.is-reached { fill: var(--lp-route); stroke-opacity: 1; }
+@media (max-width: 1099px) { .lp-route { display: none; } }
