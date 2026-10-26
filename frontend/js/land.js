@@ -1981,15 +1981,28 @@ function hintBeforeAfter() {
 }
 
 // ---------------------------------------------------------------------------
-// Landing page: the route from field to grid — a line in the left margin
-// that draws itself while scrolling, through one station per section,
-// and ends at the closing "Fläche prüfen" button.  Wide screens only.
+// Landing page: the route from field to grid — a line down the middle of
+// the page that connects the modules.  It shows only in the gaps between
+// them (never across text or photos), plugs into each module with a dot,
+// and fills from top to bottom while scrolling, ending at the closing
+// "Fläche prüfen" button.
 // ---------------------------------------------------------------------------
 const route = {
   svg: null, base: null, live: null, stations: [], samples: [], length: 0,
 };
-const ROUTE_MIN_WIDTH = 1100;
 const SVG_NS = "http://www.w3.org/2000/svg";
+// The modules in reading order; text blocks count as modules too
+// The blocks in reading order (text, figures, controls), not whole sections,
+// so the line also runs through the dark and grey panels between their parts
+const ROUTE_MODULES = [
+  ".lp-hero",
+  "#pacht > h2", "#pacht > .lp-sub", ".lp-compare", ".lp-slider", ".lp-yield", ".lp-note", ".lp-calc-cta",
+  ".lp-ba-figure", "#vorher-nachher > h2", "#vorher-nachher > .lp-sub",
+  ".lp-check-head", ".lp-check-stage", ".lp-coverage",
+  "#galerie > h2", ".lp-scroller", "#faq > h2", "#faq .faq",
+  ".lp-close-copy h2", "#bottom-cta",
+];
+const ROUTE_MIN_GAP = 28;     // shorter gaps get no connector
 
 function buildRoute() {
   const landingEl = $("landing");
@@ -2006,54 +2019,45 @@ function buildRoute() {
   }
   route.svg.querySelectorAll("circle").forEach((c) => c.remove());
   route.stations = [];
-  if (window.innerWidth < ROUTE_MIN_WIDTH || landingEl.hidden) { route.svg.style.display = "none"; return; }
-  route.svg.style.display = "";
+  if (landingEl.hidden) return;
 
   const top = landingEl.getBoundingClientRect().top + window.scrollY;
-  const at = (el, fy = 0) => {
-    const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top + window.scrollY - top + r.height * fy, w: r.width, h: r.height };
-  };
-  // Middle of the free margin left of the content column (at least 28 px);
-  // wider elements (the photos) cover the line instead of being crossed
-  const content = Math.min(window.innerWidth, 72 * 16);
-  const gutter = Math.max(28, (window.innerWidth - content) / 4);
+  const x = Math.round(landingEl.clientWidth / 2);
+  const boxes = ROUTE_MODULES
+    .map((sel) => document.querySelector(sel))
+    .filter((el) => el && el.offsetParent !== null)
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top + window.scrollY - top, bottom: r.bottom + window.scrollY - top };
+    });
 
-  const search = at(document.querySelector(".lp-search"));
-  const cta = at($("bottom-cta"), 0.5);
-  const sections = ["#pacht", ".lp-ba-figure", "#pruefung", "#galerie", "#faq"]
-    .map((sel) => document.querySelector(sel)).filter(Boolean)
-    .map((el, i) => ({ x: gutter + (i % 2 ? 14 : -14), y: at(el).y + 120 }));
-  const pts = [
-    { x: search.x + 28, y: search.y + search.h + 64 },
-    ...sections,
-    { x: gutter, y: cta.y - 90 },
-    { x: cta.x - 18, y: cta.y },
-  ];
-
-  let d = `M${pts[0].x},${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i], dy = b.y - a.y;
-    d += ` C${a.x},${a.y + dy * 0.5} ${b.x},${b.y - dy * 0.5} ${b.x},${b.y}`;
+  // One connector per gap: from the bottom of a module to the top of the next
+  let d = "";
+  for (let i = 1; i < boxes.length; i++) {
+    const y1 = boxes[i - 1].bottom, y2 = boxes[i].top;
+    if (y2 - y1 < ROUTE_MIN_GAP) continue;
+    d += `M${x},${y1 + 6}L${x},${y2 - 6}`;
+    route.stations.push({ y: y2 - 6 });
   }
-  route.svg.setAttribute("width", window.innerWidth);
+  route.svg.setAttribute("width", landingEl.clientWidth);
   route.svg.setAttribute("height", landingEl.scrollHeight);
   route.base.setAttribute("d", d);
   route.live.setAttribute("d", d);
-  route.length = route.live.getTotalLength();
+  route.length = d ? route.live.getTotalLength() : 0;
   route.live.style.strokeDasharray = `${route.length}`;
+  route.live.style.strokeDashoffset = `${route.length - Math.min(routeDrawn, route.length)}`;
 
-  // Arc length → height, to map the scroll position onto the path
+  // Arc length → height, to map the scroll position onto the connectors
   route.samples = [];
-  for (let l = 0; l <= route.length; l += 12) route.samples.push([l, route.live.getPointAtLength(l).y]);
+  for (let l = 0; l <= route.length; l += 6) route.samples.push([l, route.live.getPointAtLength(l).y]);
 
-  // The start lies under the hero photo: the line comes out of the field
-  for (const p of pts.slice(1, -1)) {
+  // A dot where the line plugs into the next module
+  for (const s of route.stations) {
     const c = document.createElementNS(SVG_NS, "circle");
-    c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", 6);
+    c.setAttribute("cx", x); c.setAttribute("cy", s.y); c.setAttribute("r", 5);
     c.classList.add("lp-route-stop");
     route.svg.append(c);
-    route.stations.push({ el: c, y: p.y });
+    s.el = c;
   }
   drawRoute();
 }
@@ -2069,7 +2073,7 @@ function routeTarget() {
 }
 
 function drawRoute() {
-  if (!route.length || route.svg.style.display === "none") return;
+  if (!route.length) return;
   const target = routeTarget();
   // Glide instead of jumping with every scroll event
   routeDrawn += (target.length - routeDrawn) * (REDUCED_MOTION ? 1 : 0.18);
