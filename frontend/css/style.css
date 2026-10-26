@@ -2146,7 +2146,7 @@ mark.todo {
   max-width: 80rem;
   margin: clamp(3rem, 6vw, 5rem) auto 0;
 }
-.lp-check-figure { position: sticky; top: calc(var(--header-h) + 1.5rem); margin: 0; }
+.lp-check-figure { position: sticky; z-index: 1; top: calc(var(--header-h) + 1.5rem); margin: 0; }
 .lp-check-map { position: relative; overflow: hidden; aspect-ratio: 16 / 10; background: #1D1D1F; border-radius: 22px; box-shadow: var(--lp-shadow-lift); }
 .lp-check-map img,
 .lp-check-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2221,6 +2221,8 @@ mark.todo {
 .lp-gallery { padding-left: 0; padding-right: 0; }
 .lp-gallery > h2 { padding: 0 1.25rem; }
 .lp-scroller {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 1.25rem;
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;
@@ -2292,7 +2294,7 @@ mark.todo {
   letter-spacing: -0.035em;
   color: var(--lp-ink);
 }
-.lp-close-photo { margin: 0; }
+.lp-close-photo { position: relative; z-index: 1; margin: 0; }
 .lp-close-photo img { display: block; width: 100%; height: min(70vh, 44rem); object-fit: cover; object-position: center 60%; }
 .lp-close-photo figcaption { padding: 0.8rem clamp(1.25rem, 5vw, 3rem) 0; font-size: 0.75rem; text-align: right; color: var(--lp-ink-2); background: var(--lp-grey); }
 .lp-close-photo figcaption a { color: inherit; }
@@ -2357,10 +2359,13 @@ mark.todo {
 
 /* ── The route: field to grid, drawn while scrolling ─────────────────── */
 #landing { position: relative; }
-.lp-route { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; overflow: visible; }
+/* z-index 0: above the panels' grounds, below the photos (z 1), so the line
+   runs under a wide photo like a cable in the ground and comes out below it */
+.lp-route { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .lp-route path { fill: none; stroke-width: 2; stroke-linecap: round; }
 .lp-route-base { stroke: var(--lp-route); stroke-opacity: 0.22; stroke-dasharray: 2 7; }
-.lp-route-live { stroke: var(--lp-route); transition: stroke-dashoffset 0.15s linear; }
+.lp-route-live { stroke: var(--lp-route); }
 .lp-route-stop { fill: #FFFFFF; stroke: var(--lp-route); stroke-opacity: 0.4; stroke-width: 2; transition: fill 0.3s, stroke-opacity 0.3s; }
-.lp-route-stop.is-reached { fill: var(--lp-route); stroke-opacity: 1; }
+.lp-route-stop.is-reached { fill: var(--lp-route); stroke-opacity: 1; transform-box: fill-box; transform-origin: center; animation: lp-stop 0.6s ease; }
+@keyframes lp-stop { 40% { transform: scale(1.8); } }
 @media (max-width: 1099px) { .lp-route { display: none; } }

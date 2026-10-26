@@ -2014,8 +2014,10 @@ function buildRoute() {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top + window.scrollY - top + r.height * fy, w: r.width, h: r.height };
   };
+  // Middle of the free margin left of the content column (at least 28 px);
+  // wider elements (the photos) cover the line instead of being crossed
   const content = Math.min(window.innerWidth, 72 * 16);
-  const gutter = Math.max(28, (window.innerWidth - content) / 4);   // middle of the left margin
+  const gutter = Math.max(28, (window.innerWidth - content) / 4);
 
   const search = at(document.querySelector(".lp-search"));
   const cta = at($("bottom-cta"), 0.5);
@@ -2045,7 +2047,8 @@ function buildRoute() {
   route.samples = [];
   for (let l = 0; l <= route.length; l += 12) route.samples.push([l, route.live.getPointAtLength(l).y]);
 
-  for (const p of pts.slice(0, -1)) {
+  // The start lies under the hero photo: the line comes out of the field
+  for (const p of pts.slice(1, -1)) {
     const c = document.createElementNS(SVG_NS, "circle");
     c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", 6);
     c.classList.add("lp-route-stop");
@@ -2055,18 +2058,28 @@ function buildRoute() {
   drawRoute();
 }
 
-function drawRoute() {
-  if (!route.length || route.svg.style.display === "none") return;
+let routeDrawn = 0;      // length drawn now; eases toward the scroll target
+let routeFrame = 0;
+
+function routeTarget() {
   const landingTop = $("landing").getBoundingClientRect().top + window.scrollY;
   const y = REDUCED_MOTION ? Infinity : window.scrollY - landingTop + window.innerHeight * 0.62;
-  let drawn = route.length;
   const hit = route.samples.find(([, sy]) => sy > y);
-  if (hit) drawn = hit[0];
-  route.live.style.strokeDashoffset = `${route.length - drawn}`;
-  for (const s of route.stations) s.el.classList.toggle("is-reached", s.y <= y);
+  return { length: hit ? hit[0] : route.length, y };
 }
 
-let routeFrame = 0;
+function drawRoute() {
+  if (!route.length || route.svg.style.display === "none") return;
+  const target = routeTarget();
+  // Glide instead of jumping with every scroll event
+  routeDrawn += (target.length - routeDrawn) * (REDUCED_MOTION ? 1 : 0.18);
+  if (Math.abs(target.length - routeDrawn) < 0.5) routeDrawn = target.length;
+  route.live.style.strokeDashoffset = `${route.length - routeDrawn}`;
+  const reachedY = route.live.getPointAtLength(routeDrawn).y;
+  for (const s of route.stations) s.el.classList.toggle("is-reached", s.y <= reachedY + 1);
+  if (routeDrawn !== target.length) routeFrame = requestAnimationFrame(drawRoute);
+}
+
 window.addEventListener("scroll", () => {
   cancelAnimationFrame(routeFrame);
   routeFrame = requestAnimationFrame(drawRoute);
