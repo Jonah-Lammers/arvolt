@@ -112,7 +112,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=58" />
+  <link rel="stylesheet" href="css/style.css?v=61" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -159,40 +159,33 @@
 
     <!-- The one number: lease per hectare, recalculated live -->
     <section class="lp-section lp-lease" id="pacht">
-      <h2 class="reveal">Was Projektierer &uuml;blicherweise zahlen.</h2>
-      <form class="lp-calc reveal" id="calc" onsubmit="return false" aria-describedby="calc-note">
-        <p class="lp-lease-figure" aria-live="polite"><span id="calc-rate">&ndash;</span></p>
-        <p class="lp-lease-unit">gesch&auml;tzte Pacht pro Hektar und Jahr</p>
+      <h2 class="reveal">Sechs- bis achtmal so viel Pacht.</h2>
+      <p class="lp-sub reveal">Was Projektierer f&uuml;r Freifl&auml;chen-Photovoltaik &uuml;blicherweise zahlen, neben der durchschnittlichen Pacht f&uuml;r landwirtschaftliche Fl&auml;chen in Deutschland.</p>
 
+      <figure class="lp-compare reveal" aria-label="Pacht pro Hektar und Jahr: landwirtschaftliche Fl&auml;che 357 Euro, Solarpark 2.000 bis 3.000 Euro">
+        <div class="lp-bar-row">
+          <p class="lp-bar-label">Landwirtschaftliche Fl&auml;che <small>Bundesdurchschnitt 2023</small></p>
+          <div class="lp-bar-track" style="--to: 357"><span class="lp-bar lp-bar--farm" aria-hidden="true"></span><span class="lp-bar-value">357&nbsp;&euro;</span></div>
+        </div>
+        <div class="lp-bar-row">
+          <p class="lp-bar-label">Solarpark <small>&uuml;bliche Spanne</small></p>
+          <div class="lp-bar-track" style="--from: 2000; --to: 3000"><span class="lp-bar lp-bar--solar" aria-hidden="true"></span><span class="lp-bar-value lp-bar-value--solar">2.000&ndash;3.000&nbsp;&euro;</span></div>
+        </div>
+        <figcaption class="lp-caption">Pacht pro Hektar und Jahr. Landwirtschaftliche Fl&auml;che: Statistisches Bundesamt, Agrarstrukturerhebung 2023 (<a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2024/04/PD24_153_41.html" target="_blank" rel="noopener">Pressemitteilung Nr. 153</a>). Solarpark: &uuml;bliche Angebote bei nahem Netzanschluss.</figcaption>
+      </figure>
+
+      <form class="lp-calc reveal" id="calc" onsubmit="return false" aria-describedby="calc-note">
         <div class="lp-slider">
           <label for="calc-ha">Ihre Fl&auml;che</label>
           <input type="range" id="calc-ha" min="1" max="100" step="1" value="20" />
           <output id="calc-ha-out" for="calc-ha">20 ha</output>
         </div>
-        <p class="lp-lease-year"><span class="lp-lease-year-figure" id="calc-year">&ndash;</span> <span id="calc-range"></span></p>
-
-        <div class="lp-options">
-          <fieldset>
-            <legend>Umspannwerk</legend>
-            <div class="segmented">
-              <label><input type="radio" name="calc-grid" value="1" checked /><span>unter 2 km</span></label>
-              <label><input type="radio" name="calc-grid" value="0.8" /><span>2&ndash;6 km</span></label>
-              <label><input type="radio" name="calc-grid" value="0.3" /><span>6&ndash;12 km</span></label>
-              <label><input type="radio" name="calc-grid" value="0" /><span>weiter</span></label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Bis 500&nbsp;m an Autobahn oder Bahn</legend>
-            <div class="segmented">
-              <label><input type="radio" name="calc-eeg" value="1" /><span>Ja</span></label>
-              <label><input type="radio" name="calc-eeg" value="0.5" /><span>Teilweise</span></label>
-              <label><input type="radio" name="calc-eeg" value="0" checked /><span>Nein</span></label>
-            </div>
-          </fieldset>
+        <div class="lp-yield" aria-live="polite">
+          <p><span>Heute verpachtet</span><strong id="calc-farm">&ndash;</strong><small>im Jahr, beim Bundesdurchschnitt</small></p>
+          <p class="lp-yield--solar"><span>Als Solarpark</span><strong id="calc-year">&ndash;</strong><small id="calc-range">im Jahr</small></p>
         </div>
-
-        <p class="lp-note" id="calc-note">Faustformel aus &uuml;blichen Angeboten, kein Gutachten. Das echte Angebot h&auml;ngt vor allem von freier Netzkapazit&auml;t ab.
-          &Uuml;ber 25 Jahre w&auml;ren das <span id="calc-total">&ndash;</span> (nominal, nicht abgezinst), bei rund <span id="calc-mwp">&ndash;</span> Leistung.</p>
+        <p class="lp-note" id="calc-note">Faustformel aus &uuml;blichen Angeboten, kein Gutachten. An Autobahn oder Bahn zahlen Projektierer oft mehr, ohne nahen Netzanschluss weniger &ndash; beides pr&uuml;ft der Fl&auml;chencheck f&uuml;r Ihr Flurst&uuml;ck. &Uuml;ber 25 Jahre w&auml;ren das <span id="calc-total">&ndash;</span> (nominal, nicht abgezinst), bei rund <span id="calc-mwp">&ndash;</span> Leistung.</p>
+        <p class="lp-calc-cta"><a href="#top" class="lp-btn" id="calc-cta">Meine Fl&auml;che pr&uuml;fen</a></p>
       </form>
     </section>
 
@@ -500,6 +493,6 @@
   </div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/land.js?v=58"></script>
+  <script src="js/land.js?v=61"></script>
 </body>
 </html>

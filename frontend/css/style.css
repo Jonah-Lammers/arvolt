@@ -1300,50 +1300,6 @@ input[type="range"]::-moz-range-thumb {
 }
 input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.segmented label {
-  flex: 1 1 auto;
-  cursor: pointer;
-}
-.segmented input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.segmented span {
-  display: block;
-  padding: 0.6rem 0.9rem;
-  font-weight: 600;
-  text-align: center;
-  color: var(--forest);
-  background: var(--paper);
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
-}
-.segmented label:hover span { border-color: var(--forest-2); }
-.segmented input:checked + span {
-  color: #fff;
-  background: var(--forest);
-  border-color: var(--forest);
-  transform: scale(1.03);
-}
-.segmented input:focus-visible + span {
-  outline: 3px solid var(--forest);
-  outline-offset: 2px;
-}
-
-
-.calc-range {
-  margin: 0.3rem 0 1.2rem;
-  color: var(--sand-2);
-  font-size: 1rem;
-}
-
 @keyframes tile-on {
   from { transform: scale(0.3); }
   to   { transform: none; }
@@ -1694,7 +1650,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   from { width: 0; }
 }
 
-
 /* Skeleton while a Flurstück is assessed */
 .skeleton {
   display: grid;
@@ -2034,19 +1989,92 @@ mark.todo {
 
 /* Lease: the page's largest number, recalculated live */
 .lp-lease { text-align: center; }
-.lp-calc { max-width: 64rem; margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
-.lp-lease-figure {
-  margin: 0;
-  white-space: nowrap;
-  font-size: clamp(2.6rem, 8vw, 6rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--lp-green);
+
+/* Comparison: two bars on one scale (0–3.000 €/ha), values set beside them */
+.lp-compare { max-width: 56rem; margin: clamp(2.5rem, 5vw, 4rem) auto 0; text-align: left; }
+.lp-bar-row {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.1rem 0;
 }
-.lp-lease-figure span.bump { display: inline-block; animation: lp-tick 0.35s ease; }
-.lp-lease-unit { margin: 0.8rem 0 0; font-size: 1.25rem; color: var(--lp-ink-2); }
+.lp-bar-row + .lp-bar-row { border-top: 1px solid #E5E5EA; }
+.lp-bar-label { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--lp-ink); }
+.lp-bar-label small { display: block; margin-top: 0.15rem; font-size: 0.8125rem; font-weight: 400; color: var(--lp-ink-2); }
+.lp-bar-track { position: relative; height: 2.75rem; }
+/* Scale: 3.000 €/ha fills 55 % of the track, leaving room for the value at the bar's end */
+.lp-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--to) / 3000 * 55%);
+  border-radius: 4px;
+  transform-origin: left;
+}
+.lp-bar--farm { background: #8E8E93; }
+/* The solar range: solid up to the low end, lighter up to the high end */
+.lp-bar--solar {
+  background: linear-gradient(90deg, var(--lp-green) calc(var(--from) / var(--to) * 100%), #6F9A80 0);
+}
+.lp-bar-value {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--to) / 3000 * 55% + 0.9rem);
+  transform: translateY(-50%);
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--lp-ink);
+}
+.lp-bar-value--solar { color: var(--lp-green); }
+.lp-compare .lp-caption { margin: 1rem 0 0; text-align: left; }
+.lp-compare .lp-caption a { color: inherit; }
+
+/* Bars grow once when the comparison enters the view */
+.js .lp-compare.reveal .lp-bar { transform: scaleX(0); transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s; }
+.js .lp-compare.reveal .lp-bar-row + .lp-bar-row .lp-bar { transition-delay: 0.45s; }
+.js .lp-compare.reveal.is-visible .lp-bar { transform: none; }
+.js .lp-compare.reveal .lp-bar-value { opacity: 0; transition: opacity 0.4s ease 1.1s; }
+.js .lp-compare.reveal .lp-bar-row + .lp-bar-row .lp-bar-value { transition-delay: 1.4s; }
+.js .lp-compare.reveal.is-visible .lp-bar-value { opacity: 1; }
+
+/* Your area: today vs. as a solar park, side by side */
+.lp-yield {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 44rem;
+  margin: 2rem auto 0;
+}
+.lp-yield p {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 1.4rem 1.2rem;
+  background: var(--lp-grey);
+  border-radius: 18px;
+}
+.lp-yield span { font-size: 0.9rem; font-weight: 600; color: var(--lp-ink-2); }
+.lp-yield strong {
+  white-space: nowrap;
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-ink);
+}
+.lp-yield small { font-size: 0.8125rem; color: var(--lp-ink-2); }
+.lp-yield .lp-yield--solar { color: #FFFFFF; background: var(--lp-green); }
+.lp-yield--solar span,
+.lp-yield--solar small { color: rgba(255, 255, 255, 0.82); }
+.lp-yield--solar strong { color: #FFFFFF; }
+.lp-yield strong.bump { animation: lp-tick 0.35s ease; }
+.lp-calc-cta { margin: 2rem 0 0; }
+.lp-calc { max-width: 64rem; margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
 
 .lp-slider {
   display: grid;
@@ -2066,46 +2094,10 @@ mark.todo {
 .lp-slider input[type="range"]::-moz-range-progress { background: var(--lp-green); }
 .lp-slider input[type="range"]::-webkit-slider-thumb { background: #FFFFFF; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .lp-slider input[type="range"]::-moz-range-thumb { background: #FFFFFF; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
-.lp-lease-year { margin: 1.4rem 0 0; font-size: 1.25rem; color: var(--lp-ink-2); }
-.lp-lease-year-figure {
-  display: block;
-  margin-bottom: 0.3rem;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--lp-ink);
-}
-.lp-lease-year-figure.bump { animation: lp-tick 0.35s ease; }
+
 /* Landing figures settle into place: no colour flash, the green stays the only accent */
 @keyframes lp-tick { from { opacity: 0.4; transform: translateY(0.08em); } }
 
-.lp-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem 3rem;
-  margin-top: 3rem;
-}
-.lp-options fieldset { margin: 0; padding: 0; border: none; }
-.lp-options legend { margin: 0 auto 0.7rem; font-size: 0.9rem; color: var(--lp-ink-2); }
-.lp-options .segmented { gap: 0; padding: 3px; background: var(--lp-grey); border-radius: 999px; }
-.lp-options .segmented span {
-  min-height: 40px;
-  padding: 0.55rem 1rem;
-  font-weight: 500;
-  color: var(--lp-ink);
-  background: transparent;
-  border: none;
-}
-.lp-options .segmented input:checked + span {
-  color: var(--lp-ink);
-  background: #FFFFFF;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
-  transform: none;
-}
-.lp-options .segmented input:focus-visible + span { outline-color: var(--lp-green); }
 .lp-note { max-width: 40rem; margin: 3rem auto 0; font-size: 0.9rem; line-height: 1.6; color: var(--lp-ink-2); }
 
 /* Before / after, edge to edge */
@@ -2292,9 +2284,14 @@ mark.todo {
   .lp-hero-alt { margin-left: 0; }
   .lp-credit { left: 1.25rem; right: 1.25rem; text-align: right; }
   .lp-search { padding-left: 1.1rem; }
+  .lp-bar-row { grid-template-columns: 1fr; gap: 0.6rem; }
+  .lp-bar-track { height: 1.75rem; }
+  .lp-bar { width: calc(var(--to) / 3000 * 45%); }
+  .lp-bar-value { left: calc(var(--to) / 3000 * 45% + 0.6rem); font-size: 1.375rem; }
+  .lp-yield { grid-template-columns: 1fr; }
   .lp-slider { grid-template-columns: 1fr auto; }
   .lp-slider input { grid-column: 1 / -1; grid-row: 2; }
   .chk-label { font-size: 60px; stroke-width: 12px; }
-  .lp-options .segmented span { padding: 0.55rem 0.75rem; font-size: 0.9rem; }
+  
   .lp-scroller li { flex-basis: 86vw; }
 }

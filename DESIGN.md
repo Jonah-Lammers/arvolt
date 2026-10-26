@@ -2,6 +2,8 @@
 name: Arvolt
 description: Free Flurstück check for ground-mounted solar parks, built on official open data.
 colors:
+  chart-context: "#8E8E93"
+  forest-range: "#6F9A80"
   map-high: "#4ADE80"
   map-medium: "#FACC15"
   map-low: "#F87171"
@@ -215,7 +217,7 @@ The front page is the category standard played straight, at the craft level of T
 
 Density is deliberately low. Each section has one headline set at display size, at most one sentence of secondary grey copy beneath it, and one object: the hero photo with the search, the lease figure with its slider, the before/after comparison, the factor list with its sources, the photo scroller, the FAQ, the closing photo. Motion is quiet and earned: the hero photo settles from a slight zoom (scale 1.06 to 1 over 2.4s), sections rise 24px into place once as they enter the viewport, and figures pulse only when their value changes. All of it collapses to the final state under reduced motion.
 
-**Signature interaction.** €/ha stays the page's largest number; the hectare slider drives a display-size yearly total beneath it (tabular numerals), figures pulse only when their value changes. The 25-year total stays in small secondary text, labelled nominal.
+**Signature interaction.** The lease section compares, it does not just state: two bars on one €/ha scale (average rent for agricultural land, Destatis 2023, against the usual solar lease range), growing once into view with their values at the bar ends. One hectare slider then turns both into yearly sums for the visitor's own area, side by side ("Heute verpachtet" on grey, "Als Solarpark" on forest green); figures pulse only when their value changes. The 25-year total stays in small secondary text, labelled nominal.
 
 **Key Characteristics:**
 - White (#FFFFFF) and Apple grey (#F5F5F7) grounds alternate by section; no tinted or cream grounds on the front page.
@@ -294,7 +296,7 @@ Gold exists only as a marker colour on the aerial map, where it must stand out a
 In the map app the same family runs at working sizes: body 16.5px/1.6 (the page base), card titles in the headline style scaled down (700/800, -0.02 to -0.03em), the lease box's €/ha figure at 700 2.25rem/1.05, -0.03em, tabular, in forest green, small labels at 0.8–0.85rem 600. Suitability badges and the score-ring label are sentence case with no added tracking; the app has no uppercase labels.
 
 ### Named Rules
-**The Largest Number Rule.** €/ha is always the biggest number on the page, and in the app the biggest number in the lease box. Totals follow at a smaller size; the 25-year sum appears only in label-size text and says "nominal".
+**The Largest Number Rule.** €/ha always leads: on the front page the comparison bar values (2.25rem) are larger than the yearly sums below them (≤ 1.5rem), and in the app €/ha is the biggest number in the lease box. Totals follow at a smaller size; the 25-year sum appears only in label-size text and says "nominal".
 
 **The Tabular Figures Rule.** Every number that changes under the user's hand (lease range, yearly total, hectare output) uses tabular numerals, so values do not jitter while the slider moves.
 
@@ -355,11 +357,8 @@ A real example place drawn the way the check sees it: the states' orthophoto (16
 ### Search (signature entry)
 White pill on the hero photo, floating shadow, 48px input with ink text and secondary-grey placeholder, the primary button inside at the right. Suggestions open upward because the field sits low on the photo.
 
-### Lease calculator (signature component)
-The €/ha range in the Figure style, a unit line in secondary grey, then a three-column slider row (label, track, tabular value), then the yearly total in Figure secondary with its "im Jahr für N ha" line. Two segmented controls (substation distance, EEG corridor) sit below in a centred wrap, then the rule-of-thumb note in label size carrying the nominal 25-year total. On input, land.js recalculates and pulses a figure (0.35s) only when its displayed text actually changed.
-
-### Segmented control
-Apple grey pill track with 3px inset; options are transparent text (500, ink, 40px tall); the selected option becomes a white pill with the small lift shadow. Legend above in secondary grey 0.9rem.
+### Lease comparison (signature component)
+Two rows, label column (600 ink, a secondary-grey source line beneath) and a bar track: chart-context grey for agricultural land, forest-action for the solar range with forest-range for the span from the low to the high end. One scale for both (3.000 €/ha = 55 % of the track, 45 % on phones) and the value at each bar's end (2.25rem, tabular, ink / forest). Bars grow once (1.1s settle), values fade in after them. A caption names Destatis as the source. Below: one hectare slider, then two equal tiles, "Heute verpachtet" (Apple grey) and "Als Solarpark" (forest green, white text), each with the yearly sum (≤ 1.5rem, tabular), then the rule-of-thumb note with the nominal 25-year total and a primary button to the check. Grid distance and EEG are not asked on the front page; the note says the Flurstück check finds them.
 
 ### Slider
 Track filled with forest-action up to the value and hairline grey after it; white thumb with a soft shadow.
@@ -404,7 +403,7 @@ Apple grey ground, secondary grey 0.8rem text in the 72rem column: brand, the na
 
 ### Do:
 - **Do** give each section one headline, at most one secondary sentence, and one object (photo, figure, list or control).
-- **Do** keep €/ha the largest number and label the 25-year total as nominal in small secondary text.
+- **Do** let the €/ha comparison lead, cite the agricultural-rent source, and label the 25-year total as nominal in small secondary text.
 - **Do** use tabular numerals for every value that changes under the user's hand, and pulse a figure only when its value changes.
 - **Do** use real photographs only (state orthophotos under dl-de/zero-2-0, Wikimedia Commons CC BY-SA) and credit each one on the page next to the image and in frontend/img/fotos/credits.json.
 - **Do** alternate white and Apple grey grounds to separate sections; use #D2D2D7 hairlines to separate items within one.

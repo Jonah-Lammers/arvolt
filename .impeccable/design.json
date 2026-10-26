@@ -384,6 +384,14 @@
       "map-ba": {
         "displayName": "Map benachteiligte Gebiete",
         "purpose": "Disadvantaged-areas overlay (data colours, map and check stage only)."
+      },
+      "chart-context": {
+        "displayName": "Chart context grey",
+        "purpose": "Comparison bar for the reference value (agricultural rent); never for text."
+      },
+      "forest-range": {
+        "displayName": "Forest range",
+        "purpose": "Lighter forest for the low-to-high span of a range bar."
       }
     },
     "typographyMeta": {

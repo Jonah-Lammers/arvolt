@@ -212,7 +212,7 @@ $("hero-map-link").addEventListener("click", (e) => {
 });
 
 // "Fläche prüfen" buttons in the nav and at the bottom → focus the hero search
-for (const id of ["nav-cta", "bottom-cta"]) {
+for (const id of ["nav-cta", "bottom-cta", "calc-cta"]) {
   $(id).addEventListener("click", () => setTimeout(() => $("hero-address").focus(), 400));
 }
 
@@ -1809,6 +1809,8 @@ onScroll();
 // Landing page: lease calculator — same rule of thumb as backend/services/lease.py
 // ---------------------------------------------------------------------------
 const LEASE = { base: 1500, eegBonus: 1500, gridBonus: 1000, spread: 0.2 };
+// Average rent for agricultural land, Germany 2023 (Destatis, Agrarstrukturerhebung)
+const FARM_RENT_EUR_HA = 357;
 const round100 = (v) => Math.round(v / 100) * 100;
 
 const calcForm  = $("calc");
@@ -1816,8 +1818,10 @@ const calcHa    = $("calc-ha");
 
 function updateCalc() {
   const ha    = Number(calcHa.value);
-  const grid  = Number(calcForm.elements["calc-grid"].value);
-  const eeg   = Number(calcForm.elements["calc-eeg"].value);
+  // The front page shows the typical case (grid nearby, no EEG corridor);
+  // the Flurstück check finds the real grid distance and EEG status.
+  const grid  = 1;
+  const eeg   = 0;
 
   const mid  = LEASE.base + LEASE.eegBonus * eeg + LEASE.gridBonus * grid;
   const low  = round100(mid * (1 - LEASE.spread));
@@ -1828,13 +1832,13 @@ function updateCalc() {
   // The one number to compare offers on: € per hectare and year.
   // Totals follow, the 25-year sum last and labelled as nominal.
   $("calc-ha-out").textContent     = `${fmt(ha)} ha`;
-  $("calc-rate").textContent       = `${fmt(low)}–${fmt(high)} €`;
-  $("calc-year").textContent       = `${euro(lowYear)}–${euro(highYear)}`;
+  $("calc-farm").textContent       = euro(round100(FARM_RENT_EUR_HA * ha));
+  $("calc-year").textContent       = `${fmt(lowYear)}–${euro(highYear)}`;
   $("calc-range").textContent      = `im Jahr für ${fmt(ha)} ha`;
   $("calc-total").textContent      = `${euro(lowYear * LEASE_YEARS_DEFAULT)} – ${euro(highYear * LEASE_YEARS_DEFAULT)}`;
   $("calc-mwp").textContent        = `${fmt(ha)} MWp`;
   // Pulse a figure only when its value actually changed
-  for (const id of ["calc-rate", "calc-year"]) {
+  for (const id of ["calc-farm", "calc-year"]) {
     const el = $(id);
     if (el.dataset.shown === el.textContent) continue;
     el.dataset.shown = el.textContent;
