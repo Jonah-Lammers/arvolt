@@ -2023,7 +2023,7 @@ function buildRoute() {
   const cta = at($("bottom-cta"), 0.5);
   const sections = ["#pacht", ".lp-ba-figure", "#pruefung", "#galerie", "#faq"]
     .map((sel) => document.querySelector(sel)).filter(Boolean)
-    .map((el, i) => ({ x: gutter + (i % 2 ? 14 : -14), y: at(el).y + 120 }));
+    .map((el) => ({ x: gutter, y: at(el).y + 120 }));
   const pts = [
     { x: search.x + 28, y: search.y + search.h + 64 },
     ...sections,
@@ -2031,10 +2031,28 @@ function buildRoute() {
     { x: cta.x - 18, y: cta.y },
   ];
 
-  let d = `M${pts[0].x},${pts[0].y}`;
+  // Meander like a field path: between stations the line swings out to
+  // alternating sides about every 450 px, as far as the free margin allows
+  const amp = Math.max(18, Math.min(56, gutter - 16));
+  const way = [pts[0]];
+  let side = 1;
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i], dy = b.y - a.y;
-    d += ` C${a.x},${a.y + dy * 0.5} ${b.x},${b.y - dy * 0.5} ${b.x},${b.y}`;
+    const a = pts[i - 1], b = pts[i];
+    const bends = i < pts.length - 1 ? Math.max(1, Math.round((b.y - a.y) / 450)) : 0;
+    for (let k = 1; k <= bends; k++) {
+      const t = k / (bends + 1);
+      way.push({ x: gutter + side * amp, y: a.y + (b.y - a.y) * t });
+      side = -side;
+    }
+    way.push(b);
+  }
+  // One smooth curve through all points (Catmull-Rom as cubic Béziers)
+  let d = `M${way[0].x},${way[0].y}`;
+  for (let i = 0; i < way.length - 1; i++) {
+    const p0 = way[i - 1] || way[i], p1 = way[i], p2 = way[i + 1], p3 = way[i + 2] || p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
   }
   route.svg.setAttribute("width", window.innerWidth);
   route.svg.setAttribute("height", landingEl.scrollHeight);
