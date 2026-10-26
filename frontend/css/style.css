@@ -2111,7 +2111,12 @@ mark.todo {
 .lp-faq { padding-bottom: 0; }
 .lp-sub { max-width: 38rem; margin: 1.4rem auto 0; font-size: 1.25rem; line-height: 1.5; text-align: center; color: var(--lp-ink-2); }
 .lp-coverage { max-width: 40rem; margin: 2rem auto 0; font-size: 0.9rem; line-height: 1.6; text-align: center; color: var(--lp-ink-2); }
-.lp-ba-figure { max-width: 1440px; margin: clamp(2.5rem, 5vw, 4rem) auto 0; }
+/* The before/after photo sits on the seam: its upper half over the dark
+   lease section, its lower half on white.  --ba-half is half the photo's
+   height (800:380 at the section's content width, at most 1440px). */
+.lp-ba { --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 1440px) * 0.2375); padding-top: 0; }
+.lp-ba-figure { position: relative; z-index: 1; max-width: 1440px; margin: calc(-1 * var(--ba-half)) auto 0; }
+.lp-ba-figure + h2 { margin-top: clamp(3rem, 6vw, 4.5rem); }
 .lp-ba .ba { border-radius: 22px; box-shadow: none; }
 .ba-handle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .lp-ba .ba-tag { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--lp-ink); background: rgba(255, 255, 255, 0.92); }
@@ -2302,7 +2307,12 @@ mark.todo {
 }
 
 /* ── Lease section on night green: the page's money moment ───────── */
-.lp-lease { color: #FFFFFF; background: var(--lp-night); }
+.lp-lease {
+  --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 1440px) * 0.2375);
+  padding-bottom: calc(var(--ba-half) + clamp(4rem, 8vw, 6rem));
+  color: #FFFFFF;
+  background: var(--lp-night);
+}
 .lp-lease > h2 { color: #FFFFFF; }
 .lp-lease .lp-sub,
 .lp-lease .lp-bar-label small,
