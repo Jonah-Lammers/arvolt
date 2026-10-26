@@ -2,6 +2,11 @@
 name: Arvolt
 description: Free Flurstück check for ground-mounted solar parks, built on official open data.
 colors:
+  night: "#0E2117"
+  night-raised: "#1E3127"
+  night-ink-secondary: "#B4BFB8"
+  glow: "#6FD39A"
+  glow-dim: "#3B7A55"
   chart-context: "#8E8E93"
   forest-range: "#6F9A80"
   map-high: "#4ADE80"
@@ -265,6 +270,8 @@ Gold exists only as a marker colour on the aerial map, where it must stand out a
 
 ### Named Rules
 **The One Green Rule.** On every surface, forest green marks only what you can act on or have selected (buttons, slider fill, focus, selection, caret, the selected Flurstück), the €/ha figure, and on the front page the source line under each factor. If anything else turns green, it is wrong.
+
+**The One Dark Moment Rule.** The lease section is the front page's single dark ground (night, #0E2117), so the money moment reads as a stage between photo and white sections. On night, forest green would vanish, so glow (#6FD39A) takes its jobs there: slider fill, the solar bar and value, the "Als Solarpark" tile (night text on glow). Glow-dim marks the low-to-high span of the solar range. White and night-ink-secondary carry text; the button turns white with night text. Glow never appears on a light ground, and no other section goes dark.
 
 **The Marker-Only Gold Rule.** Gold is a map-marker colour (centre pin, substation ring) and nothing else.
 

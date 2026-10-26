@@ -392,6 +392,26 @@
       "forest-range": {
         "displayName": "Forest range",
         "purpose": "Lighter forest for the low-to-high span of a range bar."
+      },
+      "night": {
+        "displayName": "Night",
+        "purpose": "Ground of the lease section, the one dark moment."
+      },
+      "night-raised": {
+        "displayName": "Night raised",
+        "purpose": "Tile on night."
+      },
+      "night-ink-secondary": {
+        "displayName": "Night ink secondary",
+        "purpose": "Secondary text on night (8.9:1)."
+      },
+      "glow": {
+        "displayName": "Glow",
+        "purpose": "Forest green's stand-in on night: slider fill, solar bar and value, solar tile."
+      },
+      "glow-dim": {
+        "displayName": "Glow dim",
+        "purpose": "Low-to-high span of the solar range on night."
       }
     },
     "typographyMeta": {
