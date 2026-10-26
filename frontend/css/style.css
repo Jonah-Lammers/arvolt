@@ -2359,11 +2359,13 @@ mark.todo {
 
 /* ── The route: field to grid, drawn while scrolling ─────────────────── */
 #landing { position: relative; }
-/* Connectors live only in the gaps between modules, so the line can sit on top */
-.lp-route { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; overflow: visible; }
+/* z-index 0: above the panels' grounds, below the photos (z 1), so the line
+   runs under a wide photo like a cable in the ground and comes out below it */
+.lp-route { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .lp-route path { fill: none; stroke-width: 2; stroke-linecap: round; }
 .lp-route-base { stroke: var(--lp-route); stroke-opacity: 0.22; stroke-dasharray: 2 7; }
 .lp-route-live { stroke: var(--lp-route); }
 .lp-route-stop { fill: #FFFFFF; stroke: var(--lp-route); stroke-opacity: 0.4; stroke-width: 2; transition: fill 0.3s, stroke-opacity 0.3s; }
 .lp-route-stop.is-reached { fill: var(--lp-route); stroke-opacity: 1; transform-box: fill-box; transform-origin: center; animation: lp-stop 0.6s ease; }
 @keyframes lp-stop { 40% { transform: scale(1.8); } }
+@media (max-width: 1099px) { .lp-route { display: none; } }
