@@ -1913,29 +1913,100 @@ fetch("img/pruefung/ebenen.svg")
 checkList.addEventListener("click", () => { checkList.dataset.touched = "1"; });
 
 // ---------------------------------------------------------------------------
-// Landing page: photo scroller paddles (mouse users have no sideways scroll)
+// Landing page: photo scroller — drifts slowly right to left in an endless
+// loop while in view; stops while someone looks (hover, focus, touch) and
+// on the pause button; paddles step by one photo.  Reduced motion: still.
 // ---------------------------------------------------------------------------
 const scroller = $("lp-scroller");
 const paddlePrev = $("lp-prev");
 const paddleNext = $("lp-next");
+const playBtn = $("lp-play");
+const DRIFT_PX_PER_S = 30;
+const looping = !REDUCED_MOTION;
+const drift = { playing: looping, hold: false, inView: false, pos: 0, last: 0, frame: 0, ours: false };
+
+// Endless loop: a second, inert copy of the photos follows the first
+if (looping) {
+  for (const li of [...scroller.children]) {
+    const copy = li.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.inert = true;
+    copy.querySelectorAll("img").forEach((img) => { img.alt = ""; });
+    scroller.append(copy);
+  }
+  scroller.style.scrollSnapType = "none";
+  scroller.classList.add("is-looping");
+  playBtn.hidden = false;
+}
+const loopWidth = () => {
+  const n = scroller.children.length / 2;
+  return scroller.children[n].offsetLeft - scroller.children[0].offsetLeft;
+};
 
 function stepScroller(dir) {
   const item = scroller.querySelector("li");
   const gap = parseFloat(getComputedStyle(scroller).columnGap) || 0;
+  if (looping && dir < 0 && scroller.scrollLeft < item.offsetWidth) {
+    scroller.scrollLeft += loopWidth();                 // jump into the copy, then step back
+  }
   scroller.scrollBy({ left: dir * (item.offsetWidth + gap), behavior: REDUCED_MOTION ? "auto" : "smooth" });
 }
 
 function updatePaddles() {
+  if (looping) return;                                  // an endless strip has no ends
   const max = scroller.scrollWidth - scroller.clientWidth - 2;
   paddlePrev.disabled = scroller.scrollLeft <= 2;
   paddleNext.disabled = scroller.scrollLeft >= max;
 }
 
-paddlePrev.addEventListener("click", () => stepScroller(-1));
-paddleNext.addEventListener("click", () => stepScroller(1));
-scroller.addEventListener("scroll", updatePaddles, { passive: true });
+function setPlaying(on) {
+  drift.playing = on;
+  playBtn.setAttribute("aria-pressed", String(!on));
+  playBtn.setAttribute("aria-label", on ? "Fotos anhalten" : "Fotos abspielen");
+  playBtn.classList.toggle("is-paused", !on);
+  tickDrift.start();
+}
+
+function tickDrift(now) {
+  const dt = drift.last ? Math.min(0.05, (now - drift.last) / 1000) : 0;
+  drift.last = now;
+  if (!(drift.playing && !drift.hold && drift.inView)) { drift.frame = 0; drift.last = 0; return; }
+  drift.pos += DRIFT_PX_PER_S * dt;
+  const w = loopWidth();
+  if (drift.pos >= w) drift.pos -= w;
+  drift.ours = true;
+  scroller.scrollLeft = drift.pos;
+  drift.frame = requestAnimationFrame(tickDrift);
+}
+tickDrift.start = () => {
+  if (!drift.frame && drift.playing && !drift.hold && drift.inView) {
+    drift.pos = scroller.scrollLeft;
+    drift.frame = requestAnimationFrame(tickDrift);
+  }
+};
+
+paddlePrev.addEventListener("click", () => { setPlaying(false); stepScroller(-1); });
+paddleNext.addEventListener("click", () => { setPlaying(false); stepScroller(1); });
+playBtn.addEventListener("click", () => setPlaying(!drift.playing));
+scroller.addEventListener("scroll", () => {
+  if (drift.ours) { drift.ours = false; } else { drift.pos = scroller.scrollLeft; }   // someone scrolled by hand
+  updatePaddles();
+}, { passive: true });
 window.addEventListener("resize", updatePaddles);
 updatePaddles();
+
+if (looping) {
+  const hold = (on) => { drift.hold = on; tickDrift.start(); };
+  scroller.addEventListener("mouseenter", () => hold(true));
+  scroller.addEventListener("mouseleave", () => hold(false));
+  scroller.addEventListener("focusin", () => hold(true));
+  scroller.addEventListener("focusout", () => hold(false));
+  scroller.addEventListener("touchstart", () => setPlaying(false), { passive: true });   // swiping takes over
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => { drift.inView = entry.isIntersecting; tickDrift.start(); },
+      { threshold: 0.2 }).observe(scroller);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Landing page: before / after slider

@@ -2239,6 +2239,9 @@ mark.todo {
   scroll-padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 0 max(1.25rem, calc((100vw - 68rem) / 2), var(--route-clear, 0px));
   scrollbar-width: thin;
 }
+/* A drifting strip needs no scrollbar: the paddles and the pause button steer it */
+.lp-scroller.is-looping { scrollbar-width: none; }
+.lp-scroller.is-looping::-webkit-scrollbar { display: none; }
 .lp-scroller li { flex: 0 0 min(80vw, 46rem); min-width: 0; scroll-snap-align: start; }
 .lp-scroller figure { margin: 0; }
 .lp-scroller img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; box-shadow: var(--lp-shadow-lift); }
@@ -2269,6 +2272,9 @@ mark.todo {
 .lp-paddle:hover:not(:disabled) { background: #E8E8ED; }
 .lp-paddle:disabled { opacity: 0.4; cursor: default; }
 .lp-paddle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lp-paddle .lp-icon-play { display: none; fill: currentColor; stroke: none; }
+.lp-paddle.is-paused .lp-icon-pause { display: none; }
+.lp-paddle.is-paused .lp-icon-play { display: inline; }
 
 /* FAQ: hairlines, no boxes */
 .lp-faq { padding-top: clamp(3rem, 7vw, 5rem); }
