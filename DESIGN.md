@@ -315,7 +315,7 @@ Measures: 72rem for the factor grid, gallery alignment and footer; 64rem for the
 
 - **First viewport:** the photograph fills 100svh; copy sits bottom-left on the scrim, with the transparent header above. The photo credit sits bottom-right (full width, right-aligned, on phones).
 - **Factor grid:** three columns with 3rem gutters, two below 860px, one below 600px.
-- **Gallery:** a horizontally drifting row, items min(80vw, 46rem) wide (86vw on phones), its left edge aligned to the 68rem column and clipped at the route's margin; pause, previous and next bottom-right.
+- **Gallery:** a horizontally drifting row, items min(80vw, 46rem) wide (86vw on phones), its first photo aligned to the 68rem column, running edge to edge; pause, previous and next bottom-right.
 - **Before/after:** up to 1440px wide, inset from the edges with a 22px radius (accepted deviation from the contract's edge-to-edge; see Shapes).
 - **Closing photo:** truly edge to edge, min(70vh, 44rem) tall.
 - **Phones:** 16–20px gutters (1.25rem), slider stacks label/value over the track, segments tighten to 0.75rem padding. No horizontal page scroll.
@@ -379,7 +379,7 @@ Two orthophotos of the same field (2021, 2025) clipped by a draggable divider: 3
 A definition list in a 3/2/1-column grid on the grey ground: hairline on top, factor name in Title, one-sentence explanation in secondary grey, and the data source in forest green 600 at 0.85rem. Followed by the honest coverage note.
 
 ### Photo scroller
-Row of 16:10 photos at 22px radius (with the lift shadow), each with a caption: a bold ink lead sentence, then place and credit in secondary grey. While in view it drifts right to left at 30 px/s in an endless loop (a second, inert copy of the photos follows the first; no scrollbar). It holds while the pointer is over it or it has focus, stops for good when someone swipes or uses a paddle, and a round pause/play button sits beside the two paddles (44px, step one photo). Under reduced motion it stays still as a scroll-snap row whose paddles disable at the ends. The strip is clipped where the route's margin begins.
+Row of 16:10 photos at 22px radius (with the lift shadow), each with a caption: a bold ink lead sentence, then place and credit in secondary grey. While in view it drifts right to left at 30 px/s in an endless loop (a second, inert copy of the photos follows the first; no scrollbar). It holds while the pointer is over it or it has focus, stops for good when someone swipes or uses a paddle, and a round pause/play button sits beside the two paddles (44px, step one photo). Under reduced motion it stays still as a scroll-snap row whose paddles disable at the ends. The strip runs edge to edge on an opaque white ground, so the route passes behind it.
 
 ### FAQ
 Native details/summary, hairline above and below each item, no boxes; question in ink 600, answer in secondary grey body. Plus/minus toggle in a grey disc at the right.

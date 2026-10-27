@@ -2227,20 +2227,20 @@ mark.todo {
 .lp-scroller {
   position: relative;
   z-index: 1;
-  /* Photos scrolled to the left stop where the route's margin begins */
-  clip-path: inset(-3rem 0 -3rem var(--route-clear, 0px));
+  /* Edge to edge, on an opaque ground: the route passes behind the strip */
+  background: #FFFFFF;
   display: flex;
   gap: 1.25rem;
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;
-  padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 2.5rem max(1.25rem, calc((100vw - 68rem) / 2), var(--route-clear, 0px));
+  padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 2.5rem;
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 0 max(1.25rem, calc((100vw - 68rem) / 2), var(--route-clear, 0px));
+  scroll-padding: 0 max(1.25rem, calc((100vw - 68rem) / 2));
   scrollbar-width: thin;
 }
 /* A drifting strip needs no scrollbar: the paddles and the pause button steer it */
-.lp-scroller.is-looping { scrollbar-width: none; }
+.lp-scroller.is-looping { scrollbar-width: none; padding-left: 0; }   /* fills the width from the start */
 .lp-scroller.is-looping::-webkit-scrollbar { display: none; }
 .lp-scroller li { flex: 0 0 min(80vw, 46rem); min-width: 0; scroll-snap-align: start; }
 .lp-scroller figure { margin: 0; }

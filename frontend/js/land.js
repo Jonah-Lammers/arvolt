@@ -2097,7 +2097,6 @@ function buildRoute() {
     if (r.width && r.left < textLeft) textLeft = r.left;
   }
   const maxX = Math.max(24, textLeft - 14);
-  landingEl.style.setProperty("--route-clear", `${Math.round(maxX + 14)}px`);
   const gutter = Math.max(12, (12 + maxX) / 2);
 
   const search = at(document.querySelector(".lp-search"));
