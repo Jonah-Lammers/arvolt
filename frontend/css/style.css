@@ -2223,6 +2223,7 @@ mark.todo {
 .lp-scroller {
   position: relative;
   z-index: 1;
+  background: #FFFFFF;            /* the route passes under the whole strip */
   display: flex;
   gap: 1.25rem;
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;

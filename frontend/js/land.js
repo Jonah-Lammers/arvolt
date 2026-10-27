@@ -2014,10 +2014,19 @@ function buildRoute() {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top + window.scrollY - top + r.height * fy, w: r.width, h: r.height };
   };
-  // Middle of the free margin left of the content column (at least 28 px);
-  // wider elements (the photos) cover the line instead of being crossed
-  const content = Math.min(window.innerWidth, 72 * 16);
-  const gutter = Math.max(28, (window.innerWidth - content) / 4);
+  // The free margin ends where the leftmost text on the page starts (measured
+  // on the text itself, so right-aligned credits don't count); the line and
+  // its swings stay left of it.  Photos cover the line instead (z-index).
+  let textLeft = window.innerWidth;
+  const range = document.createRange();
+  for (const el of landingEl.querySelectorAll("h2, h3, p, li, dt, dd, figcaption, label, summary, output, .lp-btn")) {
+    if (el.closest(".lp-hero, .lp-scroller") || !el.offsetParent) continue;
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect();
+    if (r.width && r.left < textLeft) textLeft = r.left;
+  }
+  const maxX = Math.max(24, textLeft - 14);
+  const gutter = Math.max(12, (12 + maxX) / 2);
 
   const search = at(document.querySelector(".lp-search"));
   const cta = at($("bottom-cta"), 0.5);
@@ -2033,7 +2042,7 @@ function buildRoute() {
 
   // Meander like a field path: between stations the line swings out to
   // alternating sides about every 450 px, as far as the free margin allows
-  const amp = Math.max(18, Math.min(56, gutter - 16));
+  const amp = Math.max(4, Math.min(56, maxX - gutter));
   const way = [pts[0]];
   let side = 1;
   for (let i = 1; i < pts.length; i++) {
