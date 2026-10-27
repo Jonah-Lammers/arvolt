@@ -2223,15 +2223,16 @@ mark.todo {
 .lp-scroller {
   position: relative;
   z-index: 1;
-  background: #FFFFFF;            /* the route passes under the whole strip */
+  /* Photos scrolled to the left stop where the route's margin begins */
+  clip-path: inset(-3rem 0 -3rem var(--route-clear, 0px));
   display: flex;
   gap: 1.25rem;
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;
-  padding: 0 max(1.25rem, calc((100vw - 72rem) / 2)) 2.5rem;
+  padding: 0 max(1.25rem, calc((100vw - 72rem) / 2)) 2.5rem max(1.25rem, calc((100vw - 72rem) / 2), var(--route-clear, 0px));
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 max(1.25rem, calc((100vw - 72rem) / 2));
+  scroll-padding: 0 max(1.25rem, calc((100vw - 72rem) / 2)) 0 max(1.25rem, calc((100vw - 72rem) / 2), var(--route-clear, 0px));
   scrollbar-width: thin;
 }
 .lp-scroller li { flex: 0 0 min(80vw, 54rem); min-width: 0; scroll-snap-align: start; }

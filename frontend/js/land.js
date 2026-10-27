@@ -2026,6 +2026,7 @@ function buildRoute() {
     if (r.width && r.left < textLeft) textLeft = r.left;
   }
   const maxX = Math.max(24, textLeft - 14);
+  landingEl.style.setProperty("--route-clear", `${Math.round(maxX + 14)}px`);
   const gutter = Math.max(12, (12 + maxX) / 2);
 
   const search = at(document.querySelector(".lp-search"));
@@ -2040,27 +2041,33 @@ function buildRoute() {
     { x: cta.x - 18, y: cta.y },
   ];
 
-  // Meander like a field path: between stations the line swings out to
-  // alternating sides about every 450 px, as far as the free margin allows
-  const amp = Math.max(4, Math.min(56, maxX - gutter));
-  const way = [pts[0]];
-  let side = 1;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    const bends = i < pts.length - 1 ? Math.max(1, Math.round((b.y - a.y) / 450)) : 0;
-    for (let k = 1; k <= bends; k++) {
-      const t = k / (bends + 1);
-      way.push({ x: gutter + side * amp, y: a.y + (b.y - a.y) * t });
-      side = -side;
-    }
-    way.push(b);
+  // Meander like a field path: bends spread evenly down the whole page,
+  // with slightly varying spacing (380–620 px) and swing (45–100 % of the
+  // free margin), alternating sides.  The variation is fixed (seeded), so the
+  // path looks the same on every visit.  Stations are placed onto the path
+  // afterwards instead of bending it.
+  // Room to both sides of the axis; a little held back because the smooth
+  // curve overshoots its points slightly
+  const amp = Math.max(4, Math.min(56, (maxX - gutter) * 0.8, (gutter - 16) * 0.8));
+  const seeded = (i) => { const v = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return v - Math.floor(v); };
+  const start = pts[0], approach = pts[pts.length - 2], end = pts[pts.length - 1];
+  const way = [start];
+  let y = start.y + 260, side = 1, n = 0;
+  while (y < approach.y - 220) {
+    way.push({ x: gutter + side * amp * (0.45 + 0.55 * seeded(n)), y });
+    y += 380 + 240 * seeded(n + 50);
+    side = -side;
+    n++;
   }
+  way.push(approach, end);
   // One smooth curve through all points (Catmull-Rom as cubic Béziers)
   let d = `M${way[0].x},${way[0].y}`;
   for (let i = 0; i < way.length - 1; i++) {
     const p0 = way[i - 1] || way[i], p1 = way[i], p2 = way[i + 1], p3 = way[i + 2] || p2;
-    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
-    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    // Control points never left of the viewport edge (the turn towards the
+    // closing button would otherwise swing the curve before it out of view)
+    const c1 = { x: Math.max(14, p1.x + (p2.x - p0.x) / 6), y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: Math.max(14, p2.x - (p3.x - p1.x) / 6), y: p2.y - (p3.y - p1.y) / 6 };
     d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
   }
   route.svg.setAttribute("width", window.innerWidth);
@@ -2074,8 +2081,13 @@ function buildRoute() {
   route.samples = [];
   for (let l = 0; l <= route.length; l += 12) route.samples.push([l, route.live.getPointAtLength(l).y]);
 
-  // The start lies under the hero photo: the line comes out of the field
-  for (const p of pts.slice(1, -1)) {
+  // Stations sit on the path at each section's height (the start lies under
+  // the hero photo: the line comes out of the field)
+  const onPath = (yy) => {
+    const hit = route.samples.find(([, sy]) => sy >= yy);
+    return route.live.getPointAtLength(hit ? hit[0] : route.length);
+  };
+  for (const p of pts.slice(1, -1).map((q) => onPath(q.y))) {
     const c = document.createElementNS(SVG_NS, "circle");
     c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", 6);
     c.classList.add("lp-route-stop");
