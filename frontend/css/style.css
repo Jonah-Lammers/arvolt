@@ -30,6 +30,10 @@
   /* Grounds that change are panels with round ends, not edge-to-edge bands */
   --lp-panel-inset: clamp(0.5rem, 1.5vw, 1.25rem);
   --lp-panel-radius: clamp(24px, 3vw, 40px);
+  /* After the hero everything sits in a calmer column */
+  --lp-panel-max: 76rem;          /* night, grey and closing panels */
+  --lp-column: 68rem;             /* photos, the check stage, the gallery */
+  --lp-panel-side: max(var(--lp-panel-inset), calc((100% - var(--lp-panel-max)) / 2));
 
   /* Karten-App: dieselbe Welt wie die Startseite — Weiß, Apple-Grau,
      Apple-Tinte, ein Grün für Aktion und Auswahl */
@@ -1987,12 +1991,12 @@ mark.todo {
 .lp-credit a { color: inherit; }
 
 /* Sections: one statement each */
-.lp-section { padding: clamp(5rem, 12vw, 9rem) clamp(1.25rem, 5vw, 3rem); }
+.lp-section { padding: clamp(4rem, 8vw, 6.5rem) clamp(1.25rem, 5vw, 3rem); }
 .lp-section > h2,
 .lp-check-head h2 {
   max-width: 18ch;
   margin: 0 auto;
-  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -2120,9 +2124,9 @@ mark.todo {
 .lp-coverage { max-width: 40rem; margin: 2rem auto 0; font-size: 0.9rem; line-height: 1.6; text-align: center; color: var(--lp-ink-2); }
 /* The before/after photo sits on the seam: its upper half over the dark
    lease section, its lower half on white.  --ba-half is half the photo's
-   height (800:380 at the section's content width, at most 1440px). */
-.lp-ba { --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 1440px) * 0.2375); padding-top: 0; }
-.lp-ba-figure { position: relative; z-index: 1; max-width: 1440px; margin: calc(-1 * var(--ba-half)) auto 0; }
+   height (800:380 at the section's content width, at most 68rem). */
+.lp-ba { --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 68rem) * 0.2375); padding-top: 0; }
+.lp-ba-figure { position: relative; z-index: 1; max-width: var(--lp-column); margin: calc(-1 * var(--ba-half)) auto 0; }
 .lp-ba-figure + h2 { margin-top: clamp(3rem, 6vw, 4.5rem); }
 .lp-ba .ba { border-radius: 22px; box-shadow: var(--lp-shadow-float); }
 .ba-handle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2131,7 +2135,7 @@ mark.todo {
 
 /* What is checked: grey ground, sources named */
 .lp-check {
-  margin: 0 var(--lp-panel-inset);
+  margin: 0 var(--lp-panel-side);
   background: var(--lp-grey);
   border-radius: var(--lp-panel-radius);
 }
@@ -2143,7 +2147,7 @@ mark.todo {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: clamp(2rem, 4vw, 4rem);
   align-items: start;
-  max-width: 80rem;
+  max-width: var(--lp-column);
   margin: clamp(3rem, 6vw, 5rem) auto 0;
 }
 .lp-check-figure { position: sticky; z-index: 1; top: calc(var(--header-h) + 1.5rem); margin: 0; }
@@ -2228,14 +2232,14 @@ mark.todo {
   display: flex;
   gap: 1.25rem;
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;
-  padding: 0 max(1.25rem, calc((100vw - 72rem) / 2)) 2.5rem max(1.25rem, calc((100vw - 72rem) / 2), var(--route-clear, 0px));
+  padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 2.5rem max(1.25rem, calc((100vw - 68rem) / 2), var(--route-clear, 0px));
   overflow-x: auto;
   list-style: none;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 max(1.25rem, calc((100vw - 72rem) / 2)) 0 max(1.25rem, calc((100vw - 72rem) / 2), var(--route-clear, 0px));
+  scroll-padding: 0 max(1.25rem, calc((100vw - 68rem) / 2)) 0 max(1.25rem, calc((100vw - 68rem) / 2), var(--route-clear, 0px));
   scrollbar-width: thin;
 }
-.lp-scroller li { flex: 0 0 min(80vw, 54rem); min-width: 0; scroll-snap-align: start; }
+.lp-scroller li { flex: 0 0 min(80vw, 46rem); min-width: 0; scroll-snap-align: start; }
 .lp-scroller figure { margin: 0; }
 .lp-scroller img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; box-shadow: var(--lp-shadow-lift); }
 .lp-scroller figcaption { max-width: 40rem; margin-top: 1rem; font-size: 0.9rem; line-height: 1.5; color: var(--lp-ink-2); }
@@ -2246,7 +2250,7 @@ mark.todo {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  max-width: 72rem;
+  max-width: var(--lp-column);
   margin: 0.25rem auto 0;
   padding: 0 1.25rem;
 }
@@ -2290,15 +2294,15 @@ mark.todo {
 }
 .lp-close h2 {
   margin: 0 0 2rem;
-  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.035em;
   color: var(--lp-ink);
 }
-.lp-close-photo { position: relative; z-index: 1; margin: 0; }
-.lp-close-photo img { display: block; width: 100%; height: min(70vh, 44rem); object-fit: cover; object-position: center 60%; }
-.lp-close-photo figcaption { padding: 0.8rem clamp(1.25rem, 5vw, 3rem) 0; font-size: 0.75rem; text-align: right; color: var(--lp-ink-2); background: var(--lp-grey); }
+.lp-close-photo { position: relative; z-index: 1; margin: 0 var(--lp-panel-side); padding-bottom: clamp(3rem, 6vw, 4.5rem); }
+.lp-close-photo img { display: block; width: 100%; height: min(62vh, 36rem); object-fit: cover; object-position: center 60%; border-radius: var(--lp-panel-radius); box-shadow: var(--lp-shadow-lift); }
+.lp-close-photo figcaption { padding: 0.8rem 0.5rem 0; font-size: 0.75rem; text-align: right; color: var(--lp-ink-2); }
 .lp-close-photo figcaption a { color: inherit; }
 
 @media (max-width: 860px) {
@@ -2323,8 +2327,8 @@ mark.todo {
 
 /* ── Lease section on night green: the page's money moment ───────── */
 .lp-lease {
-  --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 1440px) * 0.2375);
-  margin: var(--lp-panel-inset) var(--lp-panel-inset) 0;
+  --ba-half: calc(min(100vw - 2 * clamp(1.25rem, 5vw, 3rem), 68rem) * 0.2375);
+  margin: var(--lp-panel-inset) var(--lp-panel-side) 0;
   border-radius: var(--lp-panel-radius);
   padding-bottom: calc(var(--ba-half) + clamp(4rem, 8vw, 6rem));
   color: #FFFFFF;
