@@ -8,7 +8,9 @@ Each state publishes its own delimitation — see
 scripts/download_disadvantaged.py for the states covered so far.
 
 `covered(geom)` tells whether the data covers a location at all, so
-the UI can say "not checked yet" instead of "not eligible".
+the UI can say "not checked yet" instead of "not eligible" — false for
+states without data and for the "gaps" inside covered states (e.g.
+merged municipalities whose status a municipality list cannot resolve).
 """
 
 from __future__ import annotations
@@ -41,11 +43,21 @@ class DisadvantagedAreas:
         return sorted(self.coverage["state"])
 
     def covered(self, geom) -> bool:
-        """True if every state touched by `geom` (EPSG:3035) has disadvantaged-area data."""
+        """True if every state touched by `geom` (EPSG:3035) has disadvantaged-area data
+        and `geom` avoids the gaps in it."""
         if not self.available:
             return False
         touched = cadastre.states_for(geom)
-        return bool(touched) and all(s in self.states for s in touched)
+        if not touched or not all(s in self.states for s in touched):
+            return False
+        return not self._gaps(geom.bounds).intersects(geom).any()
+
+    def _gaps(self, bounds) -> gpd.GeoSeries:
+        try:
+            gdf = gpd.read_file(PATH, layer="gaps", bbox=tuple(bounds), engine="pyogrio")
+        except Exception:                        # files built before the gaps layer existed
+            return gpd.GeoSeries([], crs=METRIC_CRS)
+        return gdf.to_crs(METRIC_CRS).geometry
 
     def areas(self, bounds) -> gpd.GeoSeries | None:
         """Disadvantaged-area polygons intersecting `bounds` (EPSG:3035), or None."""

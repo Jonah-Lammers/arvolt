@@ -68,7 +68,8 @@ be assessed together, the way an owner thinks about their land.
 - Data coverage gaps that the UI must state honestly, never paper over:
   Flurstücke for 12 of 16 states (not BY, HE, RP, HB); field-exact ALKIS
   land use for NW, NI, BB, MV, TH, SN (≤ 10 km radius), CORINE elsewhere;
-  benachteiligte Gebiete for BY, HE, NW only.
+  benachteiligte Gebiete for BY, HE, NW, BB, TH, SL, SN, NI, HB (not BW,
+  MV, ST, SH, RP; BE/HH have hardly any farmland).
 - The lease estimate is a transparent rule of thumb, not a valuation;
   every surface that shows it says so.
 - **No developer partners exist yet.** Requests are handled by the

@@ -9,6 +9,7 @@ rasterio>=1.4
 python-dotenv>=1.0
 pillow>=10
 fpdf2>=2.7
+pypdf>=4          # scripts/download_disadvantaged.py (Niedersachsen list)
 
 # dev
 pytest>=8.0

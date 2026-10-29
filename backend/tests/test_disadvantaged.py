@@ -37,3 +37,11 @@ def test_missing_file_means_not_covered(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "PATH", tmp_path / "missing.gpkg")
     ba = mod.DisadvantagedAreas()
     assert not ba.available and not ba.covered(box(0, 0, 1, 1)) and ba.areas((0, 0, 1, 1)) is None
+
+
+def test_gaps_inside_a_covered_state_are_not_covered(tmp_path, monkeypatch):
+    ba = _make(tmp_path, monkeypatch, ["NW"])
+    gpd.GeoDataFrame({"state": ["NW"]}, geometry=[box(2000, 2000, 3000, 3000)], crs=METRIC_CRS) \
+        .to_file(mod.PATH, layer="gaps", driver="GPKG")
+    assert ba.covered(box(0, 0, 10, 10))
+    assert not ba.covered(box(1900, 1900, 2100, 2100))
