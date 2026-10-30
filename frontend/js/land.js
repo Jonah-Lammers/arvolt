@@ -1214,6 +1214,8 @@ function renderFlstSelection(data) {
   wireReportBox(parcelCard);
   wireShareButton(parcelCard, data);
   parcelCard.querySelector(".parcel-cta")?.addEventListener("click", () => openFlstLeadForm(data));
+  parcelCard.querySelector(".storage-badge")?.addEventListener("click", () =>
+    parcelCard.querySelector(".storage-box")?.scrollIntoView({ behavior: "smooth", block: "center" }));
   parcelCard.querySelectorAll("[data-remove-fsk]").forEach((btn) =>
     btn.addEventListener("click", () => toggleFlurstueck(btn.dataset.removeFsk)));
   parcelCard.querySelector(".flst-clear")?.addEventListener("click", () => {
@@ -1292,7 +1294,7 @@ function flstCardHtml(d) {
   }
 
   return `
-    ${cardHeaderHtml(heading, sub, d.parcel_score, rating)}
+    ${cardHeaderHtml(heading, sub, d.parcel_score, rating, storageBadgeHtml(d))}
 
     ${list}
 
@@ -1569,26 +1571,46 @@ function energyHtml(capacityMwp, yieldKwhPerKwp = lastAnalysis?.yieldKwhPerKwp) 
  * the selection is within reach of a substation (backend services/storage.py);
  * no lease figure until it is checked against real offers.
  */
+const BATTERY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/><path d="m11.5 9-2 3h3l-2 3"/></svg>`;
+
+function storageShown(d) {
+  return d.storage_rating === "good" || d.storage_rating === "ok";
+}
+
+/** Header chip that points to the storage box further down the card. */
+function storageBadgeHtml(d) {
+  if (!storageShown(d)) return "";
+  return `<button type="button" class="suitability-badge storage-badge" data-scroll="storage">
+    ${BATTERY_ICON}<span>${d.storage_rating === "good" ? "Auch Batteriespeicher" : "Batteriespeicher möglich"}</span></button>`;
+}
+
 function storageHtml(d) {
-  if (d.storage_rating !== "good" && d.storage_rating !== "ok") return "";
+  if (!storageShown(d)) return "";
   const about = [d.storage_substation ? esc(d.storage_substation) : null,
                  d.storage_kv ? `${fmt(d.storage_kv)} kV` : null].filter(Boolean).join(", ");
-  const which = about ? ` (${about})` : "";
-  const where = d.storage_km < 0.1
-    ? `Ihre Fläche liegt direkt am Umspannwerk${which}.`
-    : `Bis zum Umspannwerk${which} sind es nur ${fmt(d.storage_km, 1)} km.`;
+  const distance = d.storage_km < 0.1 ? "direkt daneben" : `${fmt(d.storage_km, 1)} km`;
   const text = d.storage_rating === "good"
-    ? `${where} Betreiber von Großbatterien suchen genau solche Lagen — sie brauchen nur 1–5 ha, Sonne und EEG spielen keine Rolle.`
+    ? "Betreiber von Großbatterien suchen genau solche Lagen. Sonne und EEG spielen dafür keine Rolle."
     : d.storage_km <= 1
-      ? `${where} Die Fläche liegt aber überwiegend in einem Landschaftsschutzgebiet — das erschwert die Genehmigung.`
-      : `${where} Für einen Batteriespeicher ist das machbar, gesucht werden aber vor allem Flächen unter 1 km.`;
+      ? "Die Fläche liegt aber überwiegend in einem Landschaftsschutzgebiet, das erschwert die Genehmigung."
+      : "Machbar, gesucht werden aber vor allem Flächen unter 1 km Abstand.";
   return `
-    <div class="storage-box">
-      <span class="lease-label">${d.storage_rating === "good" ? "Auch interessant: Batteriespeicher" : "Möglich: Batteriespeicher"}</span>
-      <p>${text}</p>
-      <span class="lease-caveat">Ob am Umspannwerk noch Anschlusskapazität frei ist, weiß nur der Netzbetreiber.
-        Speicherflächen werden oft höher verpachtet als Solarparks — eine Zahl nennen wir erst, wenn wir sie mit echten Angeboten abgeglichen haben.</span>
-    </div>`;
+    <section class="storage-box ${d.storage_rating}" id="storage" aria-labelledby="storage-title">
+      <div class="storage-head">
+        <span class="storage-icon">${BATTERY_ICON}</span>
+        <div>
+          <span class="storage-eyebrow">Zweite Möglichkeit</span>
+          <h3 id="storage-title">${d.storage_rating === "good" ? "Auch interessant für einen Batteriespeicher" : "Möglich: Batteriespeicher"}</h3>
+        </div>
+      </div>
+      <dl class="storage-figures">
+        <div><dt>Zum Umspannwerk</dt><dd>${distance}</dd></div>
+        <div><dt>Platzbedarf</dt><dd>nur 1–5 ha</dd></div>
+      </dl>
+      <p>${text}${about ? ` Nächstes Umspannwerk: ${about}.` : ""}</p>
+      <span class="storage-caveat">Ob dort noch Anschlusskapazität frei ist, weiß nur der Netzbetreiber.
+        Speicherflächen werden oft höher verpachtet als Solarparks. Eine Zahl nennen wir erst, wenn wir sie mit echten Angeboten abgeglichen haben.</span>
+    </section>`;
 }
 
 const LEASE_YEARS_DEFAULT = 25;
@@ -1643,7 +1665,7 @@ function wireLeaseBox(root, p) {
 }
 
 /** Card header: score ring, title, subtitle and rating badge. */
-function cardHeaderHtml(title, sub, score, rating) {
+function cardHeaderHtml(title, sub, score, rating, extraBadge = "") {
   const pts = Math.round(score * 100);
   return `
     <div class="parcel-header">
@@ -1655,7 +1677,9 @@ function cardHeaderHtml(title, sub, score, rating) {
         <div>
           <h2>${title}</h2>
           <p class="parcel-sub">${sub}</p>
-          <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>
+          <div class="badge-row">
+            <span class="suitability-badge ${rating}">Eignung ${RATING_LABEL[rating]}</span>${extraBadge}
+          </div>
         </div>
       </div>
     </div>`;

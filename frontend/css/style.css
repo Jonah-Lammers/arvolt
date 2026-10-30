@@ -651,24 +651,115 @@ a {
   color: var(--ink-2);
 }
 
-/* Battery storage: a second use, quieter than the lease box */
+/* Battery storage: a second use, set apart in the brand's night green so
+   it reads as its own topic; the header chip points to it */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.parcel-title .badge-row .suitability-badge { margin-top: 0; }
+
+.storage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #FFFFFF;
+  background: var(--forest);
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.storage-badge:hover { background: var(--forest-2); }
+.storage-badge svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--lp-glow);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .storage-box {
   margin-bottom: 1rem;
-  padding: 1rem 1.3rem;
-  background: var(--paper);
-  border: 1px solid var(--border);
+  padding: 1.2rem 1.3rem;
+  color: #FFFFFF;
+  background: var(--lp-night);
   border-radius: var(--radius);
+  scroll-margin: 1rem;
+}
+.storage-box.ok { background: var(--lp-night-2); }
+
+.storage-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.storage-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: rgba(111, 211, 154, 0.14);
+  border-radius: 12px;
+}
+.storage-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--lp-glow);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.storage-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lp-glow);
+}
+.storage-box h3 {
+  margin: 0.1rem 0 0;
+  font: 700 1.1875rem/1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  color: #FFFFFF;
+}
+
+.storage-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 1rem 0 0.8rem;
+}
+.storage-figures div {
+  padding: 0.6rem 0.75rem;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-sm);
+}
+.storage-figures dt {
+  font-size: 0.75rem;
+  color: var(--lp-night-ink-2);
+}
+.storage-figures dd {
+  margin: 0.1rem 0 0;
+  font-weight: 700;
+  font-size: 1rem;
 }
 
 .storage-box p {
-  margin: 0.3rem 0 0.4rem;
+  margin: 0 0 0.6rem;
   font-size: 1rem;
-  color: var(--ink);
+  color: #FFFFFF;
 }
-
-.storage-box .lease-caveat {
+.storage-caveat {
   display: block;
-  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--lp-night-ink-2);
 }
 
 .fact-list {
