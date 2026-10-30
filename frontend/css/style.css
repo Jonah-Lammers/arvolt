@@ -2104,7 +2104,8 @@ mark.todo {
 /* Sections: one statement each */
 .lp-section { padding: clamp(4rem, 8vw, 6.5rem) clamp(1.25rem, 5vw, 3rem); }
 .lp-section > h2,
-.lp-check-head h2 {
+.lp-check-head h2,
+.faq-intro h2 {
   max-width: 18ch;
   margin: 0 auto;
   font-size: clamp(2rem, 4.2vw, 3.25rem);
@@ -2387,21 +2388,153 @@ mark.todo {
 .lp-paddle.is-paused .lp-icon-pause { display: none; }
 .lp-paddle.is-paused .lp-icon-play { display: inline; }
 
-/* FAQ: hairlines, no boxes */
-.lp-faq { padding-top: clamp(3rem, 7vw, 5rem); }
-.lp-faq .faq { gap: 0; max-width: 48rem; margin: clamp(2.5rem, 5vw, 4rem) auto 0; border-top: 1px solid #D2D2D7; }
-.lp-faq .faq details,
-.lp-faq .faq details[open] {
-  padding: 0;
-  background: none;
-  border: none;
-  border-bottom: 1px solid #D2D2D7;
-  border-radius: 0;
-  box-shadow: none;
+/* FAQ: intro on the left (sticky on wide screens), numbered questions on
+   the right; hover tints the row green, the open answer sits on a soft
+   green panel and only one stays open at a time (details name="faq") */
+.lp-faq {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem);
+  max-width: var(--lp-column);
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 5rem) 1.25rem 0;
 }
-.lp-faq .faq summary { min-height: 44px; padding: 1.5rem 3rem 1.5rem 0; font: 600 1.25rem var(--font-body); color: var(--lp-ink); }
-.lp-faq .faq summary::after { background-color: var(--lp-grey); }
-.lp-faq .faq p { margin: -0.4rem 0 1.6rem; max-width: 40rem; font-size: 1.0625rem; line-height: 1.6; color: var(--lp-ink-2); }
+@media (min-width: 900px) {
+  .lp-faq { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); align-items: start; }
+  .faq-intro { position: sticky; top: 6rem; }
+}
+.lp-faq .faq-intro h2 { margin: 0; text-align: left; }
+.faq-intro p {
+  margin: 0.9rem 0 1.4rem;
+  max-width: 22rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--lp-ink-2);
+}
+.faq-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--moss);
+  text-decoration: none;
+}
+.faq-cta svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s ease;
+}
+.faq-cta:hover svg { transform: translateX(4px); }
+
+.lp-faq .faq { gap: 0.25rem; max-width: none; margin: 0; }
+.lp-faq .faq details {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 20px;
+  box-shadow: none;
+  transition: background-color 0.3s ease;
+}
+/* hairline between rows, inset so it doesn't touch the rounded hover tint */
+.lp-faq .faq details + details {
+  background: linear-gradient(#E5E5EA, #E5E5EA) top center / calc(100% - 2.5rem) 1px no-repeat;
+}
+.lp-faq .faq details:hover + details,
+.lp-faq .faq details[open] + details { background-image: none; }
+.lp-faq .faq details:hover { background: var(--lp-grey); }
+.lp-faq .faq details[open] { background: #EDF6EF; }
+
+.lp-faq .faq summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 1.35rem 4rem 1.35rem 1.25rem;
+  font: 600 1.1875rem/1.35 var(--font-body);
+  color: var(--lp-ink);
+  transition: color 0.2s ease;
+}
+.lp-faq .faq details:hover summary,
+.lp-faq .faq details[open] summary { color: var(--lp-green); }
+.lp-faq .faq summary:focus-visible { outline: 2px solid var(--moss); outline-offset: -2px; border-radius: 20px; }
+
+.faq-num {
+  flex: none;
+  min-width: 1.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-route);
+}
+.faq-new {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: 0.15em;
+  color: #FFFFFF;
+  background: var(--lp-green);
+  border-radius: 999px;
+}
+
+/* plus that turns into a cross; green once hovered or open */
+.lp-faq .faq summary::after {
+  right: 1.1rem;
+  width: 32px;
+  height: 32px;
+  background-color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px #E5E5EA;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lp-faq .faq details:hover summary::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316402A' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px var(--lp-route);
+}
+.lp-faq .faq details[open] summary::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E");
+  background-color: var(--lp-green);
+  box-shadow: none;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.lp-faq .faq p {
+  margin: -0.35rem 0 0;
+  padding: 0 4rem 1.5rem calc(1.25rem + 1.6rem + 1rem);
+  max-width: none;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--lp-ink-2);
+}
+.lp-faq .faq details[open] p { animation: faq-in 0.35s ease both; }
+@keyframes faq-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* smooth height where the browser supports animating <details> */
+@supports (interpolate-size: allow-keywords) {
+  .lp-faq .faq { interpolate-size: allow-keywords; }
+  .lp-faq .faq details::details-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.35s ease, content-visibility 0.35s allow-discrete;
+  }
+  .lp-faq .faq details[open]::details-content { height: auto; }
+}
+
+@media (max-width: 600px) {
+  .lp-faq .faq summary { gap: 0.7rem; padding: 1.15rem 3.4rem 1.15rem 0.9rem; font-size: 1.0625rem; }
+  .lp-faq .faq summary::after { right: 0.8rem; }
+  .lp-faq .faq p { padding: 0 1rem 1.3rem calc(0.9rem + 1.6rem + 0.7rem); }
+}
+@media (hover: none) {
+  .lp-faq .faq details:hover:not([open]) { background: transparent; }
+}
 
 /* Close: a field under modules, and the action again */
 .lp-close { background: #FFFFFF; }

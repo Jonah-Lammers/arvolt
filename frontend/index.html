@@ -80,6 +80,14 @@
    },
    {
     "@type": "Question",
+    "name": "Eignet sich meine Fläche auch für einen Batteriespeicher?",
+    "acceptedAnswer": {
+     "@type": "Answer",
+     "text": "Wenn sie nah an einem Umspannwerk liegt, oft ja. Großbatterien brauchen nur 1–5 ha, Sonne und EEG spielen keine Rolle — entscheidend ist der kurze Weg ins Stromnetz. Liegt Ihr Flurstück höchstens 3 km von einem Umspannwerk ab 110 kV entfernt, zeigt der Flächencheck das an. Ob dort noch Anschlusskapazität frei ist, weiß nur der Netzbetreiber."
+    }
+   },
+   {
+    "@type": "Question",
     "name": "Was passiert mit meinen Daten?",
     "acceptedAnswer": {
      "@type": "Answer",
@@ -112,7 +120,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="css/style.css?v=80" />
+  <link rel="stylesheet" href="css/style.css?v=82" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="mode-landing">
@@ -279,30 +287,38 @@
 
     <!-- FAQ -->
     <section class="lp-section lp-faq" id="faq">
-      <h2 class="reveal">H&auml;ufige Fragen</h2>
+      <div class="faq-intro reveal">
+        <h2>H&auml;ufige Fragen</h2>
+        <p>Das Wichtigste zu Pacht, F&ouml;rderung und Ihren Daten &mdash; kurz beantwortet.</p>
+        <a href="#top" class="faq-cta">Fl&auml;che pr&uuml;fen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
       <div class="faq reveal">
-        <details>
-          <summary>Was kostet der Fl&auml;chencheck?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">01</span><span class="faq-q">Was kostet der Fl&auml;chencheck?</span></summary>
           <p>Nichts. Der Check ist kostenlos und ohne Anmeldung. Auch die pers&ouml;nliche Einsch&auml;tzung, die Sie anfragen k&ouml;nnen, kostet Sie nichts.</p>
         </details>
-        <details>
-          <summary>Muss ich meine Fl&auml;che verkaufen?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">02</span><span class="faq-q">Muss ich meine Fl&auml;che verkaufen?</span></summary>
           <p>Nein. &Uuml;blich ist eine Verpachtung &uuml;ber 20&ndash;30 Jahre. Die Fl&auml;che bleibt Ihr Eigentum; nach dem R&uuml;ckbau kann sie wieder landwirtschaftlich genutzt werden.</p>
         </details>
-        <details>
-          <summary>Wie genau ist die Pachtsch&auml;tzung?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">03</span><span class="faq-q">Wie genau ist die Pachtsch&auml;tzung?</span></summary>
           <p>Sie ist eine grobe Orientierung auf Basis &ouml;ffentlicher Daten &mdash; kein Gutachten. Das tats&auml;chliche Angebot h&auml;ngt u.&nbsp;a. von freier Netzkapazit&auml;t, der Gemeinde und der Projektgr&ouml;&szlig;e ab.</p>
         </details>
-        <details>
-          <summary>Was passiert mit meinen Daten?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">04</span><span class="faq-q">Eignet sich meine Fl&auml;che auch f&uuml;r einen Batteriespeicher? <span class="faq-new">Neu</span></span></summary>
+          <p>Wenn sie nah an einem Umspannwerk liegt, oft ja. Gro&szlig;batterien brauchen nur 1&ndash;5&nbsp;ha, Sonne und EEG spielen keine Rolle &mdash; entscheidend ist der kurze Weg ins Stromnetz. Liegt Ihr Flurst&uuml;ck h&ouml;chstens 3&nbsp;km von einem Umspannwerk ab 110&nbsp;kV entfernt, zeigt der Fl&auml;chencheck das an. Ob dort noch Anschlusskapazit&auml;t frei ist, wei&szlig; nur der Netzbetreiber.</p>
+        </details>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">05</span><span class="faq-q">Was passiert mit meinen Daten?</span></summary>
           <p>Der Fl&auml;chencheck selbst speichert keine pers&ouml;nlichen Daten. Fragen Sie eine pers&ouml;nliche Einsch&auml;tzung an, speichern wir Ihre Angaben, um uns bei Ihnen zu melden. An Projektierer geben wir sie nur weiter, wenn Sie dem ausdr&uuml;cklich zustimmen. Ihre Einwilligung k&ouml;nnen Sie jederzeit widerrufen.</p>
         </details>
-        <details>
-          <summary>Was bedeutet &bdquo;EEG-Korridor&ldquo;?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">06</span><span class="faq-q">Was bedeutet &bdquo;EEG-Korridor&ldquo;?</span></summary>
           <p>Das Erneuerbare-Energien-Gesetz f&ouml;rdert Solarparks auf Fl&auml;chen bis 500&nbsp;m neben Autobahnen und Bahnstrecken. Dort k&ouml;nnen Projektierer an staatlichen Ausschreibungen teilnehmen &mdash; das macht die Fl&auml;che meist wertvoller.</p>
         </details>
-        <details>
-          <summary>Ich bin P&auml;chter, nicht Eigent&uuml;mer. Kann ich trotzdem anfragen?</summary>
+        <details name="faq">
+          <summary><span class="faq-num" aria-hidden="true">07</span><span class="faq-q">Ich bin P&auml;chter, nicht Eigent&uuml;mer. Kann ich trotzdem anfragen?</span></summary>
           <p>Ja. Geben Sie im Anfrageformular einfach Ihre Rolle an &mdash; Projektierer sprechen in der Regel mit Eigent&uuml;mern und Bewirtschaftern gemeinsam.</p>
         </details>
       </div>
