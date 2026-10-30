@@ -126,5 +126,17 @@ def root():
 # Static files — serve the frontend from ../frontend
 # Mount AFTER routers so /api/* routes take priority
 # ---------------------------------------------------------------------------
+class FrontendFiles(StaticFiles):
+    """Pages are revalidated on every visit (cheap: ETag → 304), so a new
+    version is seen at once; CSS/JS carry ?v= numbers in the pages and may
+    be cached as usual."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.media_type == "text/html" or response.headers.get("content-type", "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 if FRONTEND_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+    app.mount("/", FrontendFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

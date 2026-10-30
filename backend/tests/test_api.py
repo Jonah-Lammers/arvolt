@@ -145,3 +145,9 @@ def test_start_page_has_share_preview_and_structured_data(client):
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200
     assert client.get("/img/og-image.jpg").status_code == 200
+
+
+def test_pages_are_revalidated_but_assets_are_not(client):
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/impressum.html").headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/css/style.css").headers
