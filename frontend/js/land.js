@@ -1301,6 +1301,7 @@ function flstCardHtml(d) {
 
     ${leaseBoxHtml(d, `für die geeignete Fläche (${fmt(d.suitable_ha, 2)} ha)`)}
     ${energyHtml(d.capacity_mwp, d.specific_yield_kwh_per_kwp)}
+    ${storageHtml(d)}
 
     <ul class="fact-list">${facts.join("")}</ul>
 
@@ -1430,6 +1431,8 @@ function flstPayload(d) {
     ba_pct: d.ba_pct,
     lease_low_eur_ha: d.lease_low_eur_ha,
     lease_high_eur_ha: d.lease_high_eur_ha,
+    storage_rating: d.storage_rating,
+    storage_km: d.storage_km,
     geometry: d.geometry,
   };
 }
@@ -1559,6 +1562,33 @@ function energyHtml(capacityMwp, yieldKwhPerKwp = lastAnalysis?.yieldKwhPerKwp) 
   return `<p class="parcel-energy">Ein Solarpark hier könnte ca. <strong>${fmt(capacityMwp, 1)} MWp</strong> leisten ` +
     `und rund <strong>${fmt(mwh / 1000, 1)} GWh Strom pro Jahr</strong> erzeugen — ` +
     `genug für etwa ${fmt(Math.max(100, Math.round(households / 100) * 100))} Haushalte.</p>`;
+}
+
+/**
+ * Second use next to the grid: a battery storage park.  Shown only when
+ * the selection is within reach of a substation (backend services/storage.py);
+ * no lease figure until it is checked against real offers.
+ */
+function storageHtml(d) {
+  if (d.storage_rating !== "good" && d.storage_rating !== "ok") return "";
+  const about = [d.storage_substation ? esc(d.storage_substation) : null,
+                 d.storage_kv ? `${fmt(d.storage_kv)} kV` : null].filter(Boolean).join(", ");
+  const which = about ? ` (${about})` : "";
+  const where = d.storage_km < 0.1
+    ? `Ihre Fläche liegt direkt am Umspannwerk${which}.`
+    : `Bis zum Umspannwerk${which} sind es nur ${fmt(d.storage_km, 1)} km.`;
+  const text = d.storage_rating === "good"
+    ? `${where} Betreiber von Großbatterien suchen genau solche Lagen — sie brauchen nur 1–5 ha, Sonne und EEG spielen keine Rolle.`
+    : d.storage_km <= 1
+      ? `${where} Die Fläche liegt aber überwiegend in einem Landschaftsschutzgebiet — das erschwert die Genehmigung.`
+      : `${where} Für einen Batteriespeicher ist das machbar, gesucht werden aber vor allem Flächen unter 1 km.`;
+  return `
+    <div class="storage-box">
+      <span class="lease-label">${d.storage_rating === "good" ? "Auch interessant: Batteriespeicher" : "Möglich: Batteriespeicher"}</span>
+      <p>${text}</p>
+      <span class="lease-caveat">Ob am Umspannwerk noch Anschlusskapazität frei ist, weiß nur der Netzbetreiber.
+        Speicherflächen werden oft höher verpachtet als Solarparks — eine Zahl nennen wir erst, wenn wir sie mit echten Angeboten abgeglichen haben.</span>
+    </div>`;
 }
 
 const LEASE_YEARS_DEFAULT = 25;

@@ -22,6 +22,8 @@ FLURSTUECK = {
     "eeg_pct": 0,
     "lease_low_eur_ha": 2000,
     "lease_high_eur_ha": 3000,
+    "storage_rating": "good",
+    "storage_km": 0.5,
     "geometry": {"type": "Polygon", "coordinates": [[[12.8, 52.6], [12.81, 52.6], [12.81, 52.61], [12.8, 52.6]]]},
 }
 
@@ -56,6 +58,7 @@ def test_new_lead_sends_admin_notification_and_confirmation(client, tmp_path, mo
     body = _text(admin)
     assert "0171 123" in body and "Eigentümer/in" in body
     assert "2.000 – 3.000 € pro Hektar und Jahr" in body
+    assert "Batteriespeicher" in body and "0,5 km bis zum Umspannwerk" in body
     assert "123456026001190002" in body
     attachment = next(admin.iter_attachments())
     assert attachment.get_filename() == "anfrage-1.geojson"

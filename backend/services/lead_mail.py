@@ -95,6 +95,9 @@ def _area_facts(lead: dict) -> list[tuple[str, str]]:
     if p.get("grid_km") is not None:
         target = f" bis {p['substation_name']}" if p.get("substation_name") else " bis zum Umspannwerk"
         rows.append(("Netzanschluss", f"{_de(p['grid_km'], 1)} km{target}"))
+    if p.get("storage_rating") in ("good", "ok") and p.get("storage_km") is not None:
+        label = "interessant" if p["storage_rating"] == "good" else "möglich"
+        rows.append(("Batteriespeicher", f"{label} — {_de(p['storage_km'], 1)} km bis zum Umspannwerk"))
     if p.get("eeg_pct") is not None:
         ba = p.get("ba_pct")
         extra = "" if ba is None else f", davon benachteiligtes Gebiet {_de(ba)} %"

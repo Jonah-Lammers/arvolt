@@ -30,6 +30,7 @@ from services.alkis_landuse import alkis_landuse
 from services.cadastre import SOURCES, STATE_NAMES, attributions, cadastre
 from services.geo_data import HARD_EXCLUSION_CATEGORIES, METRIC_CRS, SUITABLE_LANDUSE_CODES, geo
 from services.lease import estimate_lease
+from services.storage import assess_storage
 
 MARGIN_KM = 1.0          # pipeline circle = Flurstück extent + margin
 MIN_RADIUS_KM = 1.5
@@ -266,5 +267,6 @@ def assess_flurstuecke(points: list[tuple[float, float]]) -> dict:
         "aspect_deg": round(float(main["aspect_deg"])) if terrain_known else None,
         "landuse_label": main.get("landuse_label"),
         **lease,
+        **assess_storage(pieces.geometry, suitable_ha, area.infra.substations, restricted_share),
     })
     return _native(result)

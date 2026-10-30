@@ -40,6 +40,8 @@ class ParcelRef(BaseModel):
     ba_pct: float | None = Field(default=None, ge=0, le=100)     # share in "benachteiligte Gebiete"
     lease_low_eur_ha: int | None = None
     lease_high_eur_ha: int | None = None
+    storage_rating: Literal["good", "ok", "low"] | None = None   # battery storage, services/storage.py
+    storage_km: float | None = None
     geometry: dict | None = None        # GeoJSON (WGS84)
 
 

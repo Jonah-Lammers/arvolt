@@ -23,6 +23,11 @@ Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 - **Parcel detail** — click a block → lease estimate (€/ha/year and total),
   energy estimate and plain-language facts (grid, EEG, BauGB, protection).
   The lease rule of thumb lives in `backend/services/lease.py`.
+- **Battery storage** — a Flurstück selection within 3 km of a ≥ 110 kV
+  substation also gets a note on a battery storage park (1–5 ha are
+  enough; sun and EEG don't matter), measured from its usable land
+  (`backend/services/storage.py`).  No lease figure yet, and free grid
+  capacity is unknown — the card says both.
 - **Leads** — landowners request offers for a parcel or the whole area,
   with role (owner/tenant) and explicit consent to share the request with
   developers; stored in SQLite (`backend/data/leads.db`) incl. the parcel's

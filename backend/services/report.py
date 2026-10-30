@@ -134,6 +134,13 @@ def facts(d: dict) -> list[tuple[str, str, str]]:
         rows.append(("good", "Größe", f"Teil einer zusammenhängenden Fläche von {_de(d['block_ha'])} ha — "
                                       "gemeinsam mit Nachbarflurstücken gut vermarktbar."))
     rows.append(("neutral", "Nutzung", d.get("landuse_label") or "Landwirtschaft"))
+    if d.get("storage_rating") in ("good", "ok"):
+        km = d["storage_km"]
+        where = "Direkt am Umspannwerk" if km < 0.1 else f"{_de(km, 1)} km bis zum Umspannwerk"
+        rows.append(("good" if d["storage_rating"] == "good" else "ok", "Batteriespeicher",
+                     f"{where} — auch für einen Batteriespeicher "
+                     f"{'interessant' if d['storage_rating'] == 'good' else 'möglich'} (1–5 ha genügen). "
+                     "Ob Anschlusskapazität frei ist, weiß nur der Netzbetreiber."))
     return rows
 
 

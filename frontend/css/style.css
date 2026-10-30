@@ -651,6 +651,26 @@ a {
   color: var(--ink-2);
 }
 
+/* Battery storage: a second use, quieter than the lease box */
+.storage-box {
+  margin-bottom: 1rem;
+  padding: 1rem 1.3rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.storage-box p {
+  margin: 0.3rem 0 0.4rem;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.storage-box .lease-caveat {
+  display: block;
+  margin: 0;
+}
+
 .fact-list {
   display: grid;
   gap: 0.7rem;
