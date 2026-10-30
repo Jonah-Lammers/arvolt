@@ -107,8 +107,8 @@ downloads in a few minutes):
 ```
 
 "Benachteiligte Gebiete" — EEG-eligible beyond the 500 m corridors since
-Solarpaket I (2024); state data for BY, HE, NW, BB, TH, SL, SN, NI and HB
-(≈ 45 s, 36 MB):
+Solarpaket I (2024); state data for BY, HE, NW, BB, TH, SL, SN, NI, HB, RP
+and BW (≈ 75 s, 43 MB):
 
 ```bash
 .venv/bin/python scripts/download_disadvantaged.py   # → data/vector/benachteiligte_gebiete.gpkg
@@ -177,9 +177,10 @@ Settings with passwords go into `backend/.env` (not committed; template:
   ≥ 2 main tracks — approximated by OSM `usage=main`.
 - "Benachteiligte Gebiete" (EEG-eligible nationwide since Solarpaket I,
   § 3 Nr. 7 a + b EEG 2023) are included for BY, HE, NW, BB, TH, SL, SN,
-  NI and HB.  Most states only publish one of the two delimitations (NW,
-  BB, TH, SL, NI: new; SN: 1997); NI/HB come from a list of whole
-  municipalities.  Not yet open data: BW, MV, ST, SH, RP.  There, and in
+  NI, HB, RP and BW.  Most states only publish one of the two
+  delimitations (NW, BB, TH, SL, NI, RP, BW: new; SN: 1997); NI/HB come
+  from a list of whole municipalities, BW from a list of Gemarkungen.
+  Not yet open data: MV, ST, SH.  There, and in
   six merged NI municipalities, the UI says "not checked yet" and EEG
   eligibility outside the corridors is understated.
 - Substations are OSM `power=substation` with ≥ 110 kV; free grid

@@ -21,9 +21,12 @@ There is no nationwide dataset; each state publishes its own:
       protected areas                                               dl-de/by-2-0
   NI  ML Niedersachsen — list of whole municipalities (PDF) joined
   HB  to BKG VG250 municipality boundaries                          dl-de/by-2-0
+  RP  MKUEM Rheinland-Pfalz — all Gemarkungen with their class (2020)
+  BW  MLR Baden-Württemberg — list of Gemarkungen (PDF, 2021) joined
+      to the LGL's INSPIRE Gemarkung boundaries                     dl-de/by-2-0
 
-Not yet available as open data: BW (LUBW WMS only), MV, ST, SH, RP —
-and BE/HH, which have hardly any farmland.
+Not yet available as open data: MV, ST, SH — and BE/HH, which have hardly
+any farmland.  § 3 Nr. 7 b) means all of Art. 32, so Berggebiete count too.
 
 Niedersachsen's list predates several municipal mergers.  Renamed
 municipalities are mapped to their current key; where a listed municipality
@@ -111,6 +114,16 @@ SOURCES = {
                        "Verbraucherschutz Saarland, CC BY 4.0",
         "note": "Kulisse 2023–2027, naturbedingt und spezifisch (§ 3 Nr. 7 b))",
     },
+    "RP": {
+        "kind": "zip",
+        "url": "https://www.gap-sp.rlp.de/Internet/global/themen.nsf/b81d6f06b181d7e7c1256e920051ac19/"
+               "533688E464A0B523C12584490031BB97/$FILE/200415_ELER_RLP_Neuabgrenzung%20der%20benachteiligten%20Gebiete.zip",
+        "shp": "RLP_ELER_20200101.shp",
+        "where": ("ELER", {"B", "C"}),      # B = Art. 32 Abs. 3, C = Abs. 4; X = not disadvantaged
+        "attribution": "Benachteiligte Gebiete: © Ministerium für Klimaschutz, Umwelt, Energie und Mobilität "
+                       "Rheinland-Pfalz",
+        "note": "neue Abgrenzung 2020 nach Gemarkungen (§ 3 Nr. 7 b)); alte Abgrenzung von 1997 fehlt",
+    },
     "SN": {
         "kind": "wfs",
         "url": "https://luis.sachsen.de/arcgis/services/energie/photovoltaikfreiflaechen/MapServer/WFSServer",
@@ -129,6 +142,19 @@ MUNICIPAL_LIST = {
                    "und Verbraucherschutz; " + VG250_NOTE,
     "note": "Liste ganzer Gemeinden, neue Abgrenzung (§ 3 Nr. 7 b))",
 }
+
+# Baden-Württemberg: PDF list of all Gemarkungen with their category; the LGL's
+# INSPIRE CadastralZoning (Gemarkung) features carry "08" + the same number as label
+GEMARKUNG_LIST = {
+    "state": "BW",
+    "url": "https://foerderung.landwirtschaft-bw.de/site/pbs-bw-rebrush2024/get/documents_E138567864/MLR.LEL/"
+           "PB5Documents/mlr/Foerderwegweiser/AZL/2021-02-24_Benachteiligte%20Gebiete%20BW_end.pdf",
+    "wfs": "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_INSP_BW_Flst_ALKIS",
+    "attribution": "Benachteiligte Gebiete: © Ministerium für Ernährung, Ländlichen Raum und Verbraucherschutz "
+                   "Baden-Württemberg; Gemarkungsgrenzen: © LGL BW, dl-de/by-2-0",
+    "note": "neue Abgrenzung nach Gemarkungen, inkl. Berggebiete (§ 3 Nr. 7 b)); alte Abgrenzung von 1997 fehlt",
+}
+GEMARKUNG_ROW = re.compile(r"^(\d{1,4}) .*?(Berggebiet|naturbedingten Nachteilen|spezifischen Nachteilen|außerhalb)\s*$", re.M)
 
 # Listed key → current key, where a municipality was renamed or merged with
 # other listed ones (Landkreis Göttingen 2016, Walsrode 2020, …)
@@ -191,6 +217,9 @@ def load_state(state: str, spec: dict, client: httpx.Client) -> gpd.GeoDataFrame
             zf.extractall(tmp)
             shp = next(Path(tmp).rglob(spec["shp"]))
             gdf = gpd.read_file(shp, engine="pyogrio")
+        if "where" in spec:
+            column, values = spec["where"]
+            gdf = gdf[gdf[column].isin(values)]
     else:
         print(f"{state}: querying {', '.join(spec['typenames'])} …")
         gdf = pd.concat([_wfs(client, spec["url"], t).to_crs(METRIC_CRS) for t in spec["typenames"]],
@@ -200,13 +229,44 @@ def load_state(state: str, spec: dict, client: httpx.Client) -> gpd.GeoDataFrame
     return out
 
 
-def _listed_municipalities(client: httpx.Client) -> pd.DataFrame:
-    """AGS and type of disadvantage from the Niedersachsen PDF list."""
+def _pdf_text(client: httpx.Client, url: str) -> str:
     from pypdf import PdfReader
 
-    resp = client.get(MUNICIPAL_LIST["url"])
+    resp = client.get(url)
     resp.raise_for_status()
-    text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(resp.content)).pages)
+    return "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(resp.content)).pages)
+
+
+def load_gemarkung_list(client: httpx.Client) -> gpd.GeoDataFrame:
+    state = GEMARKUNG_LIST["state"]
+    print(f"{state}: parsing Gemarkung list …")
+    rows = GEMARKUNG_ROW.findall(_pdf_text(client, GEMARKUNG_LIST["url"]))
+    listed = {int(nr): cat for nr, cat in rows}
+    if len(listed) < 3000:
+        raise RuntimeError(f"{state}: only {len(listed)} Gemarkungen parsed")
+    wanted = {nr for nr, cat in listed.items() if cat != "außerhalb"}
+
+    pages, start = [], 0
+    while True:
+        page = _wfs(client, GEMARKUNG_LIST["wfs"], "cp:CadastralZoning", COUNT=500, STARTINDEX=start)
+        pages.append(page[["label", "geometry"]])
+        if len(page) < 500:
+            break
+        start += 500
+    zoning = pd.concat(pages, ignore_index=True)
+    zoning["nr"] = zoning["label"].str[2:].astype(int)          # "08" (state) + Gemarkungsnummer
+    unknown = set(zoning["nr"]) ^ set(listed)
+    if len(unknown) > 30:                   # a few Gemarkungen merged or split since 2021
+        raise RuntimeError(f"{state}: {len(unknown)} Gemarkungen differ between list and cadastre")
+    out = _tiled(state, gpd.GeoDataFrame(zoning[zoning["nr"].isin(wanted)], geometry="geometry", crs=zoning.crs))
+    print(f"{state}: {len(wanted)} of {len(listed)} Gemarkungen, {out.area.sum() / 1e6:,.0f} km², "
+          f"{len(unknown)} keys only on one side")
+    return out
+
+
+def _listed_municipalities(client: httpx.Client) -> pd.DataFrame:
+    """AGS and type of disadvantage from the Niedersachsen PDF list."""
+    text = _pdf_text(client, MUNICIPAL_LIST["url"])
     rows = re.findall(r"^(0[34]\d{6}) ", text, re.M)
     if len(rows) < 400:
         raise RuntimeError(f"Niedersachsen list: only {len(rows)} municipalities parsed")
@@ -257,6 +317,9 @@ def main() -> None:
         frames += listed
         coverage += [{"state": s, "attribution": MUNICIPAL_LIST["attribution"], "note": MUNICIPAL_LIST["note"]}
                      for s in MUNICIPAL_LIST["states"]]
+        frames.append(load_gemarkung_list(client))
+        coverage.append({"state": GEMARKUNG_LIST["state"], "attribution": GEMARKUNG_LIST["attribution"],
+                         "note": GEMARKUNG_LIST["note"]})
 
     areas = pd.concat(frames, ignore_index=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
