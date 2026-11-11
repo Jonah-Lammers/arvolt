@@ -2625,3 +2625,102 @@ mark.todo {
 .lp-route-stop.is-reached { fill: var(--lp-route); stroke-opacity: 1; transform-box: fill-box; transform-origin: center; animation: lp-stop 0.6s ease; }
 @keyframes lp-stop { 40% { transform: scale(1.8); } }
 @media (max-width: 1099px) { .lp-route { display: none; } }
+
+/* ── Craft pass ─────────────────────────────────────────────────
+   The parts the browser draws, the hero as the page's one authored
+   moment, entrances that differ by what enters, and press feedback. */
+
+/* Browser surfaces */
+::selection { color: #FFFFFF; background: var(--forest); }
+.lp-lease ::selection,
+.storage-box ::selection,
+.lp-hero ::selection { color: var(--lp-night); background: var(--lp-glow); }
+input, textarea, select { caret-color: var(--forest); accent-color: var(--forest); }
+html { scrollbar-color: #B9BEBA transparent; }
+.panel, .suggestions { scrollbar-width: thin; scrollbar-color: #C7C7CC transparent; }
+a { text-underline-offset: 0.18em; text-decoration-thickness: 0.06em; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, figcaption { text-wrap: pretty; }
+.fact-list, .lp-caption, .parcel-sub, .flst-list, .results-card { font-variant-numeric: tabular-nums; }
+
+/* Press feedback: controls give a little under the finger */
+.lp-btn, .btn, .cta-btn, .chip, .lp-paddle {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease,
+              box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lp-btn:active, .btn:active, .cta-btn:active, .chip:active, .lp-paddle:active { transform: scale(0.965); }
+
+/* Navigation: the underline draws in from the left */
+.landing-nav a:not(.btn):not(.lp-btn) {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  padding-bottom: 3px;
+  transition: background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+}
+.landing-nav a:not(.btn):not(.lp-btn):hover,
+.landing-nav a:not(.btn):not(.lp-btn):focus-visible { background-size: 100% 1.5px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero entrance: the statement rises out of its own baseline, the rest settles after it */
+  .lp-hero h1 { animation: lp-rise 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+  .lp-hero-sub { animation: lp-soft-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both; }
+  .lp-hero .lp-search { animation: lp-soft-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both; }
+  .lp-hero-alt, .lp-hero .lp-credit { animation: lp-soft-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both; }
+  @keyframes lp-rise {
+    from { clip-path: inset(0 0 100% 0); translate: 0 0.45em; }
+    to   { clip-path: inset(-0.25em); translate: 0 0; }
+  }
+  @keyframes lp-soft-in {
+    from { opacity: 0; filter: blur(10px); translate: 0 14px; }
+  }
+
+  /* Entrances by role: statements come into focus, figures settle into place */
+  .js .lp-section > h2.reveal,
+  .js .lp-check-head.reveal,
+  .js .faq-intro.reveal {
+    filter: blur(12px);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .js .lp-section > h2.reveal.is-visible,
+  .js .lp-check-head.reveal.is-visible,
+  .js .faq-intro.reveal.is-visible { filter: none; }
+  .js figure.reveal,
+  .js .lp-check-stage.reveal {
+    transform: translateY(40px) scale(0.965);
+    transform-origin: 50% 100%;
+    transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .js figure.reveal.is-visible,
+  .js .lp-check-stage.reveal.is-visible { transform: none; }
+
+  /* Map app: the panel slides in from its edge, the map comes up behind it */
+  .mode-app .panel { animation: app-panel-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .mode-app .map-wrap { animation: app-map-in 0.9s ease-out both; }
+  @keyframes app-panel-in { from { opacity: 0; translate: -28px 0; } }
+  @keyframes app-map-in { from { opacity: 0; } }
+}
+
+/* Scroll-linked: the hero photo sinks and dims as the page moves on, its
+   copy lifts away; the closing photo pans with the scroll */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .lp-hero-img {
+      animation: lp-settle 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both, lp-hero-sink linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 100vh;
+    }
+    @keyframes lp-hero-sink { to { translate: 0 14%; filter: brightness(0.55); } }
+    .lp-hero-copy {
+      animation: lp-hero-lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+    @keyframes lp-hero-lift { to { opacity: 0; translate: 0 -3.5rem; } }
+    .lp-close-photo img {
+      animation: lp-pan linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes lp-pan { from { object-position: center 30%; } to { object-position: center 78%; } }
+  }
+}
