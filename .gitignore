@@ -26,3 +26,6 @@ backend/data/tiles/
 # Xcode
 xcuserdata/
 DerivedData/
+
+# Preview config with paths of this machine
+.claude/launch.json

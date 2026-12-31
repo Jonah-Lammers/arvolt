@@ -12,11 +12,12 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from routers import admin, analysis, cadastre, lead, geocode, report, tiles
+from services import legal
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -63,8 +64,8 @@ async def lifespan(_app: FastAPI):
     else:
         print("[GEO] No vector data found — using placeholder calculations")
 
-    unfinished = [p.name for p in (FRONTEND_DIR / "impressum.html", FRONTEND_DIR / "datenschutz.html")
-                  if p.is_file() and "[[" in p.read_text(encoding="utf-8")]
+    unfinished = [name for name in legal.PAGES
+                  if (FRONTEND_DIR / name).is_file() and legal.unfinished(FRONTEND_DIR / name)]
     if unfinished:
         print(f"[LEGAL] Placeholders left in {', '.join(unfinished)} — fill them in before going live")
 
@@ -132,6 +133,8 @@ class FrontendFiles(StaticFiles):
     be cached as usual."""
 
     async def get_response(self, path, scope):
+        if path in legal.PAGES and scope["method"] in ("GET", "HEAD"):
+            return HTMLResponse(legal.render(FRONTEND_DIR / path), headers={"Cache-Control": "no-cache"})
         response = await super().get_response(path, scope)
         if response.media_type == "text/html" or response.headers.get("content-type", "").startswith("text/html"):
             response.headers["Cache-Control"] = "no-cache"

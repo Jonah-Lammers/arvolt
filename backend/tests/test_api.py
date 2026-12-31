@@ -151,3 +151,11 @@ def test_pages_are_revalidated_but_assets_are_not(client):
     assert client.get("/").headers["cache-control"] == "no-cache"
     assert client.get("/impressum.html").headers["cache-control"] == "no-cache"
     assert "cache-control" not in client.get("/css/style.css").headers
+
+
+def test_legal_pages_take_operator_details_from_the_environment(client, monkeypatch):
+    monkeypatch.setenv("OPERATOR_NAME", "Erika <Muster>")
+    monkeypatch.setenv("OPERATOR_PHONE", "")
+    page = client.get("/impressum.html").text
+    assert "Erika &lt;Muster&gt;" in page and "[[OPERATOR_NAME]]" not in page
+    assert "[[OPERATOR_PHONE]]" in page

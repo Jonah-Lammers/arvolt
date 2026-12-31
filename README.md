@@ -165,6 +165,7 @@ Settings with passwords go into `backend/.env` (not committed; template:
 | `MAIL_FROM`, `MAIL_ADMIN` | Sender, and recipient of new-lead notifications (default: `SMTP_USER`) |
 | `PUBLIC_BASE_URL`        | Used for links in e-mails                        |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | Login for `/admin` (disabled without password) |
+| `OPERATOR_NAME`, `_STREET`, `_CITY`, `_EMAIL`, `_PHONE` | Operator details, filled into Impressum and Datenschutz on delivery |
 | `SOLARCHECK_OFFLINE=1`   | Skip Nominatim/PVGIS calls (use placeholders)    |
 | `SOLARCHECK_DB`          | Path of the SQLite lead database                 |
 | `SOLARCHECK_USER_AGENT`  | User-Agent sent to Nominatim/Photon (set a contact!) |
