@@ -2,6 +2,14 @@
 
 *Arvolt*: Latin *arvum* (arable land) + volt.  Formerly "SolarCheck".
 
+![Arvolt: Ergebnis für ein Flurstück mit Eignung, Pachtschätzung und Luftbild](docs/screenshot.jpg)
+
+**Auf Deutsch:** Arvolt ist ein kostenloser Flächencheck für Solarparks.
+Landwirte und Eigentümer geben eine Adresse ein, klicken ihr Flurstück an
+und sehen, ob es sich eignet, welche Pacht üblich ist und warum: mit
+amtlichen Daten, ohne Anmeldung. Das Ergebnis ist eine erste Einschätzung,
+kein Gutachten.
+
 Finds land suitable for ground-mounted solar (Freiflächen-PV) in Germany:
 
 - **Suitability analysis** (`index.html`) — pick a point by address search
