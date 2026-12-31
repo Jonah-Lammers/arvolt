@@ -222,6 +222,7 @@ for (const id of ["nav-cta", "bottom-cta", "calc-cta"]) {
 let map = null;
 let centreMarker = null;
 let searchCircle = null;
+const radiusLine = L.layerGroup();
 let parcelsLayer = null;
 let corridorLayer = null;
 let substationsLayer = null;
@@ -233,7 +234,9 @@ function ensureMap() {
   // centre and wipe the results.  Zoom with the wheel or +/− instead.
   map = L.map("map", { doubleClickZoom: false, zoomControl: false, minZoom: MAP_MIN_ZOOM })
     .setView(GERMANY_CENTER, 6);
+  showAt(GERMANY_CENTER, 6, { animate: false });
   L.control.zoom({ position: "topright" }).addTo(map);
+  L.control.scale({ position: "bottomright", imperial: false, maxWidth: 120 }).addTo(map);
 
   // Satellite mosaic (Sentinel-2 cloudless 2016, via our server): the
   // overview when zoomed out, and the background wherever the states'
@@ -260,12 +263,13 @@ function ensureMap() {
   // the Flurstück outlines.
   map.on("click", (e) => {
     if (areaTools.open) {
+      cancelAnalysis();
       clearArea();
       inputAddr.value = "";   // the searched address no longer matches the centre
       setCentre(e.latlng.lat, e.latlng.lng, { fit: false });
       areaHint.textContent = "Mittelpunkt versetzt — klicken Sie auf „Flächen prüfen“.";
     } else if (map.getZoom() < FLST_MIN_ZOOM) {
-      map.setView(e.latlng, FLST_MIN_ZOOM + 1);
+      showAt(e.latlng, FLST_MIN_ZOOM + 1);
     }
   });
 
@@ -276,6 +280,30 @@ function ensureMap() {
   flstStatus.addTo(map);
   map.on("moveend", scheduleFlurstuecke);
   wireMapKeyboard();
+}
+
+/** Width of the map hidden under the floating side panel (0 on phones, where it sits below). */
+function mapCover() {
+  const panel = $("panel");
+  if (getComputedStyle(panel).position !== "absolute") return 0;
+  return 2 * panel.offsetLeft + panel.offsetWidth;   // same gap on both sides; ignores the entrance animation
+}
+
+/** setView, with `latlng` in the middle of the visible part of the map. */
+function showAt(latlng, zoom, options) {
+  const shifted = map.project(latlng, zoom).subtract([mapCover() / 2, 0]);
+  map.setView(map.unproject(shifted, zoom), zoom, options);
+}
+
+/** fitBounds into the visible part of the map. */
+function showBounds(bounds) {
+  map.fitBounds(bounds, { paddingTopLeft: [mapCover() + 30, 30], paddingBottomRight: [30, 30] });
+}
+
+/** Middle of the visible part of the map. */
+function visibleCentre() {
+  const size = map.getSize();
+  return map.containerPointToLatLng([(size.x + mapCover()) / 2, size.y / 2]);
 }
 
 /** Load a script/stylesheet once (MapLibre is large — only needed in the map view). */
@@ -319,7 +347,7 @@ function setCentre(lat, lng, { fit = true } = {}) {
   inputLat.value = lat.toFixed(5);
   inputLng.value = lng.toFixed(5);
   drawSearchArea(lat, lng);
-  if (fit) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+  if (fit) showBounds(searchCircle.getBounds());
 }
 
 function drawSearchArea(lat, lng) {
@@ -347,13 +375,28 @@ function drawSearchArea(lat, lng) {
     searchCircle.setLatLng([lat, lng]).setRadius(radiusM);
     centreMarker.setLatLng([lat, lng]);
   }
+  drawRadiusLine(lat, lng);
+}
+
+/** Line from the centre to the edge with the distance on it: the map zooms along, so size alone says little. */
+function drawRadiusLine(lat, lng) {
+  const edge = L.latLng(lat, lng).toBounds(radiusKm * 2000).getEast();
+  radiusLine.clearLayers();
+  L.polyline([[lat, lng], [lat, edge]], { color: "#FFFFFF", weight: 2, opacity: 0.9, interactive: false }).addTo(radiusLine);
+  L.marker([lat, (lng + edge) / 2], {
+    icon: L.divIcon({ className: "radius-label-icon", html: `<span>${fmt(radiusKm)} km</span>`, iconSize: [0, 0] }),
+    keyboard: false,
+    interactive: false,
+  }).addTo(radiusLine);
 }
 
 /** The radius circle only shows while the area analysis is open. */
 function syncAreaPreview() {
   if (!searchCircle) return;
-  if (areaTools.open) searchCircle.addTo(map);
-  else searchCircle.remove();
+  for (const layer of [searchCircle, radiusLine]) {
+    if (areaTools.open) layer.addTo(map);
+    else layer.remove();
+  }
 }
 
 areaTools.addEventListener("toggle", () => {
@@ -370,7 +413,7 @@ let flstMissing = "";          // states around the search without Flurstück da
 function openAreaTools() {
   areaTools.open = true;
   syncAreaPreview();
-  if (parcelsLayer) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+  if (parcelsLayer) showBounds(searchCircle.getBounds());
 }
 
 /** Remove everything from a previous search: area results and Flurstück selection. */
@@ -414,10 +457,31 @@ function setRadius(km) {
 
 for (const chip of radiusChips) {
   chip.addEventListener("click", () => {
-    setRadius(Number(chip.dataset.km));
+    const km = Number(chip.dataset.km);
+    const changed = km !== radiusKm;
+    setRadius(km);
     onManualCoords();
-    if (searchCircle) map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+    if (!searchCircle) return;
+    syncAreaPreview();
+    showBounds(searchCircle.getBounds());
+    if (changed || !parcelsLayer) radiusChanged();
   });
+}
+
+/** Areas of another radius would mislead: remove them, and check again — by itself up to 10 km. */
+const AUTO_RADIUS_MAX_KM = 10;         // 25 and 50 km take up to a minute, so they wait for the button
+let radiusTimer = null;
+
+function radiusChanged() {
+  cancelAnalysis();
+  clearArea();
+  areaFound = "";
+  if (radiusKm <= AUTO_RADIUS_MAX_KM) {
+    areaHint.textContent = `Flächen im Umkreis von ${fmt(radiusKm)} km werden geprüft …`;
+    radiusTimer = setTimeout(() => runAnalysis(), 350);        // clicking through the choices starts only one
+  } else {
+    areaHint.textContent = `Klicken Sie auf „Flächen prüfen“ — bei ${fmt(radiusKm)} km dauert das bis zu einer Minute.`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -596,7 +660,7 @@ function pickAddress(lat, lng, label) {
   hideError();
   clearResults();
   setCentre(lat, lng, { fit: false });
-  map.setView([lat, lng], FLST_MIN_ZOOM + 1);
+  showAt([lat, lng], FLST_MIN_ZOOM + 1);
   areaFallbackPending = true;
   scheduleFlurstuecke();
   if (!areaTools.open) setRadius(BACKGROUND_RADIUS_KM);
@@ -627,6 +691,23 @@ form.addEventListener("submit", (e) => {
   runAnalysis();
 });
 
+let analysisController = null;
+
+/** Drop a pending or running analysis whose centre or radius no longer applies. */
+function cancelAnalysis() {
+  clearTimeout(radiusTimer);
+  if (!analysisController) return;
+  analysisController.abort();
+  analysisController = null;
+  analysisIdle();
+}
+
+function analysisIdle() {
+  btnAnalyze.disabled    = false;
+  btnAnalyze.textContent = "Flächen prüfen";
+  stopLoader();
+}
+
 /** `background`: colour the map around the address without moving the view or the panel. */
 async function runAnalysis({ background = false } = {}) {
   hideError();
@@ -638,9 +719,11 @@ async function runAnalysis({ background = false } = {}) {
     return;
   }
 
+  cancelAnalysis();
+  const controller = analysisController = new AbortController();
   btnAnalyze.disabled    = true;
   btnAnalyze.textContent = radiusKm > 20
-    ? "Großes Gebiet — dauert bis zu 30 Sekunden …"
+    ? "Großes Gebiet — dauert bis zu einer Minute …"
     : "Flächen werden geprüft …";
   startLoader();
 
@@ -649,6 +732,7 @@ async function runAnalysis({ background = false } = {}) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lat, lng, radius_km: radiusKm }),
+      signal: controller.signal,
     });
 
     if (!res.ok) {
@@ -657,14 +741,18 @@ async function runAnalysis({ background = false } = {}) {
       return;
     }
 
-    renderResults(await res.json(), { background });
+    const data = await res.json();
+    if (controller !== analysisController) return;
+    renderResults(data, { background });
 
   } catch (err) {
+    if (controller !== analysisController) return;       // replaced by a newer one
     showError("Der Server ist nicht erreichbar. Läuft das Backend?");
   } finally {
-    btnAnalyze.disabled    = false;
-    btnAnalyze.textContent = "Flächen prüfen";
-    stopLoader();
+    if (controller === analysisController) {
+      analysisController = null;
+      analysisIdle();
+    }
   }
 }
 
@@ -759,7 +847,7 @@ function renderResults(data, { background = false } = {}) {
   resultsCard.classList.remove("hidden");
   if (!background || areaTools.open) {
     resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    map.fitBounds(searchCircle.getBounds(), { padding: [30, 30] });
+    showBounds(searchCircle.getBounds());
   }
 
   areaFound = data.n_parcels > 0
@@ -952,13 +1040,14 @@ async function loadFlurstuecke() {
   }
 
   const b = map.getBounds();
+  const west = map.containerPointToLatLng([mapCover(), 0]).lng;   // nothing to load under the panel
   flstController?.abort();
   flstController = new AbortController();
   setFlstStatus("Flurstücke werden geladen …");
 
   try {
     const res = await fetch(
-      `${API_BASE}/api/cadastre/parcels?west=${b.getWest()}&south=${b.getSouth()}` +
+      `${API_BASE}/api/cadastre/parcels?west=${west}&south=${b.getSouth()}` +
       `&east=${b.getEast()}&north=${b.getNorth()}`,
       { signal: flstController.signal },
     );
@@ -1012,9 +1101,9 @@ function wireMapKeyboard() {
   el.addEventListener("keydown", (e) => {
     if ((e.key !== "Enter" && e.key !== " ") || e.target !== el) return;
     e.preventDefault();
-    const centre = map.getCenter();
+    const centre = visibleCentre();
     if (map.getZoom() < FLST_MIN_ZOOM) {
-      map.setView(centre, FLST_MIN_ZOOM + 1);
+      showAt(centre, FLST_MIN_ZOOM + 1);
       return;
     }
     const hit = flstAt(centre);
@@ -1131,8 +1220,8 @@ async function assessSelection(added = null) {
     if (fitAfterLoad) {
       fitAfterLoad = false;
       const bounds = flstSelected.getBounds();
-      const zoom = Math.max(FLST_MIN_ZOOM, Math.min(17, map.getBoundsZoom(bounds.pad(0.15))));
-      map.setView(bounds.getCenter(), zoom, { animate: false });   // ≥ 15 so the Flurstück outlines show
+      const zoom = Math.max(FLST_MIN_ZOOM, Math.min(17, map.getBoundsZoom(bounds.pad(0.15), false, L.point(mapCover(), 0))));
+      showAt(bounds.getCenter(), zoom, { animate: false });   // ≥ 15 so the Flurstück outlines show
     }
     setFlstStatus("Weitere Flurstücke anklicken, um sie hinzuzufügen");
   } catch (err) {
@@ -1171,7 +1260,7 @@ function openSharedSelection() {
   enterApp();
   points.forEach((p, i) => flstSelection.set(`link-${i}`, p));
   fitAfterLoad = true;
-  map.setView([points[0].lat, points[0].lng], 16);
+  showAt([points[0].lat, points[0].lng], 16);
   assessSelection();
   return true;
 }
@@ -1466,7 +1555,7 @@ function selectParcel(feature, layer, clickLatLng = null) {
   parcelCard.classList.remove("hidden");
   parcelCard.querySelector(".parcel-cta").addEventListener("click", () => openLeadForm(feature, layer));
   parcelCard.querySelector(".zoom-flst").addEventListener("click", () => {
-    map.setView(clickLatLng || layer.getBounds().getCenter(), FLST_MIN_ZOOM + 1);
+    showAt(clickLatLng || layer.getBounds().getCenter(), FLST_MIN_ZOOM + 1);
   });
   parcelCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }

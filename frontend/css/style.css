@@ -495,37 +495,57 @@ a {
 }
 .panel:has(#parcel-card:not(.hidden)) .panel-steps { display: none; }
 
-/* Optional area analysis, collapsed below the Flurstück result */
+/* Optional area analysis: its own card below the Flurstück result, folded */
 .area-tools {
-  margin-top: 1.5rem;
-  border-top: 1px solid var(--border);
+  margin-top: 1.1rem;
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
 }
 .area-tools > summary {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.15rem 0.8rem;
-  padding: 1rem 0;
+  grid-template-columns: 44px 1fr 32px;
+  align-items: center;
+  gap: 0 0.85rem;
+  padding: 0.95rem 1rem;
+  border-radius: 20px;
   cursor: pointer;
   list-style: none;
 }
 .area-tools > summary::-webkit-details-marker { display: none; }
+.area-tools > summary strong { align-self: end; font-size: 1.0625rem; line-height: 1.3; color: var(--forest); }
+.area-tools > summary span { grid-column: 2; align-self: start; font-size: 0.9rem; line-height: 1.35; color: var(--muted); }
+.area-icon {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  fill: none;
+  stroke: var(--forest);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  background: var(--high-bg);
+  border-radius: 12px;
+}
+.area-icon circle:last-child { fill: var(--forest); stroke: none; }
 .area-tools > summary::after {
   content: "";
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
-  align-self: center;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-right: 2px solid var(--ink-2);
-  border-bottom: 2px solid var(--ink-2);
-  transform: rotate(45deg);
-  transition: transform 0.2s;
+  width: 32px;
+  height: 32px;
+  background: var(--sand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316402A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center / 18px no-repeat;
+  border-radius: 50%;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s;
 }
-.area-tools[open] > summary::after { transform: rotate(-135deg); }
-.area-tools > summary strong { font-size: 1rem; color: var(--forest); }
-.area-tools > summary span { grid-column: 1; font-size: 0.9rem; color: var(--muted); }
-.area-body { display: grid; gap: 0.9rem; padding-bottom: 0.5rem; }
-.area-body .panel-card { margin-top: 0; }
+.area-tools > summary:hover::after { background-color: var(--sand-2); }
+.area-tools[open] > summary::after { transform: rotate(180deg); }
+.area-body { display: grid; gap: 0.9rem; padding: 0.2rem 1rem 1.1rem; }
+.area-body .chips { flex-wrap: nowrap; }
+.area-body .chip { flex: 1; padding-inline: 0; white-space: nowrap; }
+.area-body .chip:not([aria-checked="true"]) { background: var(--sand); border-color: transparent; }
+/* The result belongs to this card: a section of it, not a card inside a card */
+.area-body .panel-card { margin: 0.3rem 0 0; padding: 1.1rem 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
 .area-hint { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
 
 /* Next steps stay in reach while the card scrolls */
@@ -1609,6 +1629,29 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 @keyframes scan-fill {
   0%, 100% { fill-opacity: 0.04; }
   50%      { fill-opacity: 0.14; }
+}
+
+/* Distance on the line from centre to edge */
+.radius-label-icon span {
+  position: absolute;
+  padding: 0.2rem 0.6rem;
+  font: 700 0.8125rem/1.3 var(--font-body);
+  white-space: nowrap;
+  color: var(--forest);
+  background: #FFFFFF;
+  border-radius: 999px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+.leaflet-control-scale-line {
+  padding: 1px 6px;
+  font: 600 0.75rem/1.4 var(--font-body);
+  color: #FFFFFF;
+  text-align: center;
+  text-shadow: 0 0 3px #000000, 0 0 3px #000000;
+  background: none;
+  border-color: #FFFFFF;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
 }
 
 .centre-pin {
@@ -2723,4 +2766,104 @@ p, li, figcaption { text-wrap: pretty; }
     }
     @keyframes lp-pan { from { object-position: center 30%; } to { object-position: center 78%; } }
   }
+}
+
+/* ── Map view: floating glass ───────────────────────────────────
+   The map fills the window; header and panel float over it as rounded
+   panes.  `.app > .panel` is the website only: inside the iOS app the
+   panel sits in its own sheet (app/web/app.css). */
+.app:has(> .panel) {
+  --gap: 14px;
+  --bar-h: 56px;
+  --glass: rgba(246, 246, 248, 0.86);
+  --muted: #55555A;            /* secondary text also reads on glass over dark imagery */
+}
+.mode-app .site-header {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  width: var(--panel-w);
+  height: 56px;
+  padding: 0 0.6rem 0 0.9rem;
+  background: rgba(246, 246, 248, 0.86);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: saturate(1.8) blur(24px);
+  backdrop-filter: saturate(1.8) blur(24px);
+}
+:root { --shadow-glass: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08), 0 14px 40px rgba(0, 0, 0, 0.22); }
+.mode-app .site-header .brand img { width: 32px; height: 32px; }
+.mode-app .site-header .btn-ghost { align-items: center; min-height: 40px; padding: 0 1rem; font-size: 0.9375rem; background: rgba(0, 0, 0, 0.05); border-color: transparent; border-radius: 999px; }
+.mode-app .site-header .btn-ghost:hover { background: rgba(0, 0, 0, 0.09); }
+
+.app:has(> .panel) > .map-wrap { isolation: isolate; }     /* Leaflet's z-indexes stay below the panes */
+.app > .panel {
+  background: var(--glass);
+  border: 0;
+  border-radius: 24px;
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: saturate(1.8) blur(24px);
+  backdrop-filter: saturate(1.8) blur(24px);
+}
+.app:has(> .panel) .panel-search input { height: 46px; border-color: transparent; border-radius: 14px; }
+.app:has(> .panel) .panel-card { border-color: transparent; border-radius: 20px; }
+.app:has(> .panel) .card-actions { border-radius: 0 0 20px 20px; }
+
+/* Map controls in the same material */
+.app:has(> .panel) .leaflet-bar { overflow: hidden; border: 0; border-radius: 14px; box-shadow: var(--shadow-glass); }
+.app:has(> .panel) .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--forest);
+  background: rgba(250, 250, 251, 0.92);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+.app:has(> .panel) .leaflet-bar a:hover { background: #FFFFFF; }
+.app:has(> .panel) .leaflet-bar a.leaflet-disabled { color: #A1A1A6; }
+.app:has(> .panel) .map-legend { border-radius: 16px; box-shadow: var(--shadow-glass); }
+.app:has(> .panel) .map-status { box-shadow: var(--shadow-glass); }
+.app:has(> .panel) .leaflet-control-attribution { border-radius: 10px 0 0 0; }
+
+@media (min-width: 761px) {
+  .app:has(> .panel) { position: fixed; inset: 0; display: block; height: auto; --cover: calc(var(--panel-w) + 2 * var(--gap)); }
+  .app:has(> .panel) > .map-wrap { position: absolute; inset: 0; }
+  .app > .panel {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--gap) + var(--bar-h) + 10px);
+    bottom: var(--gap);
+    left: var(--gap);
+    width: var(--panel-w);
+  }
+  /* What belongs to the visible part of the map stays clear of the panel */
+  .app:has(> .panel) .leaflet-left { left: calc(var(--cover) - 10px); }
+  .app:has(> .panel) .leaflet-top { top: 4px; }
+  .app:has(> .panel) .leaflet-right .leaflet-bar,
+  .app:has(> .panel) .leaflet-right .leaflet-control-scale,
+  .app:has(> .panel) .leaflet-right .map-legend { margin-right: 14px; }
+  .app:has(> .panel) .leaflet-control-attribution { max-width: calc(100vw - var(--cover)); }
+  .app:has(> .panel) .map-loader,
+  .app:has(> .panel) .map-wrap:has(#map:focus-visible)::after { left: calc(50% + var(--cover) / 2); }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .mode-app { --panel-w: 360px; }
+  .app > .panel .lease-value { font-size: 1.8rem; }
+  .app > .panel .card-actions-row .btn { font-size: 0.9375rem; padding-inline: 0.4rem; white-space: nowrap; }
+}
+
+/* Phones: the panel is a sheet that overlaps the map */
+@media (max-width: 760px) {
+  .mode-app .site-header { top: 10px; left: 10px; width: calc(100% - 20px); }
+  .app:has(> .panel) > .map-wrap { height: 62vh; flex-basis: 62vh; }
+  .app > .panel { position: relative; z-index: 1; margin-top: -24px; padding-top: 1.2rem; background: var(--sand); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18); }
+  .app:has(> .panel) .leaflet-top { top: 68px; }
+  .app:has(> .panel) .map-status { max-width: calc(100vw - 90px); }
+  .app:has(> .panel) .leaflet-bottom { bottom: 24px; }
+}
+
+/* Less transparency asked for: solid panes */
+@media (prefers-reduced-transparency: reduce) {
+  .mode-app .site-header, .app > .panel { background: var(--sand); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

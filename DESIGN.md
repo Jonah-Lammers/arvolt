@@ -320,7 +320,7 @@ Measures: 72rem for the factor grid, gallery alignment and footer; 64rem for the
 - **Closing photo:** truly edge to edge, min(70vh, 44rem) tall.
 - **Phones:** 16–20px gutters (1.25rem), slider stacks label/value over the track, segments tighten to 0.75rem padding. No horizontal page scroll.
 
-**Map app.** A 68px white glass header over a two-part workspace: a 420px side panel on the Apple grey ground (1.1rem padding, 1px soft border on its edge) and the aerial map filling the rest. Cards stack in the panel with 1rem between them; each card's action row sticks to the bottom of the panel. Density is higher than the front page but keeps its discipline: one primary action per card, figures before facts, facts as a single list.
+**Map app.** The aerial map fills the window. Two rounded glass panes float over it, 14px from the edges: a 56px bar with logo and back button (radius 20px) and below it the 420px side panel (radius 24px; 360px wide up to 1000px viewports). Both use Apple grey at 0.86 with `saturate(1.8) blur(24px)`; map controls and legend are rounded in the same material. Results are centred in the part of the map the panel leaves free. On phones the panel is a sheet with round top corners that overlaps the map. No full-width bars and no hard edges against the map. Cards stack in the panel with 1rem between them; each card's action row sticks to the bottom of the panel. Density is higher than the front page but keeps its discipline: one primary action per card, figures before facts, facts as a single list.
 
 **Legal pages.** A single 46rem reading column on Apple grey.
 
