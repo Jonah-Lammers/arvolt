@@ -79,6 +79,55 @@ test checks they match).  `robots.txt` and `sitemap.xml` sit in
 the site goes live under another domain.  Previews only appear once the
 site is publicly reachable (WhatsApp & co. fetch the image themselves).
 
+## Project structure
+
+```text
+arvolt/
+├── backend/                  FastAPI server (Python)
+│   ├── main.py               entry point; also serves the frontend
+│   ├── routers/              API: analysis, Flurstücke, geocoding, leads,
+│   │                         PDF report, map tiles, admin
+│   ├── services/             the actual work
+│   │   ├── flurstueck_service.py   assesses one or several Flurstücke
+│   │   ├── analysis_service.py     assesses the area around a point
+│   │   ├── cadastre.py             parcels from the states' ALKIS services
+│   │   ├── lease.py                lease rule of thumb
+│   │   ├── storage.py              battery storage check
+│   │   ├── disadvantaged.py        EEG "benachteiligte Gebiete"
+│   │   ├── terrain.py              slope and aspect
+│   │   └── …                       imagery, mail, PDF report, leads
+│   ├── scripts/              downloads and prepares the geodata
+│   ├── tests/                pytest suite, runs offline
+│   ├── templates/, assets/   admin page, fonts for the PDF report
+│   └── data/                 geodata, lead database, caches (not in git)
+├── frontend/                 website: HTML, CSS, vanilla JS, no build step
+│   ├── index.html            landing page and map app
+│   ├── css/style.css
+│   ├── js/land.js            map, selection, result card, forms
+│   ├── img/, data/           photos, icons, map labels
+│   └── vendor/               Leaflet and MapLibre, self-hosted
+├── app/                      iPhone/iPad app around the website
+│   ├── ios/                  Xcode project (Swift)
+│   └── web/                  app-only styles and scripts
+├── PRODUCT.md                who it is for, principles, limits
+├── DESIGN.md                 design system
+└── freiflächen_pv_design.md  how the analysis works
+```
+
+How a check runs:
+
+```mermaid
+flowchart LR
+    U["Website / iOS app"] -->|address or click| R["routers"]
+    R --> S["flurstueck_service"]
+    S --> K["Flurstücke<br/>state ALKIS services"]
+    S --> G["Local geodata<br/>land use, protected areas,<br/>substations, terrain"]
+    S --> P["Solar yield<br/>PVGIS"]
+    S --> B["Score, lease estimate,<br/>battery storage"]
+    B --> U
+    B --> M["PDF report,<br/>request by e-mail"]
+```
+
 ## Setup
 
 ```bash
