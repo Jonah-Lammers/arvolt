@@ -22,3 +22,7 @@ backend/data/outbox/
 
 # Aerial imagery tile cache (rebuilt on demand)
 backend/data/tiles/
+
+# Xcode
+xcuserdata/
+DerivedData/

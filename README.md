@@ -139,6 +139,10 @@ cd backend
 
 Open http://localhost:8000 (API docs at http://localhost:8000/docs).
 
+## iOS app
+
+`app/` wraps this web app as a native iPhone/iPad app — see [app/README.md](app/README.md).
+
 ## Test
 
 ```bash
